@@ -1,0 +1,114 @@
+--- a/pkg/dartdev/lib/src/executable_compiler.dart
++++ b/pkg/dartdev/lib/src/executable_compiler.dart
+@@ -16,6 +16,11 @@
+ import 'sdk.dart';
+ 
+ abstract final class ExecutableCompiler {
++  // Optional linked host adapters. Null preserves the standard SDK behavior.
++  static Future<ProcessResult> Function(String, List<String>)? embeddedProcessRunner;
++  static bool Function()? embeddedSkipCache;
++  static String? embeddedCacheKey;
++
+   /// Suffix appended to the snapshot path to get the depfile path.
+   static const depfileExtension = '.d';
+ 
+@@ -77,6 +82,7 @@
+     return {
+       'version': metadataVersion,
+       'sdkVersion': sdkVersion,
++      if (embeddedCacheKey != null) 'embeddedHost': embeddedCacheKey,
+       'enabledExperiments': [...enabledExperiments]..sort(),
+     };
+   }
+@@ -165,6 +171,7 @@
+       if (metadata is! Map<String, Object?> ||
+           metadata['version'] != expectedMetadata['version'] ||
+           metadata['sdkVersion'] != expectedMetadata['sdkVersion'] ||
++          metadata['embeddedHost'] != expectedMetadata['embeddedHost'] ||
+           actualExperiments is! List ||
+           !const ListEquality<Object?>().equals(
+             actualExperiments,
+@@ -210,6 +217,7 @@
+     List<String> enabledExperiments = const [],
+     bool verbose = false,
+   }) async {
++    if (embeddedSkipCache?.call() ?? false) return resolvedExecutable;
+     final executablePath = resolvedExecutable.executable;
+     final packageConfigPath = resolvedExecutable.packageConfig;
+     if (packageConfigPath == null) {
+@@ -359,7 +367,17 @@
+     final sourceDill = outputFile.existsSync()
+         ? outputFile
+         : (incrementalFile.existsSync() ? incrementalFile : null);
+-    if (sourceDill != null) {
++    // A foreign host's platform/compile policy must not seed this compiler.
++    var compatibleHost = true;
++    if (embeddedCacheKey != null) {
++      try {
++        final metadata = jsonDecode(metadataFile.readAsStringSync());
++        compatibleHost = metadata is Map && metadata['embeddedHost'] == embeddedCacheKey;
++      } catch (_) {
++        compatibleHost = false;
++      }
++    }
++    if (sourceDill != null && compatibleHost) {
+       final tempInitDill = p.join(tempDir.path, 'init.dill');
+       try {
+         sourceDill.copySync(tempInitDill);
+@@ -404,7 +422,7 @@
+ 
+         final ProcessResult result;
+         try {
+-          result = await Process.run(aotRuntime, compileArgs);
++          result = await (embeddedProcessRunner ?? Process.run)(aotRuntime, compileArgs);
+         } on ProcessException catch (e) {
+           throw CompilationException(
+             'Failed to start frontend compiler process ($aotRuntime): $e',
+--- a/pkg/dartdev/lib/src/generate_kernel.dart
++++ b/pkg/dartdev/lib/src/generate_kernel.dart
+@@ -19,6 +19,15 @@
+ import 'resident_frontend_utils.dart';
+ import 'sdk.dart';
+ import 'unified_analytics.dart';
++
++// Optional linked host launcher. Null preserves the SDK executable route.
++Future<Process> Function(List<String>, String?)? embeddedFrontendServerStarter;
++
++Future<Process> _startFrontendServer(String executable, List<String> arguments, {
++  String? workingDirectory,
++  ProcessStartMode mode = ProcessStartMode.normal,
++}) => embeddedFrontendServerStarter?.call(arguments, workingDirectory) ??
++    Process.start(executable, arguments, workingDirectory: workingDirectory, mode: mode);
+ 
+ typedef CompileRequestGeneratorCallback =
+     String Function({
+@@ -201,7 +210,7 @@
+     Directory(p.dirname(serverInfoFile.path)).createSync(recursive: true);
+     final Process frontendServerProcess;
+     if (File(sdk.frontendServerAotSnapshot).existsSync()) {
+-      frontendServerProcess = await Process.start(
++      frontendServerProcess = await _startFrontendServer(
+         sdk.dartAotRuntime,
+         [
+           sdk.frontendServerAotSnapshot,
+--- a/pkg/frontend_server/lib/src/resident_frontend_server.dart
++++ b/pkg/frontend_server/lib/src/resident_frontend_server.dart
+@@ -399,6 +399,9 @@
+     'vm_platform.dill',
+   );
+   static final Map<String, ResidentCompiler> compilers = {};
++  // A linked host can select its platform and runtime compilation policy.
++  static List<String> Function(List<String>)? embeddedOptions;
++
+ 
+   /// Returns a [ResidentCompiler] that has been configured with
+   /// [compileOptions] and prepared to compile the [canonicalizedLibraryPath]
+@@ -843,7 +846,7 @@
+       }
+     }
+ 
+-    return argParser.parse(optionsAsList);
++    return argParser.parse(embeddedOptions?.call(optionsAsList) ?? optionsAsList);
+   }
+ 
+   /// Encodes the [message] in JSON to be sent over the socket.

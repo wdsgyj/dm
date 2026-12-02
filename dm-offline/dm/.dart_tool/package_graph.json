@@ -1,0 +1,1336 @@
+{
+  "roots": [
+    "dm",
+    "dm_build",
+    "dm_constant_obfuscation"
+  ],
+  "packages": [
+    {
+      "name": "dm",
+      "version": "0.1.0",
+      "dependencies": [
+        "analysis_server",
+        "analyzer_cli",
+        "args",
+        "compiler",
+        "crypto",
+        "dart2native",
+        "dart2wasm",
+        "dart_mcp_server",
+        "dart_style",
+        "dartdev",
+        "dds",
+        "dev_compiler",
+        "dm_build",
+        "dm_constant_obfuscation",
+        "dtd_impl",
+        "frontend_server",
+        "kernel",
+        "native_stack_traces",
+        "path",
+        "pub",
+        "vm",
+        "yaml"
+      ],
+      "devDependencies": []
+    },
+    {
+      "name": "dm_build",
+      "version": "0.0.0",
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "name": "dm_constant_obfuscation",
+      "version": "0.1.0",
+      "dependencies": [
+        "kernel"
+      ],
+      "devDependencies": []
+    },
+    {
+      "name": "native_stack_traces",
+      "version": "0.7.0",
+      "dependencies": [
+        "args",
+        "path"
+      ]
+    },
+    {
+      "name": "yaml_edit",
+      "version": "2.2.5-wip",
+      "dependencies": [
+        "collection",
+        "meta",
+        "source_span",
+        "yaml"
+      ]
+    },
+    {
+      "name": "yaml",
+      "version": "3.2.0-wip",
+      "dependencies": [
+        "collection",
+        "source_span",
+        "string_scanner"
+      ]
+    },
+    {
+      "name": "webkit_inspection_protocol",
+      "version": "1.2.2-wip",
+      "dependencies": [
+        "logging"
+      ]
+    },
+    {
+      "name": "web_socket_channel",
+      "version": "3.0.4-wip",
+      "dependencies": [
+        "async",
+        "crypto",
+        "stream_channel",
+        "web",
+        "web_socket"
+      ]
+    },
+    {
+      "name": "web_socket",
+      "version": "1.0.1",
+      "dependencies": [
+        "web"
+      ]
+    },
+    {
+      "name": "web",
+      "version": "2.0.0-wip",
+      "dependencies": []
+    },
+    {
+      "name": "watcher",
+      "version": "1.2.2-wip",
+      "dependencies": [
+        "async",
+        "path"
+      ]
+    },
+    {
+      "name": "wasm_builder",
+      "version": "0.0.0",
+      "dependencies": [
+        "collection",
+        "source_maps"
+      ]
+    },
+    {
+      "name": "vm_snapshot_analysis",
+      "version": "0.7.6",
+      "dependencies": [
+        "args",
+        "collection",
+        "path"
+      ]
+    },
+    {
+      "name": "vm_service",
+      "version": "15.3.1-wip",
+      "dependencies": []
+    },
+    {
+      "name": "vm",
+      "version": "0.0.0",
+      "dependencies": [
+        "args",
+        "build_integration",
+        "collection",
+        "crypto",
+        "front_end",
+        "kernel",
+        "package_config",
+        "path",
+        "record_use",
+        "yaml"
+      ]
+    },
+    {
+      "name": "unified_analytics",
+      "version": "8.0.19-wip",
+      "dependencies": [
+        "clock",
+        "convert",
+        "file",
+        "http",
+        "meta"
+      ]
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.1-wip",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "test_core",
+      "version": "0.6.21-wip",
+      "dependencies": [
+        "analyzer",
+        "args",
+        "async",
+        "boolean_selector",
+        "collection",
+        "coverage",
+        "frontend_server_client",
+        "glob",
+        "io",
+        "meta",
+        "package_config",
+        "path",
+        "pool",
+        "source_map_stack_trace",
+        "source_maps",
+        "source_span",
+        "stack_trace",
+        "stream_channel",
+        "test_api",
+        "vm_service",
+        "yaml"
+      ]
+    },
+    {
+      "name": "test_api",
+      "version": "0.7.14",
+      "dependencies": [
+        "async",
+        "boolean_selector",
+        "collection",
+        "meta",
+        "source_span",
+        "stack_trace",
+        "stream_channel",
+        "string_scanner",
+        "term_glyph"
+      ]
+    },
+    {
+      "name": "test",
+      "version": "1.33.0-wip",
+      "dependencies": [
+        "analyzer",
+        "async",
+        "boolean_selector",
+        "collection",
+        "coverage",
+        "http_multi_server",
+        "io",
+        "matcher",
+        "node_preamble",
+        "package_config",
+        "path",
+        "pool",
+        "shelf",
+        "shelf_packages_handler",
+        "shelf_static",
+        "shelf_web_socket",
+        "source_span",
+        "stack_trace",
+        "stream_channel",
+        "test_api",
+        "test_core",
+        "typed_data",
+        "web_socket_channel",
+        "webkit_inspection_protocol",
+        "yaml"
+      ]
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.3-wip",
+      "dependencies": []
+    },
+    {
+      "name": "telemetry",
+      "version": "0.0.0",
+      "dependencies": [
+        "http",
+        "meta",
+        "stack_trace"
+      ]
+    },
+    {
+      "name": "tar",
+      "version": "2.0.1",
+      "dependencies": [
+        "async",
+        "meta",
+        "typed_data"
+      ]
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.4.2-wip",
+      "dependencies": [
+        "meta",
+        "source_span"
+      ]
+    },
+    {
+      "name": "stream_transform",
+      "version": "2.1.2",
+      "dependencies": []
+    },
+    {
+      "name": "stream_channel",
+      "version": "2.1.4",
+      "dependencies": [
+        "async"
+      ]
+    },
+    {
+      "name": "stack_trace",
+      "version": "1.12.2",
+      "dependencies": [
+        "path"
+      ]
+    },
+    {
+      "name": "sse",
+      "version": "4.2.1-wip",
+      "dependencies": [
+        "async",
+        "collection",
+        "logging",
+        "pool",
+        "shelf",
+        "stream_channel",
+        "web"
+      ]
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "dependencies": [
+        "collection",
+        "path",
+        "term_glyph"
+      ]
+    },
+    {
+      "name": "source_maps",
+      "version": "0.10.14",
+      "dependencies": [
+        "source_span"
+      ]
+    },
+    {
+      "name": "source_map_stack_trace",
+      "version": "2.1.3-wip",
+      "dependencies": [
+        "path",
+        "source_maps",
+        "stack_trace"
+      ]
+    },
+    {
+      "name": "shell_arg_splitter",
+      "version": "0.0.0",
+      "dependencies": []
+    },
+    {
+      "name": "shelf_web_socket",
+      "version": "3.0.1-wip",
+      "dependencies": [
+        "shelf",
+        "stream_channel",
+        "web_socket_channel"
+      ]
+    },
+    {
+      "name": "shelf_static",
+      "version": "1.2.0-wip",
+      "dependencies": [
+        "convert",
+        "http_parser",
+        "mime",
+        "path",
+        "shelf"
+      ]
+    },
+    {
+      "name": "shelf_proxy",
+      "version": "1.0.6-wip",
+      "dependencies": [
+        "http",
+        "path",
+        "shelf"
+      ]
+    },
+    {
+      "name": "shelf_packages_handler",
+      "version": "3.0.3-wip",
+      "dependencies": [
+        "path",
+        "shelf",
+        "shelf_static"
+      ]
+    },
+    {
+      "name": "shelf",
+      "version": "1.4.3-wip",
+      "dependencies": [
+        "async",
+        "collection",
+        "http_parser",
+        "path",
+        "stack_trace",
+        "stream_channel"
+      ]
+    },
+    {
+      "name": "record_use",
+      "version": "1.1.2-wip",
+      "dependencies": [
+        "collection",
+        "meta"
+      ]
+    },
+    {
+      "name": "pub_semver",
+      "version": "2.2.1",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "pub_formats",
+      "version": "0.0.1-wip",
+      "dependencies": []
+    },
+    {
+      "name": "pub",
+      "version": "0.0.0",
+      "dependencies": [
+        "analyzer",
+        "args",
+        "async",
+        "cli_util",
+        "collection",
+        "convert",
+        "crypto",
+        "file",
+        "frontend_server_client",
+        "glob",
+        "graphs",
+        "http",
+        "http_multi_server",
+        "http_parser",
+        "meta",
+        "path",
+        "pool",
+        "pub_semver",
+        "shelf",
+        "source_span",
+        "stack_trace",
+        "tar",
+        "typed_data",
+        "web",
+        "yaml",
+        "yaml_edit"
+      ]
+    },
+    {
+      "name": "protobuf",
+      "version": "6.1.0",
+      "dependencies": [
+        "collection",
+        "fixnum",
+        "meta"
+      ]
+    },
+    {
+      "name": "process",
+      "version": "5.0.6",
+      "dependencies": [
+        "file",
+        "path",
+        "platform"
+      ]
+    },
+    {
+      "name": "pool",
+      "version": "1.5.3",
+      "dependencies": [
+        "async",
+        "stack_trace"
+      ]
+    },
+    {
+      "name": "platform",
+      "version": "3.2.0",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "perf_witness",
+      "version": "0.0.1",
+      "dependencies": [
+        "args",
+        "dart_data_home",
+        "ffi",
+        "json_rpc_2",
+        "meta",
+        "path",
+        "stream_channel"
+      ]
+    },
+    {
+      "name": "path",
+      "version": "1.9.2-wip",
+      "dependencies": []
+    },
+    {
+      "name": "package_config",
+      "version": "3.0.1-wip",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "node_preamble",
+      "version": "0.0.0",
+      "dependencies": []
+    },
+    {
+      "name": "mmap",
+      "version": "0.0.0",
+      "dependencies": [
+        "ffi"
+      ]
+    },
+    {
+      "name": "mime",
+      "version": "2.1.0",
+      "dependencies": []
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "dependencies": []
+    },
+    {
+      "name": "memory_usage",
+      "version": "0.1.0",
+      "dependencies": [
+        "path"
+      ]
+    },
+    {
+      "name": "matcher",
+      "version": "0.12.21-wip",
+      "dependencies": [
+        "async",
+        "meta",
+        "stack_trace",
+        "term_glyph",
+        "test_api"
+      ]
+    },
+    {
+      "name": "markdown",
+      "version": "7.4.1-wip",
+      "dependencies": [
+        "args",
+        "meta"
+      ]
+    },
+    {
+      "name": "logging",
+      "version": "1.3.1-wip",
+      "dependencies": []
+    },
+    {
+      "name": "lints",
+      "version": "7.0.0-wip",
+      "dependencies": []
+    },
+    {
+      "name": "linter",
+      "version": "0.0.0",
+      "dependencies": [
+        "analyzer",
+        "collection",
+        "meta",
+        "path",
+        "pub_semver",
+        "source_span",
+        "yaml"
+      ]
+    },
+    {
+      "name": "language_server_protocol",
+      "version": "0.0.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "kernel",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared"
+      ]
+    },
+    {
+      "name": "json_rpc_2",
+      "version": "4.2.0-wip",
+      "dependencies": [
+        "stack_trace",
+        "stream_channel"
+      ]
+    },
+    {
+      "name": "js_shared",
+      "version": "0.0.0",
+      "dependencies": []
+    },
+    {
+      "name": "js_runtime",
+      "version": "0.0.0",
+      "dependencies": []
+    },
+    {
+      "name": "js_ast",
+      "version": "0.0.0",
+      "dependencies": []
+    },
+    {
+      "name": "io",
+      "version": "1.1.0",
+      "dependencies": [
+        "meta",
+        "path",
+        "string_scanner"
+      ]
+    },
+    {
+      "name": "http_parser",
+      "version": "4.1.3-wip",
+      "dependencies": [
+        "collection",
+        "source_span",
+        "string_scanner",
+        "typed_data"
+      ]
+    },
+    {
+      "name": "http_multi_server",
+      "version": "3.2.2",
+      "dependencies": [
+        "async"
+      ]
+    },
+    {
+      "name": "http",
+      "version": "1.7.0-wip",
+      "dependencies": [
+        "async",
+        "http_parser",
+        "meta",
+        "web"
+      ]
+    },
+    {
+      "name": "html",
+      "version": "0.15.8-wip",
+      "dependencies": [
+        "csslib",
+        "source_span"
+      ]
+    },
+    {
+      "name": "hooks_runner",
+      "version": "2.0.0-wip",
+      "dependencies": [
+        "collection",
+        "crypto",
+        "file",
+        "graphs",
+        "hooks",
+        "logging",
+        "meta",
+        "package_config",
+        "record_use",
+        "yaml"
+      ]
+    },
+    {
+      "name": "hooks",
+      "version": "2.2.1-wip",
+      "dependencies": [
+        "collection",
+        "crypto",
+        "logging",
+        "record_use",
+        "yaml"
+      ]
+    },
+    {
+      "name": "graphs",
+      "version": "2.4.0-wip",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "glob",
+      "version": "2.2.0",
+      "dependencies": [
+        "async",
+        "collection",
+        "file",
+        "path",
+        "string_scanner"
+      ]
+    },
+    {
+      "name": "frontend_server_client",
+      "version": "4.1.0",
+      "dependencies": [
+        "async",
+        "package_config",
+        "path"
+      ]
+    },
+    {
+      "name": "frontend_server",
+      "version": "0.0.0",
+      "dependencies": [
+        "args",
+        "build_integration",
+        "compiler",
+        "dart2wasm",
+        "dev_compiler",
+        "front_end",
+        "kernel",
+        "package_config",
+        "path",
+        "vm"
+      ]
+    },
+    {
+      "name": "front_end",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "kernel",
+        "package_config",
+        "yaml"
+      ]
+    },
+    {
+      "name": "fixnum",
+      "version": "1.2.0-wip",
+      "dependencies": []
+    },
+    {
+      "name": "file",
+      "version": "7.0.2-wip",
+      "dependencies": [
+        "meta",
+        "path"
+      ]
+    },
+    {
+      "name": "ffi",
+      "version": "2.2.0",
+      "dependencies": []
+    },
+    {
+      "name": "extension_discovery",
+      "version": "2.1.1-wip",
+      "dependencies": [
+        "path",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dtd_impl",
+      "version": "0.0.0",
+      "dependencies": [
+        "args",
+        "collection",
+        "dart_data_home",
+        "dart_service_protocol_shared",
+        "dds",
+        "dtd",
+        "file",
+        "json_rpc_2",
+        "meta",
+        "path",
+        "shelf",
+        "shelf_web_socket",
+        "sse",
+        "stream_channel",
+        "unified_analytics",
+        "vm_service",
+        "web_socket_channel"
+      ]
+    },
+    {
+      "name": "dtd",
+      "version": "4.0.0",
+      "dependencies": [
+        "dart_service_protocol_shared",
+        "json_rpc_2",
+        "stream_channel",
+        "unified_analytics",
+        "web_socket_channel"
+      ]
+    },
+    {
+      "name": "devtools_shared",
+      "version": "14.0.1",
+      "dependencies": [
+        "args",
+        "collection",
+        "dtd",
+        "extension_discovery",
+        "file",
+        "meta",
+        "path",
+        "shelf",
+        "sse",
+        "vm_service",
+        "web_socket_channel",
+        "webkit_inspection_protocol",
+        "yaml",
+        "yaml_edit"
+      ]
+    },
+    {
+      "name": "dev_compiler",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "_js_interop_checks",
+        "args",
+        "async",
+        "bazel_worker",
+        "build_integration",
+        "collection",
+        "front_end",
+        "js_shared",
+        "kernel",
+        "package_config",
+        "path",
+        "shell_arg_splitter",
+        "source_maps",
+        "source_span"
+      ]
+    },
+    {
+      "name": "dds_service_extensions",
+      "version": "2.1.0",
+      "dependencies": [
+        "dap",
+        "vm_service"
+      ]
+    },
+    {
+      "name": "dds",
+      "version": "5.5.0-wip",
+      "dependencies": [
+        "args",
+        "async",
+        "browser_launcher",
+        "collection",
+        "dap_adapters",
+        "dds_service_extensions",
+        "devtools_shared",
+        "dtd",
+        "extension_discovery",
+        "http_multi_server",
+        "json_rpc_2",
+        "meta",
+        "mime",
+        "path",
+        "shelf",
+        "shelf_proxy",
+        "shelf_static",
+        "shelf_web_socket",
+        "sse",
+        "stream_channel",
+        "vm_service",
+        "web_socket_channel"
+      ]
+    },
+    {
+      "name": "data_assets",
+      "version": "0.20.1-wip",
+      "dependencies": [
+        "hooks"
+      ]
+    },
+    {
+      "name": "dartdoc",
+      "version": "9.0.10-wip",
+      "dependencies": [
+        "analyzer",
+        "args",
+        "collection",
+        "crypto",
+        "glob",
+        "html",
+        "logging",
+        "markdown",
+        "meta",
+        "package_config",
+        "path",
+        "pub_semver",
+        "source_span",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dartdev",
+      "version": "0.0.0",
+      "dependencies": [
+        "analysis_server",
+        "analysis_server_client",
+        "analyzer",
+        "args",
+        "cli_util",
+        "clock",
+        "code_assets",
+        "collection",
+        "dap_adapters",
+        "dart2native",
+        "dart_data_home",
+        "dart_style",
+        "dartdoc",
+        "data_assets",
+        "dds",
+        "dds_service_extensions",
+        "dtd_impl",
+        "file",
+        "front_end",
+        "frontend_server",
+        "hooks",
+        "hooks_runner",
+        "http",
+        "kernel",
+        "language_server_protocol",
+        "logging",
+        "meta",
+        "package_config",
+        "path",
+        "perf_witness",
+        "pub",
+        "pub_formats",
+        "unified_analytics",
+        "vm",
+        "vm_service",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dart_style",
+      "version": "3.1.14-wip",
+      "dependencies": [
+        "analyzer",
+        "args",
+        "collection",
+        "package_config",
+        "path",
+        "pub_semver",
+        "source_span",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dart_service_protocol_shared",
+      "version": "0.0.3",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "dart_mcp_server",
+      "version": "1.2.2",
+      "dependencies": [
+        "args",
+        "async",
+        "cli_util",
+        "collection",
+        "dart_mcp",
+        "dds_service_extensions",
+        "devtools_shared",
+        "dtd",
+        "file",
+        "http",
+        "json_rpc_2",
+        "lints",
+        "meta",
+        "mime",
+        "package_config",
+        "path",
+        "pool",
+        "process",
+        "stream_channel",
+        "unified_analytics",
+        "vm_service",
+        "web_socket",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dart_mcp",
+      "version": "0.5.2",
+      "dependencies": [
+        "async",
+        "collection",
+        "json_rpc_2",
+        "meta",
+        "stream_channel",
+        "stream_transform"
+      ]
+    },
+    {
+      "name": "dart_data_home",
+      "version": "0.1.1",
+      "dependencies": [
+        "cli_util",
+        "path"
+      ]
+    },
+    {
+      "name": "dart2wasm",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "_js_interop_checks",
+        "analyzer",
+        "args",
+        "build_integration",
+        "cfg",
+        "collection",
+        "compiler",
+        "front_end",
+        "kernel",
+        "linter",
+        "path",
+        "pool",
+        "record_use",
+        "vm",
+        "wasm_builder"
+      ]
+    },
+    {
+      "name": "dart2native",
+      "version": "0.0.0",
+      "dependencies": [
+        "cli_util",
+        "code_assets",
+        "collection",
+        "kernel",
+        "path"
+      ]
+    },
+    {
+      "name": "dart2js_info",
+      "version": "0.0.0",
+      "dependencies": [
+        "args",
+        "collection",
+        "fixnum",
+        "path",
+        "protobuf",
+        "shelf",
+        "vm_snapshot_analysis",
+        "yaml"
+      ]
+    },
+    {
+      "name": "dap_adapters",
+      "version": "1.1.0-wip",
+      "dependencies": [
+        "async",
+        "collection",
+        "dap",
+        "dds_service_extensions",
+        "json_rpc_2",
+        "meta",
+        "path",
+        "vm_service"
+      ]
+    },
+    {
+      "name": "dap",
+      "version": "1.5.0-wip",
+      "dependencies": []
+    },
+    {
+      "name": "csslib",
+      "version": "1.0.3-wip",
+      "dependencies": [
+        "source_span"
+      ]
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.8-wip",
+      "dependencies": []
+    },
+    {
+      "name": "coverage",
+      "version": "1.16.0-wip",
+      "dependencies": [
+        "args",
+        "cli_config",
+        "cli_util",
+        "glob",
+        "logging",
+        "meta",
+        "package_config",
+        "path",
+        "source_maps",
+        "stack_trace",
+        "vm_service",
+        "yaml"
+      ]
+    },
+    {
+      "name": "convert",
+      "version": "3.1.3-wip",
+      "dependencies": [
+        "typed_data"
+      ]
+    },
+    {
+      "name": "compiler",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "_js_interop_checks",
+        "collection",
+        "crypto",
+        "dart2js_info",
+        "front_end",
+        "js_ast",
+        "js_runtime",
+        "js_shared",
+        "kernel",
+        "meta",
+        "mmap",
+        "record_use",
+        "shell_arg_splitter",
+        "vm_service"
+      ]
+    },
+    {
+      "name": "collection",
+      "version": "1.20.0-wip",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "code_assets",
+      "version": "2.1.0",
+      "dependencies": [
+        "collection",
+        "hooks",
+        "logging"
+      ]
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "dependencies": []
+    },
+    {
+      "name": "cli_util",
+      "version": "0.6.1-wip",
+      "dependencies": [
+        "ffi",
+        "meta",
+        "path"
+      ]
+    },
+    {
+      "name": "cli_config",
+      "version": "0.2.1-wip",
+      "dependencies": [
+        "args",
+        "yaml"
+      ]
+    },
+    {
+      "name": "cfg",
+      "version": "0.0.0",
+      "dependencies": [
+        "kernel",
+        "meta"
+      ]
+    },
+    {
+      "name": "build_integration",
+      "version": "0.0.0",
+      "dependencies": [
+        "front_end"
+      ]
+    },
+    {
+      "name": "browser_launcher",
+      "version": "1.2.0",
+      "dependencies": [
+        "logging",
+        "path",
+        "webkit_inspection_protocol"
+      ]
+    },
+    {
+      "name": "boolean_selector",
+      "version": "2.1.2",
+      "dependencies": [
+        "source_span",
+        "string_scanner"
+      ]
+    },
+    {
+      "name": "bazel_worker",
+      "version": "1.1.5",
+      "dependencies": [
+        "async",
+        "protobuf"
+      ]
+    },
+    {
+      "name": "async",
+      "version": "2.14.0-wip",
+      "dependencies": [
+        "collection",
+        "meta"
+      ]
+    },
+    {
+      "name": "args",
+      "version": "2.8.0-wip",
+      "dependencies": []
+    },
+    {
+      "name": "analyzer_plugin",
+      "version": "0.14.19-dev",
+      "dependencies": [
+        "analyzer",
+        "collection",
+        "dart_style",
+        "path",
+        "pub_semver",
+        "yaml"
+      ]
+    },
+    {
+      "name": "analyzer_cli",
+      "version": "0.0.0",
+      "dependencies": [
+        "analyzer",
+        "args",
+        "linter",
+        "meta",
+        "path",
+        "yaml"
+      ]
+    },
+    {
+      "name": "analyzer",
+      "version": "14.6.0-dev",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "collection",
+        "convert",
+        "crypto",
+        "glob",
+        "meta",
+        "package_config",
+        "path",
+        "pub_semver",
+        "source_span",
+        "watcher",
+        "yaml"
+      ]
+    },
+    {
+      "name": "analysis_server_plugin",
+      "version": "0.3.25-dev",
+      "dependencies": [
+        "analyzer",
+        "analyzer_plugin",
+        "collection",
+        "meta",
+        "yaml",
+        "yaml_edit"
+      ]
+    },
+    {
+      "name": "analysis_server_client",
+      "version": "0.0.0",
+      "dependencies": [
+        "collection",
+        "path",
+        "pub_semver"
+      ]
+    },
+    {
+      "name": "analysis_server",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "analysis_server_plugin",
+        "analyzer",
+        "analyzer_plugin",
+        "args",
+        "collection",
+        "convert",
+        "crypto",
+        "dart_style",
+        "dtd",
+        "http",
+        "json_rpc_2",
+        "language_server_protocol",
+        "linter",
+        "memory_usage",
+        "meta",
+        "path",
+        "perf_witness",
+        "platform",
+        "pub_semver",
+        "source_span",
+        "stream_channel",
+        "telemetry",
+        "unified_analytics",
+        "vm_service",
+        "watcher",
+        "yaml",
+        "yaml_edit"
+      ]
+    },
+    {
+      "name": "_js_interop_checks",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "front_end",
+        "kernel"
+      ]
+    },
+    {
+      "name": "_fe_analyzer_shared",
+      "version": "109.0.0",
+      "dependencies": [
+        "meta"
+      ]
+    }
+  ],
+  "configVersion": 1
+}

@@ -1,0 +1,75 @@
+{
+  "revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+  "groups": {
+    "typed_runtime": [
+      "packages",
+      "root_certs_file",
+      "root_certs_cache",
+      "namespace",
+      "script_uri_override",
+      "short_socket_read",
+      "short_socket_write",
+      "long_ssl_cert_evaluation",
+      "bypass_trusting_system_roots",
+      "delayed_filewatch_callback",
+      "deterministic",
+      "disable_exit",
+      "suppress_core_dump",
+      "trace_loading",
+      "mark_main_isolate_as_system_isolate",
+      "profile_microtasks",
+      "delete_temp_dir_on_shutdown",
+      "snapshot_depfile",
+      "depfile",
+      "depfile_output_filename"
+    ],
+    "typed_service": [
+      "write_service_info",
+      "disable_service_origin_check",
+      "disable_service_auth_codes",
+      "enable_service_port_fallback"
+    ],
+    "tool_action": [
+      "version",
+      "h"
+    ],
+    "upstream_env_identity_ignored": [
+      "executable_name",
+      "resolved_executable_name"
+    ],
+    "aot_no_op": [
+      "compile_all",
+      "verbosity",
+      "v",
+      "r"
+    ],
+    "optional_external_servers_disabled": [
+      "no_serve_devtools",
+      "no_serve_observatory",
+      "disable_experimental_vm_service"
+    ],
+    "external_servers_release_noop_profile_rejected": [
+      "serve_devtools",
+      "serve_observatory",
+      "print_dtd",
+      "resident_server_info_file",
+      "resident_compiler_info_file"
+    ],
+    "fixed_aot_program_rejected": [
+      "snapshot",
+      "snapshot_kind",
+      "load_module_snapshot",
+      "force_load_from_memory"
+    ]
+  },
+  "callbacks": {
+    "enable-vm-service": "typed service options",
+    "observe": "rejected: pauses/debugging",
+    "no-dds": "no external DDS process",
+    "dds": "Release no-op; Profile rejects external DDS",
+    "define": "AOT constants unchanged",
+    "hot-reload-test-mode": "rejected: hot reload",
+    "hot-reload-rollback-test-mode": "rejected: hot reload",
+    "resident": "AOT no-op, including -r"
+  }
+}

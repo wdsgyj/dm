@@ -1,0 +1,7 @@
+# Files larger than 50 MB (50,000,000 bytes); Git attributes match paths, not sizes.
+# After staging changes: python3 -B tools/check_git_sizes.py (see docs/GIT-LFS.md).
+/dm-offline/required/sources/dart-git.tar.gz filter=lfs diff=lfs merge=lfs -text
+/dm-offline/required/sources/third_party_boringssl_src.tar.gz filter=lfs diff=lfs merge=lfs -text
+/dm-offline/required/sources/third_party_icu.tar.gz filter=lfs diff=lfs merge=lfs -text
+/dm-offline/required/tools/bootstrap/dm filter=lfs diff=lfs merge=lfs -text
+/dm-offline/required/tools/bootstrap/resources.tar.xz filter=lfs diff=lfs merge=lfs -text

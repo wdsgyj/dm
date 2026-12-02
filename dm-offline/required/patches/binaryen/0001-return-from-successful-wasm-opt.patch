@@ -1,0 +1,26 @@
+From: dm maintainers
+Subject: [PATCH] wasm-opt: return to the embedder after successful optimization
+
+Base: Binaryen 133 (1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d)
+The optimizer is statically called from dm's Dart compilation pipeline, which
+must continue after each module. Replace both successful quick-exit paths with
+normal returns. Error/help termination behavior is unchanged. Applied only to
+a generated build copy; never to the original source checkout.
+
+--- a/src/tools/wasm-opt.cpp
++++ b/src/tools/wasm-opt.cpp
+@@ -486,7 +486,6 @@
+       }
+     }
+ 
+-    flush_and_quick_exit(0);
+     return 0;
+   }
+ 
+@@ -511,5 +510,5 @@
+     }
+   }
+ 
+-  flush_and_quick_exit(0);
++  return 0;
+ }

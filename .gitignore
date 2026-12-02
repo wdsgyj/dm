@@ -1,0 +1,9 @@
+# Build outputs are excluded by dm-offline/dm/.gitignore.
+/.work/
+/.cache/
+.idea
+__pycache__/
+.DS_Store
+._*
+/dm-offline/build/
+/dm-offline/dist/

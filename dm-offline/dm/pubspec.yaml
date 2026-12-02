@@ -1,0 +1,449 @@
+{
+  "name": "dm",
+  "description": "Self-contained Dart AOT embedding compiler.",
+  "version": "0.1.0",
+  "publish_to": "none",
+  "environment": {
+    "sdk": "^3.14.0"
+  },
+  "executables": {
+    "dm": "dm"
+  },
+  "dependencies": {
+    "args": {
+      "path": "../build/vendor/args"
+    },
+    "crypto": {
+      "path": "../build/vendor/crypto"
+    },
+    "path": {
+      "path": "../build/vendor/path"
+    },
+    "yaml": {
+      "path": "../build/vendor/yaml"
+    },
+    "kernel": {
+      "path": "../build/vendor/kernel"
+    },
+    "vm": {
+      "path": "../build/vendor/vm"
+    },
+    "pub": {
+      "path": "../build/vendor/pub"
+    },
+    "dart_style": {
+      "path": "../build/vendor/dart_style"
+    },
+    "analyzer_cli": {
+      "path": "../build/vendor/analyzer_cli"
+    },
+    "compiler": {
+      "path": "../build/vendor/compiler"
+    },
+    "dart2wasm": {
+      "path": "../build/vendor/dart2wasm"
+    },
+    "dm_build": {
+      "path": "packages/dm_build"
+    },
+    "dartdev": {
+      "path": "../build/vendor/dartdev"
+    },
+    "analysis_server": {
+      "path": "../build/vendor/analysis_server"
+    },
+    "frontend_server": {
+      "path": "../build/vendor/frontend_server"
+    },
+    "dart2native": {
+      "path": "../build/vendor/dart2native"
+    },
+    "dev_compiler": {
+      "path": "../build/vendor/dev_compiler"
+    },
+    "dds": {
+      "path": "../build/vendor/dds"
+    },
+    "dtd_impl": {
+      "path": "../build/vendor/dtd_impl"
+    },
+    "dart_mcp_server": {
+      "path": "../build/vendor/dart_mcp_server"
+    },
+    "native_stack_traces": {
+      "path": "../build/vendor/native_stack_traces"
+    },
+    "dm_constant_obfuscation": {
+      "path": "packages/dm_constant_obfuscation"
+    }
+  },
+  "dependency_overrides": {
+    "_fe_analyzer_shared": {
+      "path": "../build/vendor/_fe_analyzer_shared"
+    },
+    "_js_interop_checks": {
+      "path": "../build/vendor/_js_interop_checks"
+    },
+    "analysis_server": {
+      "path": "../build/vendor/analysis_server"
+    },
+    "analysis_server_client": {
+      "path": "../build/vendor/analysis_server_client"
+    },
+    "analysis_server_plugin": {
+      "path": "../build/vendor/analysis_server_plugin"
+    },
+    "analyzer": {
+      "path": "../build/vendor/analyzer"
+    },
+    "analyzer_cli": {
+      "path": "../build/vendor/analyzer_cli"
+    },
+    "analyzer_plugin": {
+      "path": "../build/vendor/analyzer_plugin"
+    },
+    "args": {
+      "path": "../build/vendor/args"
+    },
+    "async": {
+      "path": "../build/vendor/async"
+    },
+    "bazel_worker": {
+      "path": "../build/vendor/bazel_worker"
+    },
+    "boolean_selector": {
+      "path": "../build/vendor/boolean_selector"
+    },
+    "browser_launcher": {
+      "path": "../build/vendor/browser_launcher"
+    },
+    "build_integration": {
+      "path": "../build/vendor/build_integration"
+    },
+    "cfg": {
+      "path": "../build/vendor/cfg"
+    },
+    "cli_config": {
+      "path": "../build/vendor/cli_config"
+    },
+    "cli_util": {
+      "path": "../build/vendor/cli_util"
+    },
+    "clock": {
+      "path": "../build/vendor/clock"
+    },
+    "code_assets": {
+      "path": "../build/vendor/code_assets"
+    },
+    "collection": {
+      "path": "../build/vendor/collection"
+    },
+    "compiler": {
+      "path": "../build/vendor/compiler"
+    },
+    "convert": {
+      "path": "../build/vendor/convert"
+    },
+    "coverage": {
+      "path": "../build/vendor/coverage"
+    },
+    "crypto": {
+      "path": "../build/vendor/crypto"
+    },
+    "csslib": {
+      "path": "../build/vendor/csslib"
+    },
+    "dap": {
+      "path": "../build/vendor/dap"
+    },
+    "dap_adapters": {
+      "path": "../build/vendor/dap_adapters"
+    },
+    "dart2js_info": {
+      "path": "../build/vendor/dart2js_info"
+    },
+    "dart2native": {
+      "path": "../build/vendor/dart2native"
+    },
+    "dart2wasm": {
+      "path": "../build/vendor/dart2wasm"
+    },
+    "dart_data_home": {
+      "path": "../build/vendor/dart_data_home"
+    },
+    "dart_mcp": {
+      "path": "../build/vendor/dart_mcp"
+    },
+    "dart_mcp_server": {
+      "path": "../build/vendor/dart_mcp_server"
+    },
+    "dart_service_protocol_shared": {
+      "path": "../build/vendor/dart_service_protocol_shared"
+    },
+    "dart_style": {
+      "path": "../build/vendor/dart_style"
+    },
+    "dartdev": {
+      "path": "../build/vendor/dartdev"
+    },
+    "dartdoc": {
+      "path": "../build/vendor/dartdoc"
+    },
+    "data_assets": {
+      "path": "../build/vendor/data_assets"
+    },
+    "dds": {
+      "path": "../build/vendor/dds"
+    },
+    "dds_service_extensions": {
+      "path": "../build/vendor/dds_service_extensions"
+    },
+    "dev_compiler": {
+      "path": "../build/vendor/dev_compiler"
+    },
+    "devtools_shared": {
+      "path": "../build/vendor/devtools_shared"
+    },
+    "dtd": {
+      "path": "../build/vendor/dtd"
+    },
+    "dtd_impl": {
+      "path": "../build/vendor/dtd_impl"
+    },
+    "extension_discovery": {
+      "path": "../build/vendor/extension_discovery"
+    },
+    "ffi": {
+      "path": "../build/vendor/ffi"
+    },
+    "file": {
+      "path": "../build/vendor/file"
+    },
+    "fixnum": {
+      "path": "../build/vendor/fixnum"
+    },
+    "front_end": {
+      "path": "../build/vendor/front_end"
+    },
+    "frontend_server": {
+      "path": "../build/vendor/frontend_server"
+    },
+    "frontend_server_client": {
+      "path": "../build/vendor/frontend_server_client"
+    },
+    "glob": {
+      "path": "../build/vendor/glob"
+    },
+    "graphs": {
+      "path": "../build/vendor/graphs"
+    },
+    "hooks": {
+      "path": "../build/vendor/hooks"
+    },
+    "hooks_runner": {
+      "path": "../build/vendor/hooks_runner"
+    },
+    "html": {
+      "path": "../build/vendor/html"
+    },
+    "http": {
+      "path": "../build/vendor/http"
+    },
+    "http_multi_server": {
+      "path": "../build/vendor/http_multi_server"
+    },
+    "http_parser": {
+      "path": "../build/vendor/http_parser"
+    },
+    "io": {
+      "path": "../build/vendor/io"
+    },
+    "js_ast": {
+      "path": "../build/vendor/js_ast"
+    },
+    "js_runtime": {
+      "path": "../build/vendor/js_runtime"
+    },
+    "js_shared": {
+      "path": "../build/vendor/js_shared"
+    },
+    "json_rpc_2": {
+      "path": "../build/vendor/json_rpc_2"
+    },
+    "kernel": {
+      "path": "../build/vendor/kernel"
+    },
+    "language_server_protocol": {
+      "path": "../build/vendor/language_server_protocol"
+    },
+    "linter": {
+      "path": "../build/vendor/linter"
+    },
+    "lints": {
+      "path": "../build/vendor/lints"
+    },
+    "logging": {
+      "path": "../build/vendor/logging"
+    },
+    "markdown": {
+      "path": "../build/vendor/markdown"
+    },
+    "matcher": {
+      "path": "../build/vendor/matcher"
+    },
+    "memory_usage": {
+      "path": "../build/vendor/memory_usage"
+    },
+    "meta": {
+      "path": "../build/vendor/meta"
+    },
+    "mime": {
+      "path": "../build/vendor/mime"
+    },
+    "mmap": {
+      "path": "../build/vendor/mmap"
+    },
+    "node_preamble": {
+      "path": "../build/vendor/node_preamble"
+    },
+    "package_config": {
+      "path": "../build/vendor/package_config"
+    },
+    "path": {
+      "path": "../build/vendor/path"
+    },
+    "perf_witness": {
+      "path": "../build/vendor/perf_witness"
+    },
+    "platform": {
+      "path": "../build/vendor/platform"
+    },
+    "pool": {
+      "path": "../build/vendor/pool"
+    },
+    "process": {
+      "path": "../build/vendor/process"
+    },
+    "protobuf": {
+      "path": "../build/vendor/protobuf"
+    },
+    "pub": {
+      "path": "../build/vendor/pub"
+    },
+    "pub_formats": {
+      "path": "../build/vendor/pub_formats"
+    },
+    "pub_semver": {
+      "path": "../build/vendor/pub_semver"
+    },
+    "record_use": {
+      "path": "../build/vendor/record_use"
+    },
+    "shelf": {
+      "path": "../build/vendor/shelf"
+    },
+    "shelf_packages_handler": {
+      "path": "../build/vendor/shelf_packages_handler"
+    },
+    "shelf_proxy": {
+      "path": "../build/vendor/shelf_proxy"
+    },
+    "shelf_static": {
+      "path": "../build/vendor/shelf_static"
+    },
+    "shelf_web_socket": {
+      "path": "../build/vendor/shelf_web_socket"
+    },
+    "shell_arg_splitter": {
+      "path": "../build/vendor/shell_arg_splitter"
+    },
+    "source_map_stack_trace": {
+      "path": "../build/vendor/source_map_stack_trace"
+    },
+    "source_maps": {
+      "path": "../build/vendor/source_maps"
+    },
+    "source_span": {
+      "path": "../build/vendor/source_span"
+    },
+    "sse": {
+      "path": "../build/vendor/sse"
+    },
+    "stack_trace": {
+      "path": "../build/vendor/stack_trace"
+    },
+    "stream_channel": {
+      "path": "../build/vendor/stream_channel"
+    },
+    "stream_transform": {
+      "path": "../build/vendor/stream_transform"
+    },
+    "string_scanner": {
+      "path": "../build/vendor/string_scanner"
+    },
+    "tar": {
+      "path": "../build/vendor/tar"
+    },
+    "telemetry": {
+      "path": "../build/vendor/telemetry"
+    },
+    "term_glyph": {
+      "path": "../build/vendor/term_glyph"
+    },
+    "test": {
+      "path": "../build/vendor/test"
+    },
+    "test_api": {
+      "path": "../build/vendor/test_api"
+    },
+    "test_core": {
+      "path": "../build/vendor/test_core"
+    },
+    "typed_data": {
+      "path": "../build/vendor/typed_data"
+    },
+    "unified_analytics": {
+      "path": "../build/vendor/unified_analytics"
+    },
+    "vm": {
+      "path": "../build/vendor/vm"
+    },
+    "vm_service": {
+      "path": "../build/vendor/vm_service"
+    },
+    "vm_snapshot_analysis": {
+      "path": "../build/vendor/vm_snapshot_analysis"
+    },
+    "wasm_builder": {
+      "path": "../build/vendor/wasm_builder"
+    },
+    "watcher": {
+      "path": "../build/vendor/watcher"
+    },
+    "web": {
+      "path": "../build/vendor/web"
+    },
+    "web_socket": {
+      "path": "../build/vendor/web_socket"
+    },
+    "web_socket_channel": {
+      "path": "../build/vendor/web_socket_channel"
+    },
+    "webkit_inspection_protocol": {
+      "path": "../build/vendor/webkit_inspection_protocol"
+    },
+    "yaml": {
+      "path": "../build/vendor/yaml"
+    },
+    "yaml_edit": {
+      "path": "../build/vendor/yaml_edit"
+    },
+    "native_stack_traces": {
+      "path": "../build/vendor/native_stack_traces"
+    }
+  },
+  "workspace": [
+    "packages/dm_build",
+    "packages/dm_constant_obfuscation"
+  ]
+}

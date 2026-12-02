@@ -1,0 +1,63 @@
+name: business
+publish_to: none
+environment:
+  sdk: ^3.14.0
+executables:
+  business: business
+dart_mobile:
+  libraries:
+    - library: lib/business.dart
+      exports:
+        worker:
+          function: worker
+        spawnIdle:
+          function: spawnIdle
+        triple:
+          function: triple
+        invert:
+          function: invert
+        half:
+          function: half
+        echo:
+          function: echo
+        reverse:
+          function: reverse
+        delayed:
+          function: delayed
+        fileEcho:
+          function: fileEcho
+        fail:
+          function: fail
+        add:
+          function: add
+        formatValues:
+          function: formatValues
+        answer:
+          function: answer
+        nullableString:
+          function: nullableString
+        nullableBool:
+          function: nullableBool
+        nullableInt:
+          function: nullableInt
+        nullableDouble:
+          function: nullableDouble
+        nullableBytes:
+          function: nullableBytes
+        asyncNullable:
+          function: asyncNullable
+        defaults:
+          function: defaults
+        store:
+          function: store
+        storeLater:
+          function: storeLater
+        readStored:
+          function: readStored
+        multiply:
+          class: Calculator
+          function: multiply
+        triggerUnhandled:
+          function: triggerUnhandled
+        failLater:
+          function: failLater

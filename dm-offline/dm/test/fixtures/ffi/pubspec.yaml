@@ -1,0 +1,10 @@
+name: dm_ffi_fixture
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dart_mobile:
+  libraries:
+    - library: lib/api.dart
+      exports:
+        ffi.check:
+          function: check

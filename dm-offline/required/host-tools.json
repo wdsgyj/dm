@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "gn": {
+    "policy": "bundled-pinned",
+    "revision": "510ec7992c30f172205792f190e96111a896ba8f",
+    "sha256": "8b50f57cfac9eba62f07ce5d9ad15d738c6bfeb6e58de33fe2b586800545bee6"
+  },
+  "ninja": {
+    "policy": "host",
+    "minimum": "1.12.0",
+    "upstream_recommendation": "1.13.2.chromium.4"
+  },
+  "python3": {
+    "policy": "host",
+    "minimum": "3.10.0"
+  },
+  "cmake": {
+    "policy": "host",
+    "minimum": "3.16.3"
+  },
+  "xcode": {
+    "policy": "host"
+  },
+  "android_ndk": {
+    "policy": "host"
+  },
+  "git": {
+    "policy": "host"
+  },
+  "curl": {
+    "policy": "host",
+    "needed_for_offline_build": false
+  },
+  "ohos_native_sdk": {
+    "policy": "host",
+    "discovery": [
+      "OHOS_NATIVE_HOME",
+      "OHOS_NDK_HOME",
+      "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/native"
+    ]
+  }
+}

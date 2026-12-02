@@ -1,0 +1,25 @@
+name: dm_fixture
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  dm_calculator:
+    path: ../calculator
+executables:
+  hello: cli
+  maintenance:
+dart_mobile:
+  libraries:
+    - library: lib/api.dart
+      exports:
+        app.answer:
+          function: answer
+        app.nullable:
+          function: nullable
+    - library: package:dm_calculator/calculator.dart
+      exports:
+        math.add:
+          function: add
+        math.multiply:
+          class: Calculator
+          function: multiply

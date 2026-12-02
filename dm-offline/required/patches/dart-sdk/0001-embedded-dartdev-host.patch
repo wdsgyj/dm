@@ -1,0 +1,89 @@
+--- a/pkg/dart2native/lib/sdk.dart
++++ b/pkg/dart2native/lib/sdk.dart
+@@ -6,7 +6,9 @@
+ 
+ import 'package:path/path.dart' as path;
+ 
+-final Sdk sdk = Sdk._instance;
++/// Optional SDK location supplied by an embedding tool host.
++Sdk? embeddedSdk;
++Sdk get sdk => embeddedSdk ?? Sdk._instance;
+ 
+ /// A utility class for finding and referencing paths within the Dart SDK.
+ class Sdk {
+@@ -23,7 +25,12 @@
+ 
+   final bool runFromBuildRoot;
+ 
+-  factory Sdk() => _instance;
++  factory Sdk() => sdk;
++
++  factory Sdk.forDirectory(String directory) => Sdk._(
++    path.absolute(directory), Runtime.runtime.version,
++    getRevision(directory), false,
++  );
+ 
+   Sdk._(this.sdkPath, this.version, this.revision, this.runFromBuildRoot);
+ 
+@@ -31,7 +38,8 @@
+   // DartDev. We should be able to run programs with out/ReleaseX64/dart even
+   // if the SDK isn't completely built.
+   String get dart => _executablePathFor(
+-    path.basename(Platform.executable),
++    File(path.join(sdkPath, 'sdk.json')).existsSync()
++        ? 'dart' : path.basename(Platform.executable),
+   );
+ 
+   String get dartvm => _executablePathFor(
+--- a/pkg/dartdev/lib/src/lsp_analysis_server.dart
++++ b/pkg/dartdev/lib/src/lsp_analysis_server.dart
+@@ -29,6 +29,10 @@
+ 
+ /// A class to provide an API wrapper around an LSP analysis server process.
+ class LspAnalysisServer {
++  /// Allows an embedding host to launch its linked analysis server entry.
++  /// Explicit per-instance factories still take precedence.
++  static ProcessFactory? embeddedProcessFactory;
++
+   LspAnalysisServer(
+     this._packagesFile,
+     this._sdkPath,
+@@ -42,7 +46,7 @@
+     this._useAotSnapshot = false,
+     ProcessFactory? processFactory,
+   }) : _processFactory =
+-           processFactory ??
++           processFactory ?? embeddedProcessFactory ??
+            ((executable, arguments) => Process.start(executable, arguments));
+ 
+   final ProcessFactory _processFactory;
+--- a/pkg/dartdev/lib/src/commands/doc.dart
++++ b/pkg/dartdev/lib/src/commands/doc.dart
+@@ -11,6 +11,8 @@
+ import 'package:dartdoc/dartdoc.dart';
+ // ignore: deprecated_member_use, unnecessary_import
+ import 'package:dartdoc/options.dart';
++import 'package:dartdoc/src/failure.dart';
++import 'package:dartdoc/src/logging.dart' show logProgress;
+ import 'package:path/path.dart' as path;
+ 
+ import '../core.dart';
+@@ -117,7 +119,16 @@
+       log.stdout('Using the following options: $options');
+     }
+     final packageBuilder = PubPackageBuilder(config, pubPackageMetaProvider);
+-    Dartdoc.fromContext(config, packageBuilder).executeGuarded();
+-    return 0;
++    final documenter = Dartdoc.fromContext(config, packageBuilder);
++    final completed = Completer<int>();
++    documenter.onCheckProgress.listen(logProgress);
++    runZonedGuarded(() async {
++      await documenter.generateDocs();
++      completed.complete(0);
++    }, (Object error, StackTrace stack) {
++      log.stderr('dartdoc failed: $error\n$stack');
++      completed.complete(error is DartdocFailure ? 1 : 255);
++    });
++    return completed.future;
+   }
+ }

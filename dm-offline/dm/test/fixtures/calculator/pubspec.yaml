@@ -1,0 +1,7 @@
+name: dm_calculator
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  dm_leaf:
+    path: ../leaf

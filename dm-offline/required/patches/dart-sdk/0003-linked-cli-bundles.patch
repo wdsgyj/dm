@@ -1,0 +1,99 @@
+--- a/pkg/dartdev/lib/src/commands/build.dart
++++ b/pkg/dartdev/lib/src/commands/build.dart
+@@ -58,6 +58,11 @@
+ ///
+ /// Expects [Directory.current] to contain a Dart project with a bin/ directory.
+ class BuildCliSubcommand extends CompileSubcommandCommand {
++  /// Linked hosts can keep the official CLI and installer while supplying
++  /// their own executable emitter. Null preserves the upstream implementation.
++  static Future<int> Function(EmbeddedCliBuildRequest)? embeddedBuilder;
++  static String? Function(Target?, Sanitizer)? embeddedTargetError;
++
+   final bool recordUseEnabled;
+ 
+   static const String cmdName = 'cli';
+@@ -197,18 +202,24 @@
+     final targetRuntime = busyBoxStyle
+         ? sdk.dartCliRuntimeFor(sanitizer: sanitizer.name)
+         : sdk.dartAotRuntimeFor(sanitizer: sanitizer.name);
+-    if (!checkArtifactExists(sdk.genKernelSnapshot) ||
+-        !checkArtifactExists(sdk.genSnapshot) ||
+-        !checkArtifactExists(targetRuntime) ||
+-        !checkArtifactExists(sdk.dart)) {
++    final crossTarget = crossCompilationTarget(args);
++    final targetError = embeddedTargetError?.call(crossTarget, sanitizer);
++    if (targetError != null) {
++      log.stderr(targetError);
++      return crossCompileErrorExitCode;
++    }
++    if (embeddedBuilder == null &&
++        (!checkArtifactExists(sdk.genKernelSnapshot) ||
++         !checkArtifactExists(sdk.genSnapshot) ||
++         !checkArtifactExists(targetRuntime) ||
++         !checkArtifactExists(sdk.dart))) {
+       return 255;
+     }
+ 
+     var genSnapshotBinary = sdk.genSnapshot;
+     var dartAotRuntimeBinary = targetRuntime;
+ 
+-    final crossTarget = crossCompilationTarget(args);
+-    if (crossTarget != null) {
++    if (crossTarget != null && embeddedBuilder == null) {
+       if (!CompileSubcommandCommand.supportedTargetPlatforms.contains(
+         crossTarget,
+       )) {
+@@ -346,7 +357,21 @@
+     Target? target,
+     String? genSnapshotPath,
+     String? dartAotRuntimePath,
+-  }) => withDartdevLogger(
++  }) {
++    final builder = embeddedBuilder;
++    if (builder != null) {
++      return builder((
++        executables: executables, outputUri: outputUri,
++        packageConfigUri: packageConfigUri, pubspecUri: pubspecUri,
++        recordUseEnabled: recordUseEnabled,
++        dataAssetsExperimentEnabled: dataAssetsExperimentEnabled,
++        enabledExperiments: enabledExperiments, verbose: verbose,
++        verbosity: verbosity, logGenerated: logGenerated,
++        enableAsserts: enableAsserts, sanitizer: sanitizer,
++        depFile: depFile, runPackageName: runPackageName, target: target,
++      ));
++    }
++    return withDartdevLogger(
+     () async {
+       final resolvedTarget = target ?? Target.current;
+       final targetOS = resolvedTarget.os;
+@@ -626,6 +651,7 @@
+     },
+     output: verbosity == Verbosity.error.name ? ProgressOutput.none : null,
+   );
++  }
+ }
+ 
+ extension on String {
+@@ -645,3 +671,22 @@
+ 
+ String _linuxAotSnapshotFileName(String executableName) =>
+     'libdartaot$executableName.so';
++
++/// Inputs shared by the official build CLI and global package installer.
++typedef EmbeddedCliBuildRequest = ({
++  DartBuildExecutables executables,
++  Uri outputUri,
++  Uri packageConfigUri,
++  Uri? pubspecUri,
++  bool recordUseEnabled,
++  bool dataAssetsExperimentEnabled,
++  List<String> enabledExperiments,
++  bool verbose,
++  String verbosity,
++  bool logGenerated,
++  bool enableAsserts,
++  Sanitizer sanitizer,
++  String? depFile,
++  String? runPackageName,
++  Target? target,
++});

@@ -1,0 +1,81 @@
+--- a/pkg/vm/lib/kernel_front_end.dart
++++ b/pkg/vm/lib/kernel_front_end.dart
+@@ -294,7 +294,9 @@
+ 
+ /// Run kernel compiler tool with given [options] and [usage]
+ /// and return exit code.
+-Future<int> runCompiler(ArgResults options, String usage) async {
++Future<int> runCompiler(ArgResults options, String usage, {
++  Future<Component> Function(Component, Target)? beforeGlobalTransformations,
++}) async {
+   final String? platformKernel = options['platform'];
+ 
+   if (options['help']) {
+@@ -448,6 +450,7 @@
+     KernelCompilationArguments(
+       source: mainUri,
+       options: compilerOptions,
++      beforeGlobalTransformations: beforeGlobalTransformations,
+       additionalSources: additionalSources,
+       nativeAssets: nativeAssetsUri,
+       recordedUsages: recordedUsagesUri,
+@@ -583,6 +586,9 @@
+   final String? targetOS;
+   final String? fromDillFile;
+ 
++  // Optional per-compilation host IR pass; null preserves upstream behavior.
++  final Future<Component> Function(Component, Target)? beforeGlobalTransformations;
++
+   KernelCompilationArguments({
+     this.source,
+     this.options,
+@@ -606,6 +612,7 @@
+     this.minimalKernel = false,
+     this.targetOS,
+     this.fromDillFile,
++    this.beforeGlobalTransformations,
+   }) : environmentDefines = environmentDefines ?? {};
+ }
+ 
+@@ -680,7 +687,15 @@
+     });
+     usedPackageConfig = await processedOptions.resolvePackagesFileUri();
+   }
+-  final Component? component = compilerResult?.component;
++  Component? component = compilerResult?.component;
++
++  // Run after CFE modular transformations/constant evaluation and before any
++  // global transforms (including TFA and tree shaking). The host may return a
++  // replacement Component; no mutable global callback is retained.
++  final irTransform = args.beforeGlobalTransformations;
++  if (component != null && !errorDetector.hasCompilationErrors && irTransform != null) {
++    component = await irTransform(component, target);
++  }
+ 
+   Iterable<Uri>? compiledSources = component?.uriToSource.keys;
+ 
+@@ -689,6 +704,12 @@
+     compilerResult?.sdkComponent,
+     includePlatform: args.includePlatform,
+   );
++
++  if (component != null && irTransform != null) {
++    final loadedUris = loadedLibraries.map((lib) => lib.importUri).toSet();
++    loadedLibraries = component.libraries
++        .where((lib) => loadedUris.contains(lib.importUri)).toSet();
++  }
+ 
+   if (args.deleteToStringPackageUris.isNotEmpty && component != null) {
+     to_string_transformer.transformComponent(
+@@ -741,8 +762,9 @@
+     component: component,
+     nativeAssetsLibrary: nativeAssetsLibrary,
+     loadedLibraries: loadedLibraries,
+-    classHierarchy: compilerResult?.classHierarchy,
+-    coreTypes: compilerResult?.coreTypes,
++    // A host transform can invalidate both cached analyses.
++    classHierarchy: irTransform == null ? compilerResult?.classHierarchy : null,
++    coreTypes: irTransform == null ? compilerResult?.coreTypes : null,
+     compiledSources: compiledSources,
+     usedPackageConfig: usedPackageConfig,
+   );

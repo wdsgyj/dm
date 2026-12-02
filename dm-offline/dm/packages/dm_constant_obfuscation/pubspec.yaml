@@ -1,0 +1,9 @@
+name: dm_constant_obfuscation
+description: In-memory Kernel string and byte constant obfuscation for dm builds.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+resolution: workspace
+dependencies:
+  kernel: any

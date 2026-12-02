@@ -1,0 +1,55 @@
+--- a/pkg/dds/lib/src/devtools/dtd.dart
++++ b/pkg/dds/lib/src/devtools/dtd.dart
+@@ -11,6 +11,11 @@
+ import 'package:path/path.dart' as path;
+ 
+ import 'utils.dart';
++
++/// Optional isolate factory supplied by hosts that link DTD into their program.
++Future<Isolate> Function(List<String>, SendPort, {
++  SendPort? onExit, SendPort? onError,
++})? embeddedDtdSpawner;
+ 
+ String getDTDSnapshotDir() {
+   // This logic is originally from pkg/dartdev/lib/src/sdk.dart
+@@ -74,7 +79,7 @@
+   required bool machineMode,
+   required bool printDtdUri,
+ }) async {
+-  final snapshotDir = getDTDSnapshotDir();
++  final snapshotDir = embeddedDtdSpawner == null ? getDTDSnapshotDir() : "";
+   // In product builds (e.g., prebuilt SDKs and google3), the AOT snapshot is
+   // built with the product-mode AOT runtime
+   // (`dart_tooling_daemon_aot_product.dart.snapshot`), whereas local
+@@ -138,19 +143,22 @@
+       }
+     });
+ 
+-  for (final candidate in candidateSnapshots) {
++  for (final candidate in embeddedDtdSpawner == null ? candidateSnapshots : ["linked"]) {
+     final candidatePath = path.absolute(snapshotDir, candidate);
+-    if (!File(candidatePath).existsSync()) {
++    if (embeddedDtdSpawner == null && !File(candidatePath).existsSync()) {
+       continue;
+     }
+     try {
+-      await Isolate.spawnUri(
+-        Uri.file(candidatePath),
+-        ['--machine'],
+-        receivePort.sendPort,
+-        onExit: exitPort.sendPort,
+-        onError: errorPort.sendPort,
+-      );
++      final spawner = embeddedDtdSpawner;
++      if (spawner != null) {
++        await spawner(['--machine'], receivePort.sendPort,
++            onExit: exitPort.sendPort, onError: errorPort.sendPort);
++      } else {
++        await Isolate.spawnUri(
++          Uri.file(candidatePath), ['--machine'], receivePort.sendPort,
++          onExit: exitPort.sendPort, onError: errorPort.sendPort,
++        );
++      }
+       break;
+     } catch (_) {
+       // Spawning this snapshot failed, try the next candidate.

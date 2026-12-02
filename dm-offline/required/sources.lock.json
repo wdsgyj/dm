@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "dart-sdk",
+      "path": "projects/upstream/dart-sdk-stable",
+      "url": "https://github.com/dart-lang/sdk.git",
+      "revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+      "archive": "sources/dart-sdk.tar.gz",
+      "sha256": "87fbf4db12ebd63645d4a8e5fa8cb4b0ebee94b4400b79395aee88177f467f95"
+    },
+    {
+      "id": "dart-git-identity",
+      "path": "projects/upstream/dart-sdk-stable",
+      "revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+      "archive": "sources/dart-git.tar.gz",
+      "sha256": "ce8b8858d32d10629aaf4cd065b1bd34bcad1d5342367bda8ca4eece636bb81f"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/markupsafe",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/markupsafe.git",
+      "revision": "8f45f5cfa0009d2a70589bcda0349b8cb2b72783",
+      "id": "third_party/markupsafe",
+      "archive": "sources/third_party_markupsafe.tar.gz",
+      "sha256": "74a4a529e675ce0cf4d9a2c8e1b8215ea907ae994f10162adad19c8b01a8d48c"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/zlib",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib.git",
+      "revision": "3008c4b3a06bd65392c31db8846000a21e3d03c5",
+      "id": "third_party/zlib",
+      "archive": "sources/third_party_zlib.tar.gz",
+      "sha256": "8b0b9626ce3d273c6ec481821eb286d85573d27b9a4e2469eeefa48a0bc59559"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/cpu_features/src",
+      "url": "https://chromium.googlesource.com/external/github.com/google/cpu_features.git",
+      "revision": "936b9ab5515dead115606559502e3864958f7f6e",
+      "id": "third_party/cpu_features/src",
+      "archive": "sources/third_party_cpu_features_src.tar.gz",
+      "sha256": "8750f2fdacd021e9a668142256197e0350c59f74c262f38233ec98786c3ab7ae"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/libcxx",
+      "url": "https://llvm.googlesource.com/llvm-project/libcxx",
+      "revision": "bd557f6f764d1e40b62528a13b124ce740624f8f",
+      "id": "third_party/libcxx",
+      "archive": "sources/third_party_libcxx.tar.gz",
+      "sha256": "1a189d362c211fd5ae86dba78c7098637b7df27e77de6b8d5e63452dca003327"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/libcxxabi",
+      "url": "https://llvm.googlesource.com/llvm-project/libcxxabi",
+      "revision": "a4dda1589d37a7e4b4f7a81ebad01b1083f2e726",
+      "id": "third_party/libcxxabi",
+      "archive": "sources/third_party_libcxxabi.tar.gz",
+      "sha256": "d93c7d745aea050ee602aa6dff114080501ade4b2a2b9f37db983acb10471031"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/libc",
+      "url": "https://llvm.googlesource.com/llvm-project/libc",
+      "revision": "5af39a19a1ad51ce93972cdab206dcd3ff9b6afa",
+      "id": "third_party/libc",
+      "archive": "sources/third_party_libc.tar.gz",
+      "sha256": "ab4f2880d607d4317c7accdbf20c36a6e2aa75328e7e4cd90971d3c674aa5025"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/boringssl/src",
+      "url": "https://boringssl.googlesource.com/boringssl.git",
+      "revision": "c7eb007fd10627f1abb41a3e368b85e24cd20af9",
+      "id": "third_party/boringssl/src",
+      "archive": "sources/third_party_boringssl_src.tar.gz",
+      "sha256": "856fcd507c53e9b36fb7dcc7ddaf0d177b8001c9873abdc124265014cfd65701"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/jinja2",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/jinja2.git",
+      "revision": "2222b31554f03e62600cd7e383376a7c187967a1",
+      "id": "third_party/jinja2",
+      "archive": "sources/third_party_jinja2.tar.gz",
+      "sha256": "82bb887e813c922bb026b932a3c1c3aee4a5f4dabcdfb0ef6f9809c14668de95"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/perfetto/src",
+      "url": "https://chromium.googlesource.com/external/github.com/google/perfetto",
+      "revision": "13ce0c9e13b0940d2476cd0cff2301708a9a2e2b",
+      "id": "third_party/perfetto/src",
+      "archive": "sources/third_party_perfetto_src.tar.gz",
+      "sha256": "0cf4ec69aba3906c64d9b80d516f6b874a7b61b7a70b92b36e790ce49f25548a"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/icu",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git",
+      "revision": "d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738",
+      "id": "third_party/icu",
+      "archive": "sources/third_party_icu.tar.gz",
+      "sha256": "871ff3e491eff40c8317cd93234b3180a824826694ca7e529e4fe0031c3d2dba"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/core",
+      "url": "https://dart.googlesource.com/core.git",
+      "revision": "08e4022160c465780690c43ffdbce60812975d2c",
+      "id": "third_party/pkg/core",
+      "archive": "sources/third_party_pkg_core.tar.gz",
+      "sha256": "f0d33c720dfb9d7a87affc1e857cf82facb8e5f14dd62a1aaef22e9118ca7e57"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/dart_style",
+      "url": "https://dart.googlesource.com/dart_style.git",
+      "revision": "5a9534fad9ff2faba89596a70323d2b1f1bcf163",
+      "id": "third_party/pkg/dart_style",
+      "archive": "sources/third_party_pkg_dart_style.tar.gz",
+      "sha256": "78e6879dbc70054e8cafe806c81f565738aa5b127d866185e285b9907242eb56"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/dartdoc",
+      "url": "https://dart.googlesource.com/dartdoc.git",
+      "revision": "2a040a8fcf79b0844f7bc83254d69701122dd4f9",
+      "id": "third_party/pkg/dartdoc",
+      "archive": "sources/third_party_pkg_dartdoc.tar.gz",
+      "sha256": "73e7e5704d6e1c538526e8e8baf8b54fa9ab923dfab5d4011db08540c903644e"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/ecosystem",
+      "url": "https://dart.googlesource.com/ecosystem.git",
+      "revision": "16dca7ae5d3ff896a4db47e1ed6cd50f7ebbf115",
+      "id": "third_party/pkg/ecosystem",
+      "archive": "sources/third_party_pkg_ecosystem.tar.gz",
+      "sha256": "1269bd46797ba2c82e9093b62a3295106865f8938246b160f59a7320f2859f8c"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/http",
+      "url": "https://dart.googlesource.com/http.git",
+      "revision": "d8e8e9cd1ae6ed0f0339cfa0f47f92e837a786f5",
+      "id": "third_party/pkg/http",
+      "archive": "sources/third_party_pkg_http.tar.gz",
+      "sha256": "17ef9d3c9a5116c2d23d7f8c7f5eb09ab92644eaa908fdacf1af3d176e7b5991"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/i18n",
+      "url": "https://dart.googlesource.com/i18n.git",
+      "revision": "1f5ea2fb2381bdf7bab054a43c0d69771f104561",
+      "id": "third_party/pkg/i18n",
+      "archive": "sources/third_party_pkg_i18n.tar.gz",
+      "sha256": "40ab64ebc3ba46decb5bb03f292f74097d0ef204f5c061c1c6613340d3e4c1ac"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/leak_tracker",
+      "url": "https://dart.googlesource.com/leak_tracker.git",
+      "revision": "f5620600a5ce1c44f65ddaa02001e200b096e14c",
+      "id": "third_party/pkg/leak_tracker",
+      "archive": "sources/third_party_pkg_leak_tracker.tar.gz",
+      "sha256": "69344785e453a74a5a7cba1a077bb4abff4892992f80431da191849cf83792ce"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/native",
+      "url": "https://dart.googlesource.com/native.git",
+      "revision": "27f767827be80615378e3c0b2d936ac8b4cefaa8",
+      "id": "third_party/pkg/native",
+      "archive": "sources/third_party_pkg_native.tar.gz",
+      "sha256": "47c01714530ace516212b4fe000d7116c307be3fcfccbebd800ef7a198c0f631"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/protobuf",
+      "url": "https://dart.googlesource.com/protobuf.git",
+      "revision": "a73edc98c98fb25152aa3f12c1b9db91594c1369",
+      "id": "third_party/pkg/protobuf",
+      "archive": "sources/third_party_pkg_protobuf.tar.gz",
+      "sha256": "419468770e0a5035e0465df3e0a6ea78a97fe2023cd2d42d1ece1887327cfd56"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/pub",
+      "url": "https://dart.googlesource.com/pub.git",
+      "revision": "eca8f8ada939be70f0be3189db31e421dd0be7fd",
+      "id": "third_party/pkg/pub",
+      "archive": "sources/third_party_pkg_pub.tar.gz",
+      "sha256": "31218bb726d007c8b9a1791f2263a8dc51d59c33dfeecd7e3391f681f5c3df69"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/shelf",
+      "url": "https://dart.googlesource.com/shelf.git",
+      "revision": "e5c8dc663bf1325ad8f997c4a2387923d37a90d9",
+      "id": "third_party/pkg/shelf",
+      "archive": "sources/third_party_pkg_shelf.tar.gz",
+      "sha256": "208cbe769f6ef54b6a70496efe3f6fdcfcba0fa7b623dde90490ee1d3105f74b"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/sync_http",
+      "url": "https://dart.googlesource.com/sync_http.git",
+      "revision": "6666fff944221891182e1f80bf56569338164d72",
+      "id": "third_party/pkg/sync_http",
+      "archive": "sources/third_party_pkg_sync_http.tar.gz",
+      "sha256": "17ecbb12e198f25796e4f1908638c72c940fe6e4e20c96249664056ea79f357a"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/tar",
+      "url": "https://dart.googlesource.com/external/github.com/simolus3/tar.git",
+      "revision": "13479f7c2a18f499e840ad470cfcca8c579f6909",
+      "id": "third_party/pkg/tar",
+      "archive": "sources/third_party_pkg_tar.tar.gz",
+      "sha256": "eb2856c15c6b8630af554067d0d6d97cf59a6bccb76090217c7b18f68df24b91"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/test",
+      "url": "https://dart.googlesource.com/test.git",
+      "revision": "4f92d530daf7e1c9e8a9acf518304a41408dbdc4",
+      "id": "third_party/pkg/test",
+      "archive": "sources/third_party_pkg_test.tar.gz",
+      "sha256": "60a0f1f91c8b17cfe51c6af755ec93cde105f0d58e225518dc485d33cd849cf5"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/tools",
+      "url": "https://dart.googlesource.com/tools.git",
+      "revision": "d87eaf7946e7939592c876ea6fb2fa1d72929efe",
+      "id": "third_party/pkg/tools",
+      "archive": "sources/third_party_pkg_tools.tar.gz",
+      "sha256": "b1f130b090f1abc7525269687d4b572bbc36ae7b480324645d2e39190f6f2f0d"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/vector_math",
+      "url": "https://dart.googlesource.com/external/github.com/google/vector_math.dart.git",
+      "revision": "cf3b5db7340d317dd3489e5a35434b408020a852",
+      "id": "third_party/pkg/vector_math",
+      "archive": "sources/third_party_pkg_vector_math.tar.gz",
+      "sha256": "9551fd8b110b679e3ba018510c4a4faf3b509fd0390011d519f229e7c34016f4"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/webdriver",
+      "url": "https://dart.googlesource.com/external/github.com/google/webdriver.dart.git",
+      "revision": "8e5c611ea242efdc9f597a8a37c38a9c586120ee",
+      "id": "third_party/pkg/webdriver",
+      "archive": "sources/third_party_pkg_webdriver.tar.gz",
+      "sha256": "a078fc47f66dbe9547d2ef589d4e0af23f7b31722d88970c7eb17365cd54916a"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/webkit_inspection_protocol",
+      "url": "https://dart.googlesource.com/external/github.com/google/webkit_inspection_protocol.dart.git",
+      "revision": "762115a971d1968bc940454ad1e88d506d8c5640",
+      "id": "third_party/pkg/webkit_inspection_protocol",
+      "archive": "sources/third_party_pkg_webkit_inspection_protocol.tar.gz",
+      "sha256": "56fd495d5872183bc21b43e942c774bbb5e066f419c30bd8fc8b7150c0cb5fab"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/pkg/web",
+      "url": "https://dart.googlesource.com/web.git",
+      "revision": "ec71a4c303acb4dc15f2cf4ec2579802395653d7",
+      "id": "third_party/pkg/web",
+      "archive": "sources/third_party_pkg_web.tar.gz",
+      "sha256": "4d702907062f9a52d466f0cae9fa425bb9c9ec2ebde5cfbaf0d89b34612a283f"
+    },
+    {
+      "path": "projects/upstream/dart-sdk-stable/third_party/binaryen/src",
+      "url": "https://github.com/WebAssembly/binaryen.git",
+      "revision": "1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d",
+      "id": "third_party/binaryen/src",
+      "archive": "sources/third_party_binaryen_src.tar.gz",
+      "sha256": "809984adcac8793ee043b5d1163d96f828a6f3f62f5948f5e9facd1ff608380e"
+    },
+    {
+      "id": "pub/dart_mcp_server",
+      "path": "projects/upstream/pub_dart_mcp_server",
+      "url": "https://pub.dev/api/archives/dart_mcp_server-1.2.2.tar.gz",
+      "revision": "1.2.2",
+      "archive": "sources/dart_mcp_server.tar.gz",
+      "sha256": "7d2d81addad52e7d66e9566ae4294c0ceed256761f6f5709fc9a1c6014c266e2"
+    },
+    {
+      "id": "pub/dart_mcp",
+      "path": "projects/upstream/pub_dart_mcp",
+      "url": "https://pub.dev/api/archives/dart_mcp-0.5.2.tar.gz",
+      "revision": "0.5.2",
+      "archive": "sources/dart_mcp-0.5.2.tar.gz",
+      "sha256": "852b51da915d679be8d051e2e3b6c68ed19fe685f1c676bb35272a2d73ceac7a"
+    },
+    {
+      "id": "devtools-sdk-artifacts",
+      "path": "projects/upstream/dart-sdk-stable/third_party/devtools",
+      "url": "https://chrome-infra-packages.appspot.com/dl/dart/third_party/flutter/devtools/+/git_revision:85f945ac99379d64d4df6f67d9b011e4cc418e7e",
+      "revision": "85f945ac99379d64d4df6f67d9b011e4cc418e7e",
+      "archive": "sources/devtools-sdk-artifacts.tar.gz",
+      "sha256": "e53dde555e8a90beff0fa8d3d03713ddb04f8ece628c9f89c81ca817a8113825",
+      "upstream_archive_sha256": "00afb9e058ffdb50074945d139273e4f8e6af4ccff9987ea5fc44027cb2ddea8",
+      "selection": "Unmodified devtools_shared implementation, package notices and complete web directory from the pinned SDK CIPD package; deterministic tar/gzip."
+    }
+  ]
+}

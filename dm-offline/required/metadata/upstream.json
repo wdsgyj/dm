@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "dart": {
+    "url": "https://github.com/dart-lang/sdk.git",
+    "canonical_url": "https://dart.googlesource.com/sdk.git",
+    "tag": "3.14.2",
+    "commit": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+    "version": "3.14.2",
+    "release_date": "2026-12-01",
+    "git_tree": "91a556dbfbaee280fdf2b545eaf0715fe6a40473"
+  },
+  "binaryen": {
+    "revision": "1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d",
+    "version": 133
+  },
+  "patches": "patches/manifest.json",
+  "sources": "sources.lock.json",
+  "reference_only": [
+    {
+      "id": "dart-flutter",
+      "url": "https://github.com/dart-lang/sdk.git",
+      "commit": "dcfa4247aa498600679bb3d2cbb117b97aacd71b",
+      "version": "3.15.0-180.0.dev"
+    },
+    {
+      "id": "ffigen",
+      "url": "https://github.com/dart-lang/native.git",
+      "tag": "ffigen-v23.0.0",
+      "commit": "a2a617910fe3b2433eaa94bfb491bb3475a71870",
+      "version": "23.0.0"
+    },
+    {
+      "id": "jnigen",
+      "url": "https://github.com/dart-lang/native.git",
+      "tag": "jnigen-v1.1.1",
+      "commit": "c785198ac0f6151609a5dee36fb847818e1e6aad",
+      "version": "1.1.1"
+    }
+  ]
+}
