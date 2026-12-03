@@ -2,6 +2,15 @@
 set -eu
 DM_PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$DM_PROJECT_DIR"
+if [ "${1:-}" = clean ]; then
+  if [ "$#" -ne 1 ]; then
+    printf '%s\n' '用法：./build.sh clean（不能与构建选项组合）。' >&2
+    exit 64
+  fi
+  rm -rf -- "$DM_PROJECT_DIR/build"
+  printf '%s\n' '已清理 build/。'
+  exit 0
+fi
 DM_REUSE_NATIVE=
 DM_RESUME=
 DM_SKIP_VERSION_CHECK=
@@ -16,6 +25,8 @@ while [ "$#" -gt 0 ]; do
     --help|-h)
       printf '%s\n' 'Usage: ./build.sh [--resume] [--reuse-native] [--ohos-sdk <native-directory>] [--skip-version-check]' \
         '       ./build.sh --check-version' \
+        '       ./build.sh clean' \
+        'clean                 删除整个 build/，包括缓存、测试产物和续建记录；保留 dist/。' \
         '--check-version       只检查 Dart SDK 源码的官方最新稳定版，不构建。' \
         '--skip-version-check  跳过在线检查，完全离线构建。'
       exit 0 ;;

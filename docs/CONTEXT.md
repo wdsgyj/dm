@@ -33,6 +33,8 @@ iOS 真机签名和运行、16 KiB 真机、OHOS 真机签名/安装及长时间
 
 `./build.sh` 默认尝试查询官方 Dart SDK 最新稳定源码版本，最长等待 6 秒；只提示，不切换源码或依赖，查询失败继续构建。`--check-version` 仅检查版本，不需要完整构建工具链；`--skip-version-check` 跳过查询以完全离线构建。自动升级流程尚未实现。
 
+`./build.sh clean` 单独执行，删除整个 `build/`（含缓存、测试产物、模拟器数据和续建记录），保留源码、`required/` 和 `dist/`。不需要 Python、平台工具链或网络；执行前停止构建和使用该目录的模拟器，清理后重新构建。
+
 离线构建无需代理。版本查询和上游维护下载使用调用进程的标准 `https_proxy` / `HTTPS_PROXY`、`no_proxy` / `NO_PROXY`，无内置本地代理地址，不再读取 `DM_PROXY`。维护下载不属于常规离线构建；后者设置 `DM_OFFLINE=1`，依赖缺失时报错而非下载。使用与迁移说明见 [维护工程](../dm-offline/dm/README.md)。
 
 宿主为 macOS arm64；完整 Xcode、Android NDK、OHOS Native SDK、Git、Python >=3.10、Ninja >=1.12、CMake >=3.16.3 使用宿主安装，GN 固定携带。默认及 `--reuse-native` 均预检完整 Xcode、三个 Apple SDK、NDK 和 OHOS Native SDK；复用模式跳过 GN/Ninja/CMake 与维护用 LLVM 检查。缺失、版本或配置问题逐项报告安装/修复方法，不自动安装。

@@ -127,9 +127,9 @@
     "yaml_edit": "4c87aa58648550b3ab8426e2f50998d1a7c163d9f07d4a203cc4c76aaf24186c"
   },
   "files": {
-    "build.sh": "7f6cf0d248cc384c5099bee4868922f0b2de31fc2d61a1008602763d73a8907a",
+    "build.sh": "296b8f1d6d27722897078a0c1b039760bc638a37bc291678c189364dcdeb7d00",
     "dm/.gitignore": "3f7fd9f618a3a8abe3922127ffc04e95c3d1de9563ff0dcfa642a167de284a4c",
-    "dm/README.md": "86227a81c66326af2c647110826acd25310a83d2d40f0b18ea80d00ae2894cf1",
+    "dm/README.md": "f12711332925af3af60eefa68219a463447fb9e27e01d088e387b0c9e4ace021",
     "dm/bin/dm.dart": "245a71451c99652afa2ae4c873097cf04e99df6f556a0461b02506cc5c761ca6",
     "dm/lib/build.dart": "7fce43cce7e5a067e30b6fa6e1b72bb29939f7bdc492ba6ae9b28b29309acd4a",
     "dm/lib/src/android_toolchain.dart": "f81a8699bdaea37af4a2d7d04c0d131804106eeaa290dbeeb4084f3f4437ba8a",

@@ -23,7 +23,11 @@ Dart assert 按 AOT 规则关闭，expect 正常；官方 `dart test` 保留 JIT
 ./build.sh --check-version
 # 完全离线续建，不发起版本查询
 ./build.sh --resume --skip-version-check
+# 清理全部构建产物、缓存和续建记录
+./build.sh clean
 ```
+
+`./build.sh clean` 删除离线工程的整个 `build/`，包含隐藏文件、测试产物、模拟器数据和阶段记录，保留源码、`required/` 和已发布的 `dist/`。清理不需要 Python、平台工具链或网络；目录不存在时也成功。该命令单独使用，不与构建选项组合；在构建和使用该目录的模拟器停止后执行。清理后需要重新构建，不能复用原续建状态。
 
 默认构建前将 `required/metadata/upstream.json` 中锁定的 Dart SDK 源码版本与官方稳定通道 [VERSION](https://storage.googleapis.com/dart-archive/channels/stable/release/latest/VERSION) 对照，输出版本号与源码提交 revision；不检查本机安装的 SDK。按数字比较稳定版本号，只对更高版本提示，不降级、不读取确认输入、不更新源码/依赖/补丁/bootstrap。具体升级流程后续另行实现。
 版本查询整体最长等待 6 秒；断网、超时或响应无效时提示后继续使用锁定源码。支持标准 `HTTPS_PROXY` / `NO_PROXY` 等宿主代理配置，不需要安装 curl。`--check-version` 无需 Xcode/NDK 等构建工具、不会启动编译，已有 `build/stages/` 也可执行；查询失败仍正常退出，并明确提示未取得最新版本。`--skip-version-check` 完全跳过查询，不能与 `--check-version` 同时使用。
@@ -39,7 +43,7 @@ https_proxy='http://<代理主机>:<端口>' ./build.sh --check-version
 代理由 Python urllib 或 curl 按各自规则处理；curl 还支持 `all_proxy` / `ALL_PROXY`，版本查询不使用该变量。未配置代理时使用工具默认网络行为。完全离线仍使用 `--skip-version-check`。
 
 默认构建：最小种子 → Stage1 → 锁定源码重建五目标双档共十份 runtime 和十一个原生命令模块 → Stage2 → `build/sdk/` → 默认 8 组校验 → `dist/<构建日期时间>/dart-sdk/`。
-`--reuse-native` 明确复用固定原生归档，重用上游 VM/命令机器码，重新编译当前 dm core，再重建自举链和 SDK；`--resume` 按阶段输入和产物哈希续建，复用成功的编译阶段及验收组；详见[断点续建](../../docs/BUILD-RESUME.md)。全新构建前删除或移走 `build/`。
+`--reuse-native` 明确复用固定原生归档，重用上游 VM/命令机器码，重新编译当前 dm core，再重建自举链和 SDK；`--resume` 按阶段输入和产物哈希续建，复用成功的编译阶段及验收组；详见[断点续建](../../docs/BUILD-RESUME.md)。全新构建前运行 `./build.sh clean`，或移走 `build/`。
 
 | 位置 | 用途 |
 | --- | --- |
