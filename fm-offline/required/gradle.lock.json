@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "app-gradle",
+  "version": "9.1.0",
+  "type": "all",
+  "archive": "tools/gradle-9.1.0-all.zip",
+  "bytes": 232491070,
+  "sha256": "b84e04fa845fecba48551f425957641074fcc00a88a84d2aae5808743b35fc85",
+  "distribution_url": "https://services.gradle.org/distributions/gradle-9.1.0-all.zip",
+  "checksum_url": "https://services.gradle.org/distributions/gradle-9.1.0-all.zip.sha256",
+  "download_url": "https://mirrors.cloud.tencent.com/gradle/gradle-9.1.0-all.zip",
+  "selection": "Flutter 3.44.9 templateDefaultGradleVersion; explicit user-authorized download",
+  "native_rebuild_required": false,
+  "ordinary_build_network": false
+}

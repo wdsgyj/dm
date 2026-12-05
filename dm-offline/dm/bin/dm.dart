@@ -30,10 +30,19 @@ Future<void> main(List<String> args) async {
         exitCode = await runDartCli(arguments);
       case 'internal':
         exitCode = await runInternalTool(arguments);
+      case '_dart-service':
+        // The native host has already applied the original runner options.
+        // Keep the enclosing dart CLI's diagnostic/exit policy after execv.
+        try {
+          exitCode = await runInternalTool(arguments);
+        } on FormatException catch (error) {
+          stderr.writeln('dart: ${error.message}');
+          exitCode = 64;
+        }
       case 'dartvm':
         exitCode = await runDartProgram(arguments);
       case 'gen_kernel':
-        exitCode = await compileKernel(arguments);
+        exitCode = await runGenKernel(arguments);
       case 'dart2js':
         resources = Resources.open();
         exitCode = await compileJs(arguments, resources);

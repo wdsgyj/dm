@@ -1,0 +1,9 @@
+(version 1)
+(allow default)
+(deny network*)
+; Gradle binds wildcard UDP ports for locks and loopback TCP for its daemon.
+; macOS checks bind/listen as network-inbound. Outbound stays loopback-only.
+(allow network-inbound (local ip "*:*"))
+(allow network-outbound (remote ip "localhost:*"))
+; XCTest communicates with testmanagerd over a local Unix domain socket.
+(allow network* (local unix-socket))

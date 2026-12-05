@@ -1,0 +1,69 @@
+--- a/engine/src/build/toolchain/mac/BUILD.gn
++++ b/engine/src/build/toolchain/mac/BUILD.gn
+@@ -27,6 +27,9 @@
+ 
+   # If unspecified, will use the toolchain downloaded via deps.
+   swift_toolchain_path = ""
++
++  # Optional declared Apple toolchain for the installed Xcode SDK.
++  fm_apple_clang_path = ""
+ }
+ 
+ if (swift_whole_module_optimization == -1) {
+@@ -62,6 +65,11 @@
+       rebase_path("$buildtools_path/mac-x64/clang/bin", root_build_dir)
+ }
+ 
++rebased_archive_dir = rebased_clang_dir
++if (fm_apple_clang_path != "") {
++  rebased_clang_dir = rebase_path(fm_apple_clang_path, root_build_dir)
++}
++
+ if (use_ccache) {
+   # ccache only supports compilation, not linking.
+   cxx_prefix = "ccache "
+@@ -434,7 +442,7 @@
+     toolchain_cpu = "arm"
+     toolchain_os = "mac"
+     prefix = rebased_clang_dir
+-    ar = "${prefix}/llvm-ar"
++    ar = "${rebased_archive_dir}/llvm-ar"
+     asm = "${prefix}/clang"
+     cc = "${cxx_prefix}${prefix}/clang"
+     cxx = "${cxx_prefix}${prefix}/clang++"
+@@ -452,7 +460,7 @@
+     toolchain_cpu = "arm"
+     toolchain_os = "mac"
+     prefix = rebased_clang_dir
+-    ar = "${prefix}/llvm-ar"
++    ar = "${rebased_archive_dir}/llvm-ar"
+     asm = "${prefix}/clang"
+     cc = "${cxx_prefix}${prefix}/clang"
+     cxx = "${cxx_prefix}${prefix}/clang++"
+@@ -469,7 +477,7 @@
+     toolchain_cpu = "x64"
+     toolchain_os = "mac"
+     prefix = rebased_clang_dir
+-    ar = "${prefix}/llvm-ar"
++    ar = "${rebased_archive_dir}/llvm-ar"
+     asm = "${prefix}/clang"
+     cc = "${cxx_prefix}${prefix}/clang"
+     cxx = "${cxx_prefix}${prefix}/clang++"
+@@ -487,7 +495,7 @@
+   toolchain_cpu = "x64"
+   toolchain_os = "mac"
+   prefix = rebased_clang_dir
+-  ar = "${prefix}/llvm-ar"
++  ar = "${rebased_archive_dir}/llvm-ar"
+   asm = "${prefix}/clang"
+   cc = "${cxx_prefix}${prefix}/clang"
+   cxx = "${cxx_prefix}${prefix}/clang++"
+@@ -505,7 +513,7 @@
+   toolchain_cpu = "arm64"
+   toolchain_os = "mac"
+   prefix = rebased_clang_dir
+-  ar = "${prefix}/llvm-ar"
++  ar = "${rebased_archive_dir}/llvm-ar"
+   asm = "${prefix}/clang"
+   cc = "${cxx_prefix}${prefix}/clang"
+   cxx = "${cxx_prefix}${prefix}/clang++"

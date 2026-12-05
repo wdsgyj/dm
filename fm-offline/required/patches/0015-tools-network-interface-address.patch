@@ -1,0 +1,21 @@
+diff --git a/packages/flutter_tools/lib/src/base/io.dart b/packages/flutter_tools/lib/src/base/io.dart
+--- a/packages/flutter_tools/lib/src/base/io.dart
++++ b/packages/flutter_tools/lib/src/base/io.dart
+@@ -37,7 +37,7 @@
+     as io
+     show
+         IOSink,
+-        InternetAddress,
++        InterfaceAddress,
+         InternetAddressType,
+         NetworkInterface,
+         Process,
+@@ -400,7 +400,7 @@
+   final io.NetworkInterface _delegate;
+ 
+   @override
+-  List<io.InternetAddress> get addresses => _delegate.addresses;
++  List<io.InterfaceAddress> get addresses => _delegate.addresses;
+ 
+   @override
+   int get index => _delegate.index;

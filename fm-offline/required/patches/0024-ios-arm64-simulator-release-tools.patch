@@ -1,0 +1,348 @@
+diff --git a/packages/flutter_tools/lib/src/build_info.dart b/packages/flutter_tools/lib/src/build_info.dart
+--- a/packages/flutter_tools/lib/src/build_info.dart
++++ b/packages/flutter_tools/lib/src/build_info.dart
+@@ -304,7 +304,7 @@
+ 
+   bool get usesAot => isAotBuildMode(mode);
+   bool get supportsEmulator => isEmulatorBuildMode(mode);
+-  bool get supportsSimulator => isEmulatorBuildMode(mode);
++  bool get supportsSimulator => isEmulatorBuildMode(mode) || mode == BuildMode.release;
+   String get modeName => mode.cliName;
+ 
+   /// the flavor name in the output apk files is lower-cased (see Flutter Gradle Plugin),
+@@ -782,8 +782,6 @@
+     if (localEngineName.contains('_sim')) {
+       return <DarwinArch>[DarwinArch.x86_64];
+     }
+-  } else if (environmentType == EnvironmentType.simulator) {
+-    return <DarwinArch>[DarwinArch.x86_64, DarwinArch.arm64];
+   }
+   return <DarwinArch>[DarwinArch.arm64];
+ }
+diff --git a/packages/flutter_tools/lib/src/fm_product.dart b/packages/flutter_tools/lib/src/fm_product.dart
+--- a/packages/flutter_tools/lib/src/fm_product.dart
++++ b/packages/flutter_tools/lib/src/fm_product.dart
+@@ -4,9 +4,9 @@
+ 
+ import 'base/common.dart';
+ 
+-/// FM publishes one mobile product: Release AOT for arm64 physical devices.
++/// FM publishes one mobile product: Release AOT for arm64 mobile devices and iOS simulators.
+ void validateFmBuild(Map<String, String> defines, {String? targetName}) {
+-  const supported = 'FM supports only Release Android arm64 and physical iOS arm64.';
++  const supported = 'FM supports only Release Android arm64 and iOS arm64 (device or simulator).';
+   if (defines['BuildMode'] != 'release') {
+     throwToolExit('$supported Unsupported BuildMode: ${defines['BuildMode']}.');
+   }
+@@ -20,9 +20,8 @@
+   } else if (platform == 'ios') {
+     final String archs = defines['IosArchs'] ?? 'arm64';
+     if (archs.trim().isEmpty ||
+-        archs.trim().split(RegExp(r'[\s,]+')).any((arch) => arch != 'arm64') ||
+-        (defines['SdkRoot'] ?? '').toLowerCase().contains('simulator')) {
+-      throwToolExit('$supported iOS simulators and other architectures are unavailable.');
++        archs.trim().split(RegExp(r'[\s,]+')).any((arch) => arch != 'arm64')) {
++      throwToolExit('$supported Other iOS architectures are unavailable.');
+     }
+   } else {
+     throwToolExit('$supported Unsupported TargetPlatform: $platform.');
+diff --git a/packages/flutter_tools/lib/src/commands/build.dart b/packages/flutter_tools/lib/src/commands/build.dart
+--- a/packages/flutter_tools/lib/src/commands/build.dart
++++ b/packages/flutter_tools/lib/src/commands/build.dart
+@@ -190,12 +190,6 @@
+     if (!const <String>['apk', 'appbundle', 'ios', 'ipa'].contains(name)) {
+       throwToolExit('FM supports only Release Android arm64 and physical iOS arm64.');
+     }
+-    if (argParser.options.containsKey('simulator') && boolArg('simulator')) {
+-      throwToolExit(
+-        'FM supports only Release Android arm64 and physical iOS arm64. '
+-        'iOS simulators are unavailable.',
+-      );
+-    }
+     validateFmBuild(<String, String>{
+       'BuildMode': getBuildMode().cliName,
+       'TargetPlatform': name == 'apk' || name == 'appbundle' ? 'android' : 'ios',
+diff --git a/packages/flutter_tools/lib/src/commands/build_ios.dart b/packages/flutter_tools/lib/src/commands/build_ios.dart
+--- a/packages/flutter_tools/lib/src/commands/build_ios.dart
++++ b/packages/flutter_tools/lib/src/commands/build_ios.dart
+@@ -47,7 +47,7 @@
+         'simulator',
+         help:
+             'Build for the iOS simulator instead of the device. This changes '
+-            'the default build mode to debug if otherwise unspecified.',
++            'the target platform; FM builds Release arm64 only.',
+       );
+   }
+ 
+@@ -954,9 +954,7 @@
+ 
+   @override
+   Future<FlutterCommandResult> runCommand() async {
+-    defaultBuildMode = environmentType == EnvironmentType.simulator
+-        ? BuildMode.debug
+-        : BuildMode.release;
++    defaultBuildMode = BuildMode.release;
+     final BuildInfo buildInfo = await cachedBuildInfo;
+ 
+     if (!supported) {
+diff --git a/packages/flutter_tools/lib/src/ios/simulators.dart b/packages/flutter_tools/lib/src/ios/simulators.dart
+--- a/packages/flutter_tools/lib/src/ios/simulators.dart
++++ b/packages/flutter_tools/lib/src/ios/simulators.dart
+@@ -370,10 +370,10 @@
+   Future<String> get emulatorId async => iosSimulatorId;
+ 
+   @override
+-  bool get supportsHotReload => true;
+-
+-  @override
+-  bool get supportsHotRestart => true;
++  bool get supportsHotReload => false;
++
++  @override
++  bool get supportsHotRestart => false;
+ 
+   @override
+   bool get supportsFlavors => true;
+@@ -382,7 +382,7 @@
+   Future<bool> get supportsHardwareRendering async => false;
+ 
+   @override
+-  bool supportsRuntimeMode(BuildMode buildMode) => buildMode == BuildMode.debug;
++  bool supportsRuntimeMode(BuildMode buildMode) => buildMode == BuildMode.release;
+ 
+   final _logReaders = <IOSApp?, DeviceLogReader>{};
+   _IOSSimulatorDevicePortForwarder? _portForwarder;
+@@ -541,8 +541,8 @@
+     String? mainPath,
+   ) async {
+     // Step 1: Build the Xcode project.
+-    // The build mode for the simulator is always debug.
+-    assert(buildInfo.isDebug);
++    // FM provides an arm64 Release AOT simulator Engine.
++    assert(buildInfo.isRelease);
+ 
+     final XcodeBuildResult buildResult = await buildXcodeProject(
+       app: app,
+diff --git a/packages/flutter_tools/lib/src/build_system/targets/ios.dart b/packages/flutter_tools/lib/src/build_system/targets/ios.dart
+--- a/packages/flutter_tools/lib/src/build_system/targets/ios.dart
++++ b/packages/flutter_tools/lib/src/build_system/targets/ios.dart
+@@ -83,11 +83,9 @@
+       sdkRoot,
+       environment.fileSystem,
+     );
+-    if (environmentType == EnvironmentType.simulator) {
+-      throw Exception(
+-        'release/profile builds are only supported for physical devices. '
+-        'attempted to build for simulator.',
+-      );
++    if (environmentType == EnvironmentType.simulator &&
++        (buildMode != BuildMode.release || darwinArchs.any((arch) => arch != DarwinArch.arm64))) {
++      throw Exception('FM iOS simulator builds require Release mode and arm64.');
+     }
+     final String? codeSizeDirectory = environment.defines[kCodeSizeDirectory];
+ 
+@@ -114,6 +112,7 @@
+           outputPath: environment.fileSystem.path.join(buildOutputPath, darwinArch.name),
+           darwinArch: darwinArch,
+           sdkRoot: sdkRoot,
++          iosSimulator: environmentType == EnvironmentType.simulator,
+           quiet: true,
+           splitDebugInfo: splitDebugInfo,
+           dartObfuscation: dartObfuscation,
+diff --git a/packages/flutter_tools/lib/src/base/build.dart b/packages/flutter_tools/lib/src/base/build.dart
+--- a/packages/flutter_tools/lib/src/base/build.dart
++++ b/packages/flutter_tools/lib/src/base/build.dart
+@@ -115,6 +115,7 @@
+     required String outputPath,
+     DarwinArch? darwinArch,
+     String? sdkRoot,
++    bool iosSimulator = false,
+     List<String> extraGenSnapshotOptions = const <String>[],
+     String? splitDebugInfo,
+     required bool dartObfuscation,
+@@ -122,6 +123,13 @@
+   }) async {
+     assert(platform != TargetPlatform.ios || darwinArch != null);
+ 
++    if (iosSimulator &&
++        (platform != TargetPlatform.ios ||
++            buildMode != BuildMode.release ||
++            darwinArch != DarwinArch.arm64)) {
++      _logger.printError('FM iOS simulator snapshots require Release mode and arm64.');
++      return 1;
++    }
+     if (!_isValidAotPlatform(platform, buildMode)) {
+       _logger.printError('${getNameForTargetPlatform(platform)} does not support AOT compilation.');
+       return 1;
+@@ -188,6 +196,7 @@
+         '--macho=$aotSharedLibrary',
+         '--macho-object=$relocatableObject',
+         '--macho-min-os-version=$minOSVersion',
++        if (iosSimulator) '--macho-platform-simulated',
+         '--macho-rpath=@executable_path/Frameworks,@loader_path/Frameworks',
+         '--macho-install-name=@rpath/$frameworkName/$frameworkSnapshotName',
+       ]);
+diff --git a/packages/flutter_tools/lib/src/flutter_cache.dart b/packages/flutter_tools/lib/src/flutter_cache.dart
+--- a/packages/flutter_tools/lib/src/flutter_cache.dart
++++ b/packages/flutter_tools/lib/src/flutter_cache.dart
+@@ -537,6 +537,7 @@
+   @override
+   List<String> get requiredFiles => const <String>[
+     'ios-release/Flutter.xcframework/ios-arm64/Flutter.framework/Flutter',
++    'ios-release/Flutter.xcframework/ios-arm64-simulator/Flutter.framework/Flutter',
+     'ios-release/gen_snapshot_arm64',
+   ];
+ 
+diff --git a/packages/flutter_tools/test/general.shard/fm_product_test.dart b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+--- a/packages/flutter_tools/test/general.shard/fm_product_test.dart
++++ b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+@@ -9,6 +9,8 @@
+ import 'package:flutter_tools/src/base/os.dart';
+ import 'package:flutter_tools/src/base/platform.dart';
+ import 'package:flutter_tools/src/cache.dart';
++import 'package:flutter_tools/src/build_info.dart';
++import 'package:flutter_tools/src/ios/simulators.dart';
+ import 'package:flutter_tools/src/commands/build_apk.dart';
+ import 'package:flutter_tools/src/commands/build_appbundle.dart';
+ import 'package:flutter_tools/src/flutter_cache.dart';
+@@ -39,6 +41,8 @@
+ 
+ class _Updater extends Fake implements ArtifactUpdater {}
+ 
++class _SimControl extends Fake implements SimControl {}
++
+ void main() {
+   for (final platform in <String>['android', 'android-arm64', 'ios']) {
+     test('accepts $platform Release arm64', () {
+@@ -48,6 +52,17 @@
+       );
+     });
+   }
++  test('accepts Release arm64 with an iOS simulator SDK', () {
++    expect(
++      () => validateFmBuild({
++        'BuildMode': 'release',
++        'TargetPlatform': 'ios',
++        'IosArchs': 'arm64',
++        'SdkRoot': '/Xcode/iPhoneSimulator.sdk',
++      }),
++      returnsNormally,
++    );
++  });
+   for (final mode in <String>['debug', 'profile', 'jit_release', '']) {
+     test('rejects $mode before any build work', () {
+       expect(
+@@ -65,12 +80,28 @@
+     {'TargetPlatform': 'android', 'AndroidArchs': ''},
+     {'TargetPlatform': 'ios', 'IosArchs': 'arm64 x86_64'},
+     {'TargetPlatform': 'ios', 'IosArchs': ''},
+-    {'TargetPlatform': 'ios', 'IosArchs': 'arm64', 'SdkRoot': '/Xcode/iPhoneSimulator.sdk'},
+   ]) {
+     test('rejects unsupported architecture or platform $defines', () {
+       expect(() => validateFmBuild({'BuildMode': 'release', ...defines}), throwsA(isA<ToolExit>()));
+     });
+   }
++  test('simulator device admits only Release and disables hot reload', () {
++    final device = IOSSimulator(
++      'simulator',
++      name: 'arm64',
++      simulatorCategory: 'iOS',
++      simControl: _SimControl(),
++      logger: BufferLogger.test(),
++    );
++    for (final mode in BuildMode.values) {
++      expect(device.supportsRuntimeMode(mode), mode == BuildMode.release);
++    }
++    expect(device.supportsHotReload, isFalse);
++    expect(device.supportsHotRestart, isFalse);
++    const info = BuildInfo(BuildMode.release, null, treeShakeIcons: true, packageConfigPath: '');
++    expect(info.supportsSimulator, isTrue);
++    expect(info.supportsEmulator, isFalse);
++  });
+   test('Release defines cannot select a Profile target', () {
+     expect(
+       () => validateFmBuild({
+diff --git a/packages/flutter_tools/test/general.shard/base/build_test.dart b/packages/flutter_tools/test/general.shard/base/build_test.dart
+--- a/packages/flutter_tools/test/general.shard/base/build_test.dart
++++ b/packages/flutter_tools/test/general.shard/base/build_test.dart
+@@ -230,6 +230,68 @@
+       expect(genSnapshotExitCode, 0);
+       expect(processManager, hasNoRemainingExpectations);
+     });
++
++    for (final simulator in <bool>[false, true]) {
++      testWithoutContext('Release iOS snapshot simulator=$simulator', () async {
++        final String outputPath = fileSystem.path.join('build', 'foo');
++        final String genSnapshotPath = artifacts.getArtifactPath(
++          Artifact.genSnapshotArm64,
++          platform: TargetPlatform.ios,
++          mode: BuildMode.release,
++        );
++        processManager.addCommands(<FakeCommand>[
++          FakeCommand(
++            command: <String>[
++              genSnapshotPath,
++              '--deterministic',
++              '--snapshot_kind=app-aot-macho-dylib',
++              '--macho=$outputPath/App.framework/App',
++              '--macho-object=$outputPath/app.o',
++              '--macho-min-os-version=13.0',
++              if (simulator) '--macho-platform-simulated',
++              '--macho-rpath=@executable_path/Frameworks,@loader_path/Frameworks',
++              '--macho-install-name=@rpath/App.framework/App',
++              'main.dill',
++            ],
++          ),
++          kWhichSysctlCommand,
++          kARMCheckCommand,
++          FakeCommand(
++            command: <String>[
++              'xcrun',
++              'dsymutil',
++              '-o',
++              '$outputPath/App.framework.dSYM',
++              '$outputPath/App.framework/App',
++            ],
++          ),
++          FakeCommand(
++            command: <String>[
++              'xcrun',
++              'strip',
++              '-x',
++              '$outputPath/App.framework/App',
++              '-o',
++              '$outputPath/App.framework/App',
++            ],
++          ),
++        ]);
++
++        final int genSnapshotExitCode = await snapshotter.build(
++          platform: TargetPlatform.ios,
++          buildMode: BuildMode.release,
++          mainPath: 'main.dill',
++          outputPath: outputPath,
++          darwinArch: DarwinArch.arm64,
++          sdkRoot: 'path/to/sdk',
++          iosSimulator: simulator,
++          dartObfuscation: false,
++        );
++
++        expect(genSnapshotExitCode, 0);
++        expect(processManager, hasNoRemainingExpectations);
++      });
++    }
+ 
+     testWithoutContext('builds iOS snapshot with obfuscate', () async {
+       final String outputPath = fileSystem.path.join('build', 'foo');
+diff --git a/packages/flutter_tools/lib/src/ios/mac.dart b/packages/flutter_tools/lib/src/ios/mac.dart
+--- a/packages/flutter_tools/lib/src/ios/mac.dart
++++ b/packages/flutter_tools/lib/src/ios/mac.dart
+@@ -144,6 +144,8 @@
+   XcodeBuildAction buildAction = XcodeBuildAction.build,
+   bool disablePortPublication = false,
+ }) async {
++  // FM publishes only arm64 iOS Engine slices, for devices and simulators.
++  activeArch ??= DarwinArch.arm64;
+   if (!upgradePbxProjWithFlutterAssets(app.project, globals.logger)) {
+     return XcodeBuildResult(success: false);
+   }

@@ -1,0 +1,392 @@
+diff --git a/engine/src/build/compiled_action.gni b/engine/src/build/compiled_action.gni
+--- a/engine/src/build/compiled_action.gni
++++ b/engine/src/build/compiled_action.gni
+@@ -85,6 +85,7 @@
+                            [
+                              "visibility",
+                              "metadata",
++                             "public_deps",
+                              "testonly",
+                              "pool",
+                              "outputs",
+diff --git a/engine/src/flutter/build/dart/internal/flutter_snapshot.gni b/engine/src/flutter/build/dart/internal/flutter_snapshot.gni
+--- a/engine/src/flutter/build/dart/internal/flutter_snapshot.gni
++++ b/engine/src/flutter/build/dart/internal/flutter_snapshot.gni
+@@ -118,16 +118,11 @@
+       }
+     } else {
+       deps += [ "//flutter/lib/snapshot:generate_snapshot_bin" ]
+-      vm_snapshot_data =
+-          "$root_gen_dir/flutter/lib/snapshot/vm_isolate_snapshot.bin"
+       snapshot_data = "$root_gen_dir/flutter/lib/snapshot/isolate_snapshot.bin"
+       isolate_snapshot_data = "$target_gen_dir/isolate_snapshot_data"
+       isolate_snapshot_instructions = "$target_gen_dir/isolate_snapshot_instr"
+ 
+-      inputs += [
+-        vm_snapshot_data,
+-        snapshot_data,
+-      ]
++      inputs += [ snapshot_data ]
+ 
+       outputs += [
+         isolate_snapshot_data,
+@@ -135,11 +130,9 @@
+       ]
+       args += [
+         "--snapshot_kind=app-jit",
+-        "--load_vm_snapshot_data=" + rebase_path(vm_snapshot_data),
+         "--load_isolate_snapshot_data=" + rebase_path(snapshot_data),
+-        "--isolate_snapshot_data=" + rebase_path(isolate_snapshot_data),
+-        "--isolate_snapshot_instructions=" +
+-            rebase_path(isolate_snapshot_instructions),
++        "--snapshot_data=" + rebase_path(isolate_snapshot_data),
++        "--snapshot_text=" + rebase_path(isolate_snapshot_instructions),
+       ]
+     }
+ 
+diff --git a/engine/src/flutter/common/exported_symbols.sym b/engine/src/flutter/common/exported_symbols.sym
+--- a/engine/src/flutter/common/exported_symbols.sym
++++ b/engine/src/flutter/common/exported_symbols.sym
+@@ -1,10 +1,8 @@
+ # These symbols are looked up from within the executable at runtime and must
+ # be exported in the dynamic symbol table.
+ {
+-  kDartVmSnapshotData;
+-  kDartVmSnapshotInstructions;
+-  kDartIsolateSnapshotData;
+-  kDartIsolateSnapshotInstructions;
++  kDartSnapshotData;
++  kDartSnapshotText;
+   InternalFlutterGpu*;
+   kInternalFlutterGpu*;
+ };
+diff --git a/engine/src/flutter/common/exported_symbols_mac.sym b/engine/src/flutter/common/exported_symbols_mac.sym
+--- a/engine/src/flutter/common/exported_symbols_mac.sym
++++ b/engine/src/flutter/common/exported_symbols_mac.sym
+@@ -1,8 +1,6 @@
+ # These symbols are looked up from within the executable at runtime and must
+ # be exported in the dynamic symbol table.
+-_kDartVmSnapshotData
+-_kDartVmSnapshotInstructions
+-_kDartIsolateSnapshotData
+-_kDartIsolateSnapshotInstructions
++_kDartSnapshotData
++_kDartSnapshotText
+ _InternalFlutterGpu*
+ _kInternalFlutterGpu*
+diff --git a/engine/src/flutter/common/exported_test_symbols.sym b/engine/src/flutter/common/exported_test_symbols.sym
+--- a/engine/src/flutter/common/exported_test_symbols.sym
++++ b/engine/src/flutter/common/exported_test_symbols.sym
+@@ -1,10 +1,8 @@
+ # These symbols are looked up from within the executable at runtime and must
+ # be exported in the dynamic symbol table.
+ {
+-  kDartVmSnapshotData;
+-  kDartVmSnapshotInstructions;
+-  kDartIsolateSnapshotData;
+-  kDartIsolateSnapshotInstructions;
++  kDartSnapshotData;
++  kDartSnapshotText;
+   InternalFlutterGpu*;
+   kInternalFlutterGpu*;
+   Spawn;
+diff --git a/engine/src/flutter/common/exported_test_symbols_mac.sym b/engine/src/flutter/common/exported_test_symbols_mac.sym
+--- a/engine/src/flutter/common/exported_test_symbols_mac.sym
++++ b/engine/src/flutter/common/exported_test_symbols_mac.sym
+@@ -1,9 +1,7 @@
+ # These symbols are looked up from within the executable at runtime and must
+ # be exported in the dynamic symbol table.
+-_kDartVmSnapshotData
+-_kDartVmSnapshotInstructions
+-_kDartIsolateSnapshotData
+-_kDartIsolateSnapshotInstructions
++_kDartSnapshotData
++_kDartSnapshotText
+ _InternalFlutterGpu*
+ _kInternalFlutterGpu*
+ _Spawn
+diff --git a/engine/src/flutter/lib/snapshot/BUILD.gn b/engine/src/flutter/lib/snapshot/BUILD.gn
+--- a/engine/src/flutter/lib/snapshot/BUILD.gn
++++ b/engine/src/flutter/lib/snapshot/BUILD.gn
+@@ -69,6 +69,16 @@
+ #
+ # See: `bin_to_linkable` rules below that build these outputs into linkable form
+ # See: https://github.com/flutter/flutter/wiki/Flutter-engine-operation-in-AOT-Mode
++generated_file("vm_isolate_snapshot_data") {
++  contents = ""
++  outputs = [ "$target_gen_dir/vm_isolate_snapshot.bin" ]
++}
++
++generated_file("vm_isolate_snapshot_instructions") {
++  contents = ""
++  outputs = [ "$target_gen_dir/vm_snapshot_instructions.bin" ]
++}
++
+ compiled_action("generate_snapshot_bin") {
+   if (target_cpu == "x86" && host_os == "linux") {
+     # By default Dart will create a 32-bit gen_snapshot host binary if the target
+@@ -84,15 +94,15 @@
+ 
+   inputs = [ platform_kernel ]
+   deps = [ ":kernel_platform_files" ]
+-
+-  vm_snapshot_data = "$target_gen_dir/vm_isolate_snapshot.bin"
+-  vm_snapshot_instructions = "$target_gen_dir/vm_snapshot_instructions.bin"
++  public_deps = [
++    ":vm_isolate_snapshot_data",
++    ":vm_isolate_snapshot_instructions",
++  ]
++
+   isolate_snapshot_data = "$target_gen_dir/isolate_snapshot.bin"
+   isolate_snapshot_instructions =
+       "$target_gen_dir/isolate_snapshot_instructions.bin"
+   outputs = [
+-    vm_snapshot_data,
+-    vm_snapshot_instructions,
+     isolate_snapshot_data,
+     isolate_snapshot_instructions,
+   ]
+@@ -100,11 +110,8 @@
+   args = [
+     "--snapshot_kind=core",
+     "--enable_mirrors=false",
+-    "--vm_snapshot_data=" + rebase_path(vm_snapshot_data),
+-    "--vm_snapshot_instructions=" + rebase_path(vm_snapshot_instructions),
+-    "--isolate_snapshot_data=" + rebase_path(isolate_snapshot_data),
+-    "--isolate_snapshot_instructions=" +
+-        rebase_path(isolate_snapshot_instructions),
++    "--snapshot_data=" + rebase_path(isolate_snapshot_data),
++    "--snapshot_text=" + rebase_path(isolate_snapshot_instructions),
+   ]
+ 
+   if (is_debug && flutter_runtime_mode != "profile" &&
+@@ -120,31 +127,17 @@
+   }
+ }
+ 
+-bin_to_linkable("vm_snapshot_data_linkable") {
+-  deps = [ ":generate_snapshot_bin" ]
+-  input = "$target_gen_dir/vm_isolate_snapshot.bin"
+-  symbol = "kDartVmSnapshotData"
+-  executable = false
+-}
+-
+-bin_to_linkable("vm_snapshot_instructions_linkable") {
+-  deps = [ ":generate_snapshot_bin" ]
+-  input = "$target_gen_dir/vm_snapshot_instructions.bin"
+-  symbol = "kDartVmSnapshotInstructions"
+-  executable = true
+-}
+-
+ bin_to_linkable("isolate_snapshot_data_linkable") {
+   deps = [ ":generate_snapshot_bin" ]
+   input = "$target_gen_dir/isolate_snapshot.bin"
+-  symbol = "kDartIsolateSnapshotData"
++  symbol = "kDartSnapshotData"
+   executable = false
+ }
+ 
+ bin_to_linkable("isolate_snapshot_instructions_linkable") {
+   deps = [ ":generate_snapshot_bin" ]
+   input = "$target_gen_dir/isolate_snapshot_instructions.bin"
+-  symbol = "kDartIsolateSnapshotInstructions"
++  symbol = "kDartSnapshotText"
+   executable = true
+ }
+ 
+@@ -264,14 +257,10 @@
+     ":isolate_snapshot_data_linkable",
+     ":isolate_snapshot_instructions_linkable",
+     ":platform_strong_dill_linkable",
+-    ":vm_snapshot_data_linkable",
+-    ":vm_snapshot_instructions_linkable",
+   ]
+ 
+   sources = get_target_outputs(":isolate_snapshot_data_linkable") +
+             get_target_outputs(":isolate_snapshot_instructions_linkable") +
+-            get_target_outputs(":vm_snapshot_data_linkable") +
+-            get_target_outputs(":vm_snapshot_instructions_linkable") +
+             get_target_outputs(":platform_strong_dill_linkable")
+ }
+ 
+diff --git a/engine/src/flutter/lib/snapshot/snapshot.h b/engine/src/flutter/lib/snapshot/snapshot.h
+--- a/engine/src/flutter/lib/snapshot/snapshot.h
++++ b/engine/src/flutter/lib/snapshot/snapshot.h
+@@ -10,10 +10,8 @@
+ #include <stdint.h>
+ 
+ extern "C" {
+-extern const uint8_t kDartVmSnapshotData[];
+-extern const uint8_t kDartVmSnapshotInstructions[];
+-extern const uint8_t kDartIsolateSnapshotData[];
+-extern const uint8_t kDartIsolateSnapshotInstructions[];
++extern const uint8_t kDartSnapshotData[];
++extern const uint8_t kDartSnapshotText[];
+ }
+ 
+ #endif  // FLUTTER_LIB_SNAPSHOT_SNAPSHOT_H_
+diff --git a/engine/src/flutter/runtime/dart_snapshot.cc b/engine/src/flutter/runtime/dart_snapshot.cc
+--- a/engine/src/flutter/runtime/dart_snapshot.cc
++++ b/engine/src/flutter/runtime/dart_snapshot.cc
+@@ -15,11 +15,11 @@
+ 
+ namespace flutter {
+ 
+-const char* DartSnapshot::kVMDataSymbol = "kDartVmSnapshotData";
+-const char* DartSnapshot::kVMInstructionsSymbol = "kDartVmSnapshotInstructions";
+-const char* DartSnapshot::kIsolateDataSymbol = "kDartIsolateSnapshotData";
++const char* DartSnapshot::kVMDataSymbol = "kDartSnapshotData";
++const char* DartSnapshot::kVMInstructionsSymbol = "kDartSnapshotText";
++const char* DartSnapshot::kIsolateDataSymbol = "kDartSnapshotData";
+ const char* DartSnapshot::kIsolateInstructionsSymbol =
+-    "kDartIsolateSnapshotInstructions";
++    "kDartSnapshotText";
+ 
+ // On Windows and Android (in debug mode) the engine finds the Dart snapshot
+ // data through symbols that are statically linked into the executable.
+@@ -102,7 +102,7 @@
+ static std::shared_ptr<const fml::Mapping> ResolveVMData(
+     const Settings& settings) {
+ #if DART_SNAPSHOT_STATIC_LINK
+-  return std::make_unique<fml::NonOwnedMapping>(kDartVmSnapshotData,
++  return std::make_unique<fml::NonOwnedMapping>(kDartSnapshotData,
+                                                 0,        // size
+                                                 nullptr,  // release_func
+                                                 true      // dontneed_safe
+@@ -121,7 +121,7 @@
+ static std::shared_ptr<const fml::Mapping> ResolveVMInstructions(
+     const Settings& settings) {
+ #if DART_SNAPSHOT_STATIC_LINK
+-  return std::make_unique<fml::NonOwnedMapping>(kDartVmSnapshotInstructions,
++  return std::make_unique<fml::NonOwnedMapping>(kDartSnapshotText,
+                                                 0,        // size
+                                                 nullptr,  // release_func
+                                                 true      // dontneed_safe
+@@ -140,7 +140,7 @@
+ static std::shared_ptr<const fml::Mapping> ResolveIsolateData(
+     const Settings& settings) {
+ #if DART_SNAPSHOT_STATIC_LINK
+-  return std::make_unique<fml::NonOwnedMapping>(kDartIsolateSnapshotData,
++  return std::make_unique<fml::NonOwnedMapping>(kDartSnapshotData,
+                                                 0,        // size
+                                                 nullptr,  // release_func
+                                                 true      // dontneed_safe
+@@ -160,7 +160,7 @@
+     const Settings& settings) {
+ #if DART_SNAPSHOT_STATIC_LINK
+   return std::make_unique<fml::NonOwnedMapping>(
+-      kDartIsolateSnapshotInstructions,
++      kDartSnapshotText,
+       0,        // size
+       nullptr,  // release_func
+       true      // dontneed_safe
+diff --git a/engine/src/flutter/runtime/dart_vm.cc b/engine/src/flutter/runtime/dart_vm.cc
+--- a/engine/src/flutter/runtime/dart_vm.cc
++++ b/engine/src/flutter/runtime/dart_vm.cc
+@@ -445,9 +445,6 @@
+     TRACE_EVENT0("flutter", "Dart_Initialize");
+     Dart_InitializeParams params = {};
+     params.version = DART_INITIALIZE_PARAMS_CURRENT_VERSION;
+-    params.vm_snapshot_data = vm_data_->GetVMSnapshot().GetDataMapping();
+-    params.vm_snapshot_instructions =
+-        vm_data_->GetVMSnapshot().GetInstructionsMapping();
+     params.create_group = reinterpret_cast<decltype(params.create_group)>(
+         DartIsolate::DartIsolateGroupCreateCallback);
+     params.initialize_isolate =
+diff --git a/engine/src/flutter/shell/platform/embedder/embedder.cc b/engine/src/flutter/shell/platform/embedder/embedder.cc
+--- a/engine/src/flutter/shell/platform/embedder/embedder.cc
++++ b/engine/src/flutter/shell/platform/embedder/embedder.cc
+@@ -1733,15 +1733,17 @@
+       // Dart doesn't implement Dart_LoadELF on Fuchsia
+       Dart_LoadedElf* loaded_elf = nullptr;
+ #else
+-      Dart_LoadedElf* loaded_elf = Dart_LoadELF(
+-          source->elf_path,               // file path
+-          0,                              // file offset
+-          &error,                         // error (out)
+-          &aot_data->vm_snapshot_data,    // vm snapshot data (out)
+-          &aot_data->vm_snapshot_instrs,  // vm snapshot instr (out)
+-          &aot_data->vm_isolate_data,     // vm isolate data (out)
+-          &aot_data->vm_isolate_instrs    // vm isolate instr (out)
+-      );
++      Dart_LoadedElf* loaded_elf =
++          Dart_LoadELF(source->elf_path,             // file path
++                        0,                            // file offset
++                        &error,                       // error (out)
++                        &aot_data->vm_isolate_data,   // snapshot data (out)
++                        &aot_data->vm_isolate_instrs  // snapshot text (out)
++          );
++      if (loaded_elf != nullptr) {
++        aot_data->vm_snapshot_data = aot_data->vm_isolate_data;
++        aot_data->vm_snapshot_instrs = aot_data->vm_isolate_instrs;
++      }
+ #endif
+ 
+       if (loaded_elf == nullptr) {
+diff --git a/engine/src/flutter/shell/platform/embedder/embedder_exports.lst b/engine/src/flutter/shell/platform/embedder/embedder_exports.lst
+--- a/engine/src/flutter/shell/platform/embedder/embedder_exports.lst
++++ b/engine/src/flutter/shell/platform/embedder/embedder_exports.lst
+@@ -9,10 +9,8 @@
+     Flutter*;
+     __Flutter*;
+     kFlutter*;
+-    kDartIsolateSnapshotData;
+-    kDartIsolateSnapshotInstructions;
+-    kDartVmSnapshotData;
+-    kDartVmSnapshotInstructions;
++    kDartSnapshotData;
++    kDartSnapshotText;
+     InternalFlutterGpu*;
+     kInternalFlutterGpu*;
+   local:
+diff --git a/engine/src/flutter/testing/elf_loader.cc b/engine/src/flutter/testing/elf_loader.cc
+--- a/engine/src/flutter/testing/elf_loader.cc
++++ b/engine/src/flutter/testing/elf_loader.cc
+@@ -39,14 +39,16 @@
+   const char* error = nullptr;
+ 
+   auto loaded_elf =
+-      Dart_LoadELF(elf_path.c_str(),             // file path
+-                   0,                            // file offset
+-                   &error,                       // error (out)
+-                   &symbols.vm_snapshot_data,    // vm snapshot data (out)
+-                   &symbols.vm_snapshot_instrs,  // vm snapshot instrs (out)
+-                   &symbols.vm_isolate_data,     // vm isolate data (out)
+-                   &symbols.vm_isolate_instrs    // vm isolate instr (out)
++      Dart_LoadELF(elf_path.c_str(),         // file path
++                    0,                           // file offset
++                    &error,                      // error (out)
++                    &symbols.vm_isolate_data,    // snapshot data (out)
++                    &symbols.vm_isolate_instrs   // snapshot text (out)
+       );
++  if (loaded_elf != nullptr) {
++    symbols.vm_snapshot_data = symbols.vm_isolate_data;
++    symbols.vm_snapshot_instrs = symbols.vm_isolate_instrs;
++  }
+ 
+   if (loaded_elf == nullptr) {
+     FML_LOG(ERROR)
+@@ -89,14 +91,16 @@
+   const char* error = nullptr;
+ 
+   auto loaded_elf =
+-      Dart_LoadELF(elf_path.c_str(),             // file path
+-                   0,                            // file offset
+-                   &error,                       // error (out)
+-                   &symbols.vm_snapshot_data,    // vm snapshot data (out)
+-                   &symbols.vm_snapshot_instrs,  // vm snapshot instrs (out)
+-                   &symbols.vm_isolate_data,     // vm isolate data (out)
+-                   &symbols.vm_isolate_instrs    // vm isolate instr (out)
++      Dart_LoadELF(elf_path.c_str(),         // file path
++                    0,                           // file offset
++                    &error,                      // error (out)
++                    &symbols.vm_isolate_data,    // snapshot data (out)
++                    &symbols.vm_isolate_instrs   // snapshot text (out)
+       );
++  if (loaded_elf != nullptr) {
++    symbols.vm_snapshot_data = symbols.vm_isolate_data;
++    symbols.vm_snapshot_instrs = symbols.vm_isolate_instrs;
++  }
+ 
+   if (loaded_elf == nullptr) {
+     FML_LOG(ERROR)

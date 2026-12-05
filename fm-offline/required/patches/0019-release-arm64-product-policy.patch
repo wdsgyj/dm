@@ -1,0 +1,694 @@
+diff --git a/packages/flutter_tools/lib/src/flutter_cache.dart b/packages/flutter_tools/lib/src/flutter_cache.dart
+--- a/packages/flutter_tools/lib/src/flutter_cache.dart
++++ b/packages/flutter_tools/lib/src/flutter_cache.dart
+@@ -36,17 +36,9 @@
+     registerArtifact(AndroidGenSnapshotArtifacts(this, platform: platform));
+     registerArtifact(AndroidInternalBuildArtifacts(this));
+     registerArtifact(IOSEngineArtifacts(this, platform: platform));
+-    registerArtifact(FlutterWebSdk(this));
+     registerArtifact(FlutterEngineStamp(this, logger));
+     registerArtifact(LegacyCanvasKitRemover(this));
+     registerArtifact(FlutterSdk(this, platform: platform));
+-    registerArtifact(WindowsEngineArtifacts(this, platform: platform));
+-    registerArtifact(MacOSEngineArtifacts(this, platform: platform));
+-    registerArtifact(LinuxEngineArtifacts(this, platform: platform));
+-    registerArtifact(LinuxFuchsiaSDKArtifacts(this, platform: platform));
+-    registerArtifact(MacOSFuchsiaSDKArtifacts(this, platform: platform));
+-    registerArtifact(FlutterRunnerSDKArtifacts(this, platform: platform));
+-    registerArtifact(FlutterRunnerDebugSymbols(this, platform: platform));
+     for (final String artifactName in IosUsbArtifacts.artifactNames) {
+       registerArtifact(IosUsbArtifacts(artifactName, this, platform: platform));
+     }
+@@ -249,13 +241,43 @@
+   }) => _getLegacyCanvasKitDirectory(fileSystem).delete(recursive: true);
+ }
+ 
++/// Local FM artifacts must never fall back to an official Engine download.
++abstract class FmEngineCachedArtifact extends EngineCachedArtifact {
++  FmEngineCachedArtifact(super.stampName, super.cache, super.developmentArtifact);
++
++  List<String> get requiredFiles;
++
++  @override
++  bool isUpToDateInner(FileSystem fileSystem) =>
++      super.isUpToDateInner(fileSystem) &&
++      requiredFiles.every((name) => location.childFile(name).existsSync());
++
++  @override
++  Future<void> updateInner(
++    ArtifactUpdater artifactUpdater,
++    FileSystem fileSystem,
++    OperatingSystemUtils operatingSystemUtils,
++  ) async {
++    throwToolExit(
++      'FM $displayName artifacts are missing or stale. '
++      'Reassemble the SDK with fm-offline/build.sh sdk; official downloads are disabled.',
++    );
++  }
++}
++
+ /// A cached artifact containing the dart:ui source code.
+-class FlutterSdk extends EngineCachedArtifact {
++class FlutterSdk extends FmEngineCachedArtifact {
+   FlutterSdk(Cache cache, {required Platform platform})
+     : _platform = platform,
+       super('flutter_sdk', cache, DevelopmentArtifact.universal);
+ 
+   final Platform _platform;
++
++  @override
++  List<String> get requiredFiles => const <String>[
++    'common/flutter_patched_sdk_product/platform_strong.dill',
++    'common/flutter_patched_sdk_product/vm_outline_strong.dill',
++  ];
+ 
+   @override
+   String get displayName => 'Flutter SDK';
+@@ -268,13 +290,8 @@
+     // Linux and Windows both support arm64 and x64.
+     final String arch = cache.getHostPlatformArchName();
+     return <List<String>>[
+-      <String>['common', 'flutter_patched_sdk.zip'],
+       <String>['common', 'flutter_patched_sdk_product.zip'],
+-      if (cache.includeAllPlatforms) ...<List<String>>[
+-        <String>['windows-$arch', 'windows-$arch/artifacts.zip'],
+-        <String>['linux-$arch', 'linux-$arch/artifacts.zip'],
+-        <String>['darwin-x64', 'darwin-$arch/artifacts.zip'],
+-      ] else if (_platform.isWindows)
++      if (_platform.isWindows)
+         <String>['windows-$arch', 'windows-$arch/artifacts.zip']
+       else if (_platform.isMacOS)
+         <String>['darwin-x64', 'darwin-$arch/artifacts.zip']
+@@ -371,7 +388,7 @@
+ }
+ 
+ /// The artifact used to generate snapshots for Android builds.
+-class AndroidGenSnapshotArtifacts extends EngineCachedArtifact {
++class AndroidGenSnapshotArtifacts extends FmEngineCachedArtifact {
+   AndroidGenSnapshotArtifacts(Cache cache, {required Platform platform})
+     : _platform = platform,
+       super('android-sdk', cache, DevelopmentArtifact.androidGenSnapshot);
+@@ -386,20 +403,20 @@
+ 
+   @override
+   List<List<String>> getBinaryDirs() {
++    final String host = _platform.isMacOS
++        ? 'darwin-x64'
++        : _platform.isWindows
++        ? 'windows-x64'
++        : 'linux-x64';
+     return <List<String>>[
+-      if (cache.includeAllPlatforms) ...<List<String>>[
+-        ..._osxBinaryDirs,
+-        ..._linuxBinaryDirs,
+-        ..._windowsBinaryDirs,
+-        ..._dartSdks,
+-      ] else if (_platform.isWindows)
+-        ..._windowsBinaryDirs
+-      else if (_platform.isMacOS)
+-        ..._osxBinaryDirs
+-      else if (_platform.isLinux)
+-        ..._linuxBinaryDirs,
++      <String>['android-arm64-release/$host', 'android-arm64-release/$host.zip'],
+     ];
+   }
++
++  @override
++  List<String> get requiredFiles => <String>[
++    '${getBinaryDirs().single.first}/gen_snapshot${_platform.isWindows ? '.exe' : ''}',
++  ];
+ 
+   @override
+   List<String> getLicenseDirs() {
+@@ -481,11 +498,17 @@
+ 
+ /// Artifacts used for internal builds. The flutter tool builds Android projects
+ /// using the artifacts cached by [AndroidMavenArtifacts].
+-class AndroidInternalBuildArtifacts extends EngineCachedArtifact {
++class AndroidInternalBuildArtifacts extends FmEngineCachedArtifact {
+   AndroidInternalBuildArtifacts(Cache cache)
+     : super('android-internal-build-artifacts', cache, DevelopmentArtifact.androidInternalBuild);
+ 
+   @override
++  List<String> get requiredFiles => const <String>[
++    'android-arm64-release/flutter.jar',
++    'android-arm64-release/icudtl.dat',
++  ];
++
++  @override
+   String get displayName => 'Android Internal Build Artifacts';
+ 
+   @override
+@@ -493,7 +516,9 @@
+ 
+   @override
+   List<List<String>> getBinaryDirs() {
+-    return _androidBinaryDirs;
++    return const <List<String>>[
++      <String>['android-arm64-release', 'android-arm64-release/artifacts.zip'],
++    ];
+   }
+ 
+   @override
+@@ -502,7 +527,7 @@
+   }
+ }
+ 
+-class IOSEngineArtifacts extends EngineCachedArtifact {
++class IOSEngineArtifacts extends FmEngineCachedArtifact {
+   IOSEngineArtifacts(Cache cache, {required Platform platform})
+     : _platform = platform,
+       super('ios-sdk', cache, DevelopmentArtifact.iOS);
+@@ -510,17 +535,25 @@
+   final Platform _platform;
+ 
+   @override
++  List<String> get requiredFiles => const <String>[
++    'ios-release/Flutter.xcframework/ios-arm64/Flutter.framework/Flutter',
++    'ios-release/gen_snapshot_arm64',
++  ];
++
++  @override
+   String get displayName => 'iOS SDK';
+ 
+   @override
+   List<List<String>> getBinaryDirs() {
+-    return <List<String>>[if (_platform.isMacOS || ignorePlatformFiltering) ..._iosBinaryDirs];
++    return const <List<String>>[
++      <String>['ios-release', 'ios-release/artifacts.zip'],
++    ];
+   }
+ 
+   @override
+   List<String> getLicenseDirs() {
+     if (_platform.isMacOS || ignorePlatformFiltering) {
+-      return const <String>['ios', 'ios-profile', 'ios-release'];
++      return const <String>['ios-release'];
+     }
+     return const <String>[];
+   }
+@@ -759,7 +792,7 @@
+ }
+ 
+ /// Cached artifacts for font subsetting.
+-class FontSubsetArtifacts extends EngineCachedArtifact {
++class FontSubsetArtifacts extends FmEngineCachedArtifact {
+   FontSubsetArtifacts(Cache cache, {required Platform platform})
+     : _platform = platform,
+       super(artifactName, cache, DevelopmentArtifact.universal);
+@@ -780,16 +813,17 @@
+       'linux': <String>['linux-$arch', 'linux-$arch/$artifactName.zip'],
+       'windows': <String>['windows-$arch', 'windows-$arch/$artifactName.zip'],
+     };
+-    if (cache.includeAllPlatforms) {
+-      return artifacts.values.toList();
+-    } else {
+-      final List<String>? binaryDirs = artifacts[_platform.operatingSystem];
+-      if (binaryDirs == null) {
+-        throwToolExit('Unsupported operating system: ${_platform.operatingSystem}');
+-      }
+-      return <List<String>>[binaryDirs];
+-    }
+-  }
++    final List<String>? binaryDirs = artifacts[_platform.operatingSystem];
++    if (binaryDirs == null) {
++      throwToolExit('Unsupported operating system: ${_platform.operatingSystem}');
++    }
++    return <List<String>>[binaryDirs];
++  }
++
++  @override
++  List<String> get requiredFiles => <String>[
++    '${getBinaryDirs().single.first}/font-subset${_platform.isWindows ? '.exe' : ''}',
++  ];
+ 
+   @override
+   List<String> getLicenseDirs() => const <String>[];
+@@ -892,55 +926,3 @@
+   <String>['darwin-x64-release', 'darwin-x64-release/artifacts.zip'],
+   <String>['darwin-x64-release', 'darwin-x64-release/gen_snapshot.zip'],
+ ];
+-
+-const _osxBinaryDirs = <List<String>>[
+-  <String>['android-arm-profile/darwin-x64', 'android-arm-profile/darwin-x64.zip'],
+-  <String>['android-arm-release/darwin-x64', 'android-arm-release/darwin-x64.zip'],
+-  <String>['android-arm64-profile/darwin-x64', 'android-arm64-profile/darwin-x64.zip'],
+-  <String>['android-arm64-release/darwin-x64', 'android-arm64-release/darwin-x64.zip'],
+-  <String>['android-x64-profile/darwin-x64', 'android-x64-profile/darwin-x64.zip'],
+-  <String>['android-x64-release/darwin-x64', 'android-x64-release/darwin-x64.zip'],
+-];
+-
+-const _linuxBinaryDirs = <List<String>>[
+-  <String>['android-arm-profile/linux-x64', 'android-arm-profile/linux-x64.zip'],
+-  <String>['android-arm-release/linux-x64', 'android-arm-release/linux-x64.zip'],
+-  <String>['android-arm64-profile/linux-x64', 'android-arm64-profile/linux-x64.zip'],
+-  <String>['android-arm64-release/linux-x64', 'android-arm64-release/linux-x64.zip'],
+-  <String>['android-x64-profile/linux-x64', 'android-x64-profile/linux-x64.zip'],
+-  <String>['android-x64-release/linux-x64', 'android-x64-release/linux-x64.zip'],
+-];
+-
+-const _windowsBinaryDirs = <List<String>>[
+-  <String>['android-arm-profile/windows-x64', 'android-arm-profile/windows-x64.zip'],
+-  <String>['android-arm-release/windows-x64', 'android-arm-release/windows-x64.zip'],
+-  <String>['android-arm64-profile/windows-x64', 'android-arm64-profile/windows-x64.zip'],
+-  <String>['android-arm64-release/windows-x64', 'android-arm64-release/windows-x64.zip'],
+-  <String>['android-x64-profile/windows-x64', 'android-x64-profile/windows-x64.zip'],
+-  <String>['android-x64-release/windows-x64', 'android-x64-release/windows-x64.zip'],
+-];
+-
+-const _iosBinaryDirs = <List<String>>[
+-  <String>['ios', 'ios/artifacts.zip'],
+-  <String>['ios-profile', 'ios-profile/artifacts.zip'],
+-  <String>['ios-release', 'ios-release/artifacts.zip'],
+-];
+-
+-const _androidBinaryDirs = <List<String>>[
+-  <String>['android-x86', 'android-x86/artifacts.zip'],
+-  <String>['android-x64', 'android-x64/artifacts.zip'],
+-  <String>['android-arm', 'android-arm/artifacts.zip'],
+-  <String>['android-arm-profile', 'android-arm-profile/artifacts.zip'],
+-  <String>['android-arm-release', 'android-arm-release/artifacts.zip'],
+-  <String>['android-arm64', 'android-arm64/artifacts.zip'],
+-  <String>['android-arm64-profile', 'android-arm64-profile/artifacts.zip'],
+-  <String>['android-arm64-release', 'android-arm64-release/artifacts.zip'],
+-  <String>['android-x64-profile', 'android-x64-profile/artifacts.zip'],
+-  <String>['android-x64-release', 'android-x64-release/artifacts.zip'],
+-];
+-
+-const _dartSdks = <List<String>>[
+-  <String>['darwin-x64', 'dart-sdk-darwin-x64.zip'],
+-  <String>['linux-x64', 'dart-sdk-linux-x64.zip'],
+-  <String>['windows-x64', 'dart-sdk-windows-x64.zip'],
+-];
+diff --git a/packages/flutter_tools/lib/src/commands/build.dart b/packages/flutter_tools/lib/src/commands/build.dart
+--- a/packages/flutter_tools/lib/src/commands/build.dart
++++ b/packages/flutter_tools/lib/src/commands/build.dart
+@@ -8,6 +8,8 @@
+ import '../android/android_sdk.dart';
+ import '../artifacts.dart';
+ import '../base/config.dart';
++import '../base/common.dart';
++import '../fm_product.dart';
+ import '../base/file_system.dart';
+ import '../base/logger.dart';
+ import '../base/os.dart';
+@@ -182,6 +184,27 @@
+   @protected
+   final Logger logger;
+ 
++  // Validate before FlutterCommand updates caches or invokes Pub.
++  @override
++  Future<FlutterCommandResult> verifyThenRunCommand(String? commandPath) {
++    if (!const <String>['apk', 'appbundle', 'ios', 'ipa'].contains(name)) {
++      throwToolExit('FM supports only Release Android arm64 and physical iOS arm64.');
++    }
++    if (argParser.options.containsKey('simulator') && boolArg('simulator')) {
++      throwToolExit(
++        'FM supports only Release Android arm64 and physical iOS arm64. '
++        'iOS simulators are unavailable.',
++      );
++    }
++    validateFmBuild(<String, String>{
++      'BuildMode': getBuildMode().cliName,
++      'TargetPlatform': name == 'apk' || name == 'appbundle' ? 'android' : 'ios',
++      if (argParser.options.containsKey('target-platform'))
++        'AndroidArchs': stringsArg('target-platform').join(' '),
++    });
++    return super.verifyThenRunCommand(commandPath);
++  }
++
+   /// Whether this command is supported and should be shown.
+   bool get supported => true;
+ }
+diff --git a/packages/flutter_tools/lib/src/commands/build_apk.dart b/packages/flutter_tools/lib/src/commands/build_apk.dart
+--- a/packages/flutter_tools/lib/src/commands/build_apk.dart
++++ b/packages/flutter_tools/lib/src/commands/build_apk.dart
+@@ -50,7 +50,8 @@
+       )
+       ..addMultiOption(
+         'target-platform',
+-        allowed: <String>['android-arm', 'android-arm64', 'android-x64'],
++        defaultsTo: <String>['android-arm64'],
++        allowed: <String>['android-arm64'],
+         help: 'The target platform for which the app is compiled.',
+       );
+     usesTrackWidgetCreation(verboseHelp: verboseHelp);
+@@ -69,8 +70,8 @@
+     return BuildMode.release;
+   }
+ 
+-  static const _kDefaultJitArchs = <String>['android-arm', 'android-arm64', 'android-x64'];
+-  static const _kDefaultAotArchs = <String>['android-arm', 'android-arm64', 'android-x64'];
++  static const _kDefaultJitArchs = <String>['android-arm64'];
++  static const _kDefaultAotArchs = <String>['android-arm64'];
+   List<String> get _targetArchs => stringsArg('target-platform').isEmpty
+       ? switch (_buildMode) {
+           BuildMode.release || BuildMode.profile => _kDefaultAotArchs,
+diff --git a/packages/flutter_tools/lib/src/commands/build_appbundle.dart b/packages/flutter_tools/lib/src/commands/build_appbundle.dart
+--- a/packages/flutter_tools/lib/src/commands/build_appbundle.dart
++++ b/packages/flutter_tools/lib/src/commands/build_appbundle.dart
+@@ -40,8 +40,8 @@
+     addIgnoreDeprecationOption();
+     argParser.addMultiOption(
+       'target-platform',
+-      defaultsTo: <String>['android-arm', 'android-arm64', 'android-x64'],
+-      allowed: <String>['android-arm', 'android-arm64', 'android-x64'],
++      defaultsTo: <String>['android-arm64'],
++      allowed: <String>['android-arm64'],
+       help: 'The target platform for which the app is compiled.',
+     );
+     argParser.addFlag(
+diff --git a/packages/flutter_tools/lib/src/commands/assemble.dart b/packages/flutter_tools/lib/src/commands/assemble.dart
+--- a/packages/flutter_tools/lib/src/commands/assemble.dart
++++ b/packages/flutter_tools/lib/src/commands/assemble.dart
+@@ -17,78 +17,25 @@
+ import '../build_system/targets/common.dart';
+ import '../build_system/targets/deferred_components.dart';
+ import '../build_system/targets/ios.dart';
+-import '../build_system/targets/linux.dart';
+-import '../build_system/targets/macos.dart';
+-import '../build_system/targets/windows.dart';
+ import '../cache.dart';
+ import '../convert.dart';
+ import '../globals.dart' as globals;
++import '../fm_product.dart';
+ import '../project.dart';
+ import '../runner/flutter_command.dart';
+ 
+ /// All currently implemented targets.
+ var _kDefaultTargets = <Target>[
+-  // Shared targets
+   const CopyAssets(),
+   const KernelSnapshot(),
+-  const AotElfProfile(TargetPlatform.android_arm),
+-  const AotElfRelease(TargetPlatform.android_arm),
+-  const AotAssemblyProfile(),
++  const AotElfRelease(TargetPlatform.android_arm64),
+   const AotAssemblyRelease(),
+-  // macOS targets
+-  const DebugMacOSFramework(),
+-  const DebugMacOSBundleFlutterAssets(),
+-  const ProfileMacOSBundleFlutterAssets(),
+-  const ReleaseMacOSBundleFlutterAssets(),
+-  const DebugUnpackMacOS(),
+-  const ProfileUnpackMacOS(),
+-  const ReleaseUnpackMacOS(),
+-  // Linux targets
+-  const DebugBundleLinuxAssets(TargetPlatform.linux_x64),
+-  const DebugBundleLinuxAssets(TargetPlatform.linux_arm64),
+-  const DebugBundleLinuxAssets(TargetPlatform.linux_riscv64),
+-  const ProfileBundleLinuxAssets(TargetPlatform.linux_x64),
+-  const ProfileBundleLinuxAssets(TargetPlatform.linux_arm64),
+-  const ProfileBundleLinuxAssets(TargetPlatform.linux_riscv64),
+-  const ReleaseBundleLinuxAssets(TargetPlatform.linux_x64),
+-  const ReleaseBundleLinuxAssets(TargetPlatform.linux_arm64),
+-  const ReleaseBundleLinuxAssets(TargetPlatform.linux_riscv64),
+   const ReleaseAndroidApplication(),
+-  // This is a one-off rule for bundle and aot compat.
+   const CopyFlutterBundle(),
+-  // Android targets,
+-  const DebugAndroidApplication(),
+-  const ProfileAndroidApplication(),
+-  // Android ABI specific AOT rules.
+-  androidArmProfileBundle,
+-  androidArm64ProfileBundle,
+-  androidx64ProfileBundle,
+-  androidArmReleaseBundle,
+   androidArm64ReleaseBundle,
+-  androidx64ReleaseBundle,
+-  // Deferred component enabled AOT rules
+-  androidArmProfileDeferredComponentsBundle,
+-  androidArm64ProfileDeferredComponentsBundle,
+-  androidx64ProfileDeferredComponentsBundle,
+-  androidArmReleaseDeferredComponentsBundle,
+   androidArm64ReleaseDeferredComponentsBundle,
+-  androidx64ReleaseDeferredComponentsBundle,
+-  // iOS targets
+-  const DebugIosApplicationBundle(),
+-  const ProfileIosApplicationBundle(),
+   const ReleaseIosApplicationBundle(),
+-  const DebugUnpackIOS(),
+-  const ProfileUnpackIOS(),
+   const ReleaseUnpackIOS(),
+-  // Windows targets
+-  const UnpackWindows(TargetPlatform.windows_x64),
+-  const UnpackWindows(TargetPlatform.windows_arm64),
+-  const DebugBundleWindowsAssets(TargetPlatform.windows_x64),
+-  const DebugBundleWindowsAssets(TargetPlatform.windows_arm64),
+-  const ProfileBundleWindowsAssets(TargetPlatform.windows_x64),
+-  const ProfileBundleWindowsAssets(TargetPlatform.windows_arm64),
+-  const ReleaseBundleWindowsAssets(TargetPlatform.windows_x64),
+-  const ReleaseBundleWindowsAssets(TargetPlatform.windows_arm64),
+ ];
+ 
+ /// Assemble provides a low level API to interact with the flutter tool build
+@@ -200,6 +147,18 @@
+       return <DevelopmentArtifact>{artifact};
+     }
+     return super.requiredArtifacts;
++  }
++
++  @override
++  Future<FlutterCommandResult> verifyThenRunCommand(String? commandPath) {
++    validateFmBuild(_environment.defines);
++    for (final String target in argResults!.rest) {
++      validateFmBuild(_environment.defines, targetName: target);
++      if (!_kDefaultTargets.any((candidate) => candidate.name == target)) {
++        throwToolExit('FM does not support assemble target "$target".');
++      }
++    }
++    return super.verifyThenRunCommand(commandPath);
+   }
+ 
+   /// The target(s) we are building.
+diff --git a/packages/flutter_tools/lib/src/build_system/build_system.dart b/packages/flutter_tools/lib/src/build_system/build_system.dart
+--- a/packages/flutter_tools/lib/src/build_system/build_system.dart
++++ b/packages/flutter_tools/lib/src/build_system/build_system.dart
+@@ -17,6 +17,7 @@
+ import '../base/platform.dart';
+ import '../base/utils.dart';
+ import '../build_info.dart';
++import '../fm_product.dart';
+ import '../cache.dart';
+ import '../convert.dart';
+ import 'depfile.dart';
+@@ -654,6 +655,7 @@
+     Environment environment, {
+     BuildSystemConfig buildSystemConfig = const BuildSystemConfig(),
+   }) async {
++    validateFmBuild(environment.defines, targetName: target.name);
+     environment.buildDir.createSync(recursive: true);
+     environment.outputDir.createSync(recursive: true);
+ 
+@@ -739,6 +741,7 @@
+     Environment environment,
+     BuildResult? previousBuild,
+   ) async {
++    validateFmBuild(environment.defines, targetName: target.name);
+     environment.buildDir.createSync(recursive: true);
+     environment.outputDir.createSync(recursive: true);
+ 
+diff --git a/packages/flutter_tools/lib/src/fm_product.dart b/packages/flutter_tools/lib/src/fm_product.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/flutter_tools/lib/src/fm_product.dart
+@@ -0,0 +1,38 @@
++// Copyright 2014 The Flutter Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'base/common.dart';
++
++/// FM publishes one mobile product: Release AOT for arm64 physical devices.
++void validateFmBuild(Map<String, String> defines, {String? targetName}) {
++  const supported = 'FM supports only Release Android arm64 and physical iOS arm64.';
++  if (defines['BuildMode'] != 'release') {
++    throwToolExit('$supported Unsupported BuildMode: ${defines['BuildMode']}.');
++  }
++  final String? platform = defines['TargetPlatform'];
++  if (platform == 'android' || platform == 'android-arm64') {
++    final String archs = defines['AndroidArchs'] ?? 'android-arm64';
++    if (archs.trim().isEmpty ||
++        archs.trim().split(RegExp(r'[\s,]+')).any((arch) => arch != 'android-arm64')) {
++      throwToolExit('$supported Unsupported AndroidArchs: $archs.');
++    }
++  } else if (platform == 'ios') {
++    final String archs = defines['IosArchs'] ?? 'arm64';
++    if (archs.trim().isEmpty ||
++        archs.trim().split(RegExp(r'[\s,]+')).any((arch) => arch != 'arm64') ||
++        (defines['SdkRoot'] ?? '').toLowerCase().contains('simulator')) {
++      throwToolExit('$supported iOS simulators and other architectures are unavailable.');
++    }
++  } else {
++    throwToolExit('$supported Unsupported TargetPlatform: $platform.');
++  }
++  if (targetName != null &&
++      (targetName.contains('debug') ||
++          targetName.contains('profile') ||
++          targetName.contains('x86') ||
++          targetName.contains('x64') ||
++          targetName.contains('android-arm') && !targetName.contains('android-arm64'))) {
++    throwToolExit('$supported Unsupported target: $targetName.');
++  }
++}
+diff --git a/packages/flutter_tools/test/general.shard/fm_product_test.dart b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+@@ -0,0 +1,156 @@
++// Copyright 2014 The Flutter Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'package:file/memory.dart';
++import 'package:file/file.dart';
++import 'package:flutter_tools/src/base/common.dart';
++import 'package:flutter_tools/src/base/logger.dart';
++import 'package:flutter_tools/src/base/os.dart';
++import 'package:flutter_tools/src/base/platform.dart';
++import 'package:flutter_tools/src/cache.dart';
++import 'package:flutter_tools/src/commands/build_apk.dart';
++import 'package:flutter_tools/src/commands/build_appbundle.dart';
++import 'package:flutter_tools/src/flutter_cache.dart';
++import 'package:flutter_tools/src/fm_product.dart';
++import 'package:test/fake.dart';
++import 'package:test/test.dart';
++
++import '../src/fake_process_manager.dart';
++
++class _Cache extends Cache {
++  _Cache(FileSystem fs, Platform platform, ProcessManager processes)
++    : super(
++        rootOverride: fs.directory('/sdk'),
++        fileSystem: fs,
++        platform: platform,
++        logger: BufferLogger.test(),
++        osUtils: OperatingSystemUtils(
++          fileSystem: fs,
++          platform: platform,
++          logger: BufferLogger.test(),
++          processManager: processes,
++        ),
++      );
++
++  @override
++  String getHostPlatformArchName() => 'arm64';
++}
++
++class _Updater extends Fake implements ArtifactUpdater {}
++
++void main() {
++  for (final platform in <String>['android', 'android-arm64', 'ios']) {
++    test('accepts $platform Release arm64', () {
++      expect(
++        () => validateFmBuild({'BuildMode': 'release', 'TargetPlatform': platform}),
++        returnsNormally,
++      );
++    });
++  }
++  for (final mode in <String>['debug', 'profile', 'jit_release', '']) {
++    test('rejects $mode before any build work', () {
++      expect(
++        () => validateFmBuild({'BuildMode': mode, 'TargetPlatform': 'android'}),
++        throwsA(isA<ToolExit>()),
++      );
++    });
++  }
++  for (final defines in <Map<String, String>>[
++    {'TargetPlatform': 'android-arm'},
++    {'TargetPlatform': 'android-x64'},
++    {'TargetPlatform': 'linux-arm64'},
++    {'TargetPlatform': 'android', 'AndroidArchs': 'android-arm64 android-x64'},
++    {'TargetPlatform': 'android', 'AndroidArchs': 'android-arm64,android-arm'},
++    {'TargetPlatform': 'android', 'AndroidArchs': ''},
++    {'TargetPlatform': 'ios', 'IosArchs': 'arm64 x86_64'},
++    {'TargetPlatform': 'ios', 'IosArchs': ''},
++    {'TargetPlatform': 'ios', 'IosArchs': 'arm64', 'SdkRoot': '/Xcode/iPhoneSimulator.sdk'},
++  ]) {
++    test('rejects unsupported architecture or platform $defines', () {
++      expect(() => validateFmBuild({'BuildMode': 'release', ...defines}), throwsA(isA<ToolExit>()));
++    });
++  }
++  test('Release defines cannot select a Profile target', () {
++    expect(
++      () => validateFmBuild({
++        'BuildMode': 'release',
++        'TargetPlatform': 'android',
++      }, targetName: 'android_aot_bundle_profile_android-arm64'),
++      throwsA(isA<ToolExit>()),
++    );
++  });
++  for (final command in [
++    BuildApkCommand(logger: BufferLogger.test()),
++    BuildAppBundleCommand(logger: BufferLogger.test()),
++  ]) {
++    test('${command.name} defaults to arm64 and rejects other ABIs', () {
++      expect(command.argParser.parse([])['target-platform'], ['android-arm64']);
++      for (final arch in ['android-arm', 'android-x64']) {
++        expect(
++          () => command.argParser.parse(['--target-platform=$arch']),
++          throwsA(isA<FormatException>()),
++        );
++      }
++    });
++  }
++  for (final all in [false, true]) {
++    test('cache requires only Release arm64, includeAllPlatforms=$all', () async {
++      final fs = MemoryFileSystem.test();
++      final platform = FakePlatform(operatingSystem: 'macos');
++      final processes = FakeProcessManager.empty();
++      final cache = _Cache(fs, platform, processes);
++      fs.directory('/sdk/bin/cache/pkg').createSync(recursive: true);
++      fs.directory('/sdk/bin/cache/artifacts/engine').createSync(recursive: true);
++      cache.getRoot().createSync(recursive: true);
++      cache.includeAllPlatforms = all;
++      cache.setStampFor('engine', 'local-fm-engine');
++      final artifacts = <FmEngineCachedArtifact>[
++        FlutterSdk(cache, platform: platform),
++        AndroidGenSnapshotArtifacts(cache, platform: platform),
++        AndroidInternalBuildArtifacts(cache),
++        IOSEngineArtifacts(cache, platform: platform),
++        FontSubsetArtifacts(cache, platform: platform),
++      ];
++      for (final artifact in artifacts) {
++        cache.setStampFor(artifact.stampName, 'local-fm-engine');
++        for (final name in artifact.getPackageDirs()) {
++          cache.getCacheDir('pkg').childDirectory(name).createSync(recursive: true);
++        }
++        for (final entry in artifact.getBinaryDirs()) {
++          expect(entry.join(' '), isNot(contains('profile')));
++          expect(entry.join(' '), isNot(contains('android-x64')));
++          expect(entry.join(' '), isNot(contains('android-arm-')));
++          expect(entry.last, isNot('flutter_patched_sdk.zip'));
++          artifact.location.childDirectory(entry.first).createSync(recursive: true);
++        }
++        for (final name in artifact.getLicenseDirs()) {
++          artifact.location.childFile('$name/LICENSE').createSync(recursive: true);
++        }
++        for (final name in artifact.requiredFiles) {
++          artifact.location.childFile(name).createSync(recursive: true);
++        }
++        expect(await artifact.isUpToDate(fs), isTrue, reason: artifact.stampName);
++        cache.setStampFor(artifact.stampName, 'different-engine');
++        expect(await artifact.isUpToDate(fs), isFalse);
++        cache.setStampFor(artifact.stampName, 'local-fm-engine');
++        artifact.location.childFile(artifact.requiredFiles.first).deleteSync();
++        expect(
++          await artifact.isUpToDate(fs),
++          isFalse,
++          reason: 'A stamp cannot hide a missing payload',
++        );
++        final os = OperatingSystemUtils(
++          fileSystem: fs,
++          logger: BufferLogger.test(),
++          platform: platform,
++          processManager: processes,
++        );
++        await expectLater(artifact.updateInner(_Updater(), fs, os), throwsA(isA<ToolExit>()));
++      }
++      expect(artifacts[1].getBinaryDirs().single.first, 'android-arm64-release/darwin-x64');
++      expect(artifacts[2].getBinaryDirs().single.first, 'android-arm64-release');
++      expect(artifacts[3].getLicenseDirs(), ['ios-release']);
++    });
++  }
++}

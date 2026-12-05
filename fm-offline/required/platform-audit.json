@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "status": "reference-inspection-no-source-changes-no-build",
+  "evidence_kind": "read-only-reference-archive-inspection-not-official-tag-verification",
+  "reference_archive": {
+    "kit_id": "legacy-flutter-offline-build",
+    "member": "inputs/sources.tar.gz",
+    "sha256_as_recorded_in_materials": "4cff9beec978fde172e45b8a469dca7b41bbd46355131fcc8ad212844b565f58"
+  },
+  "official_tag_verification": "pending; raw-GitHub-read-attempt-failed-with-connection-refused",
+  "files": [
+    {
+      "path": "packages/flutter_tools/lib/src/build_info.dart",
+      "archive_member": "flutter/packages/flutter_tools/lib/src/build_info.dart",
+      "sha256": "48bcd8cfd32d65c15ce730b56fa464c2771dfcd76597eed11f13292086cd4aab",
+      "snippets": [
+        {
+          "line": 303,
+          "text": "  bool get isJitRelease => mode == BuildMode.jitRelease;"
+        },
+        {
+          "line": 304,
+          "text": ""
+        },
+        {
+          "line": 305,
+          "text": "  bool get usesAot => isAotBuildMode(mode);"
+        },
+        {
+          "line": 306,
+          "text": "  bool get supportsEmulator => isEmulatorBuildMode(mode);"
+        },
+        {
+          "line": 307,
+          "text": "  bool get supportsSimulator => isEmulatorBuildMode(mode);"
+        },
+        {
+          "line": 308,
+          "text": "  String get modeName => mode.cliName;"
+        },
+        {
+          "line": 309,
+          "text": ""
+        },
+        {
+          "line": 310,
+          "text": "  /// the flavor name in the output apk files is lower-cased (see Flutter Gradle Plugin),"
+        },
+        {
+          "line": 311,
+          "text": "  /// so the lower cased flavor name is used to compute the output file name"
+        },
+        {
+          "line": 616,
+          "text": "}"
+        },
+        {
+          "line": 617,
+          "text": ""
+        },
+        {
+          "line": 618,
+          "text": "// Returns true if the given build mode can be used on emulators / simulators."
+        },
+        {
+          "line": 619,
+          "text": "bool isEmulatorBuildMode(BuildMode mode) {"
+        },
+        {
+          "line": 620,
+          "text": "  return mode == BuildMode.debug;"
+        },
+        {
+          "line": 621,
+          "text": "}"
+        },
+        {
+          "line": 622,
+          "text": ""
+        },
+        {
+          "line": 623,
+          "text": "enum TargetPlatform {"
+        }
+      ]
+    },
+    {
+      "path": "packages/flutter_tools/lib/src/commands/build_apk.dart",
+      "archive_member": "flutter/packages/flutter_tools/lib/src/commands/build_apk.dart",
+      "sha256": "1d0acef991ea2b757673df344ebd385a6d7e7d14813774b289b46d3250e3df14",
+      "snippets": [
+        {
+          "line": 70,
+          "text": "  }"
+        },
+        {
+          "line": 71,
+          "text": ""
+        },
+        {
+          "line": 72,
+          "text": "  static const _kDefaultJitArchs = <String>['android-arm', 'android-arm64', 'android-x64'];"
+        },
+        {
+          "line": 73,
+          "text": "  static const _kDefaultAotArchs = <String>['android-arm', 'android-arm64', 'android-x64'];"
+        },
+        {
+          "line": 74,
+          "text": "  List<String> get _targetArchs => stringsArg('target-platform').isEmpty"
+        },
+        {
+          "line": 75,
+          "text": "      ? switch (_buildMode) {"
+        },
+        {
+          "line": 76,
+          "text": "          BuildMode.release || BuildMode.profile => _kDefaultAotArchs,"
+        },
+        {
+          "line": 77,
+          "text": "          BuildMode.debug || BuildMode.jitRelease => _kDefaultJitArchs,"
+        },
+        {
+          "line": 78,
+          "text": "        }"
+        },
+        {
+          "line": 79,
+          "text": "      : stringsArg('target-platform');"
+        },
+        {
+          "line": 80,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "path": "packages/flutter_tools/lib/src/commands/build_appbundle.dart",
+      "archive_member": "flutter/packages/flutter_tools/lib/src/commands/build_appbundle.dart",
+      "sha256": "2b43e052f3045680a55d0bda3f4fd538951775115a111410a7d2dd452424f6f3",
+      "snippets": [
+        {
+          "line": 40,
+          "text": "    addIgnoreDeprecationOption();"
+        },
+        {
+          "line": 41,
+          "text": "    argParser.addMultiOption("
+        },
+        {
+          "line": 42,
+          "text": "      'target-platform',"
+        },
+        {
+          "line": 43,
+          "text": "      defaultsTo: <String>['android-arm', 'android-arm64', 'android-x64'],"
+        },
+        {
+          "line": 44,
+          "text": "      allowed: <String>['android-arm', 'android-arm64', 'android-x64'],"
+        },
+        {
+          "line": 45,
+          "text": "      help: 'The target platform for which the app is compiled.',"
+        },
+        {
+          "line": 46,
+          "text": "    );"
+        },
+        {
+          "line": 47,
+          "text": "    argParser.addFlag("
+        }
+      ]
+    },
+    {
+      "path": "packages/flutter_tools/lib/src/commands/build_ios.dart",
+      "archive_member": "flutter/packages/flutter_tools/lib/src/commands/build_ios.dart",
+      "sha256": "53ff8228d33a023c2ae94a36e40f359575263ce2cae1594f911d870b7c8c1055",
+      "snippets": [
+        {
+          "line": 962,
+          "text": "    if (!supported) {"
+        },
+        {
+          "line": 963,
+          "text": "      throwToolExit('Building for iOS is only supported on macOS.');"
+        },
+        {
+          "line": 964,
+          "text": "    }"
+        },
+        {
+          "line": 965,
+          "text": "    if (environmentType == EnvironmentType.simulator && !buildInfo.supportsSimulator) {"
+        },
+        {
+          "line": 966,
+          "text": "      throwToolExit('${buildInfo.mode.uppercaseName} mode is not supported for simulators.');"
+        },
+        {
+          "line": 967,
+          "text": "    }"
+        },
+        {
+          "line": 968,
+          "text": "    if (configOnly && buildInfo.codeSizeDirectory != null) {"
+        },
+        {
+          "line": 969,
+          "text": "      throwToolExit('Cannot analyze code size without performing a full build.');"
+        },
+        {
+          "line": 970,
+          "text": "    }"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "android-default-architectures",
+      "status": "use-existing-CLI-option-no-source-change",
+      "description": "APK and AAB defaults include android-arm, android-arm64, android-x64; use --target-platform android-arm64 for the selected scope.",
+      "applies_to_current_scope": true
+    },
+    {
+      "id": "ios-simulator-release",
+      "status": "out-of-current-scope-not-an-active-review-blocker",
+      "description": "The inspected iOS command rejects simulator builds when supportsSimulator is false; build_info only allows debug for simulator mode.",
+      "followup_review": [
+        "Flutter Tools support and command guard",
+        "Simulator-specific Release Engine and AOT artifacts",
+        "Xcode iphonesimulator SDK and Mach-O platform ABI",
+        "AOT snapshot generation and loading"
+      ],
+      "removing_guard_alone_proves_support": false,
+      "applies_to_current_scope": false,
+      "scope_resolution": "User selected iOS device arm64 instead of Simulator; retain evidence without implementing Simulator changes."
+    }
+  ],
+  "current_target_scope": "Android-arm64-and-iOS-device-arm64-release-only; iOS-Simulator-excluded"
+}

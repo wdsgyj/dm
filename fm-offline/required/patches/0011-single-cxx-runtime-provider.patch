@@ -1,0 +1,36 @@
+--- a/engine/src/flutter/common/config.gni
++++ b/engine/src/flutter/common/config.gni
+@@ -19,6 +19,9 @@
+ 
+   # Verified local dm SDK provider; never build or download a replacement.
+   fm_dm_prebuilt_sdk = ""
++
++  # Selected target runtime already contains the pinned libc++/ABI objects.
++  fm_dm_runtime_supplies_cxx = false
+ 
+   # Whether to build host-side development artifacts.
+   flutter_build_engine_artifacts = true
+--- a/engine/src/flutter/shell/platform/android/BUILD.gn
++++ b/engine/src/flutter/shell/platform/android/BUILD.gn
+@@ -64,6 +64,9 @@
+ }
+ 
+ shared_library("flutter_shell_native") {
++  if (fm_dm_runtime_supplies_cxx) {
++    no_default_deps = true
++  }
+   inputs = [ "android_exports.lst" ]
+   output_name = "flutter"
+   deps = [ ":flutter_shell_native_src" ]
+--- a/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn
++++ b/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn
+@@ -312,6 +312,9 @@
+ }  # if (enable_ios_unittests)
+ 
+ shared_library("create_flutter_framework_dylib") {
++  if (fm_dm_runtime_supplies_cxx) {
++    no_default_deps = true
++  }
+   visibility = [ ":*" ]
+ 
+   output_name = "Flutter"

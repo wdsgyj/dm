@@ -1,0 +1,20 @@
+--- a/packages/flutter_tools/gradle/src/main/kotlin/FlutterPlugin.kt
++++ b/packages/flutter_tools/gradle/src/main/kotlin/FlutterPlugin.kt
+@@ -13,7 +13,6 @@
+ import com.android.build.gradle.api.ApkVariant
+ import com.android.build.gradle.tasks.PackageAndroidArtifact
+ import com.android.build.gradle.tasks.ProcessAndroidResources
+-import com.flutter.gradle.FlutterPluginConstants.PLATFORM_ABI_LIST
+ import com.flutter.gradle.FlutterPluginUtils.readPropertiesIfExist
+ import com.flutter.gradle.plugins.PluginHandler
+ import com.flutter.gradle.tasks.CopyFlutterJniLibsTask
+@@ -593,7 +592,8 @@
+             if (!FlutterPluginUtils.shouldProjectDisableAbiFiltering(projectToAddTasksTo)) {
+                 extension.defaultConfig.ndk {
+                     abiFilters.clear()
+-                    abiFilters.addAll(PLATFORM_ABI_LIST)
++                    // FM publishes only Android arm64 Release artifacts.
++                    abiFilters.add("arm64-v8a")
+                 }
+             }
+         }

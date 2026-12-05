@@ -3,9 +3,24 @@ import 'dart:convert';
 import 'verify_aot_test.dart' as aot_test;
 import 'verify_dartdev.dart' as dartdev;
 import 'verify_services.dart' as services;
+import 'verify_jit_capabilities.dart' as jit_capabilities;
+import 'verify_frontend.dart' as frontend;
 import 'verify_cli_bundles.dart' as cli_bundles;
+import 'verify_cli_root_package.dart' as cli_root_package;
 import 'verify_run_analyze.dart' as run_analyze;
 import 'verify_compile.dart' as compile;
+import 'verify_compile_options.dart' as compile_options;
+import 'verify_dart_driver.dart' as dart_driver;
+import 'verify_tool_details.dart' as tool_details;
+import 'verify_original_baselines.dart' as original_baselines;
+import 'verify_native_targets.dart' as native_targets;
+import 'verify_compile_contract.dart' as compile_contract;
+import 'verify_aot_assertions.dart' as aot_assertions;
+import 'verify_native_assets.dart' as native_assets;
+import 'verify_gen_kernel_batch.dart' as gen_kernel_batch;
+import 'verify_wasm_sdk_options.dart' as wasm_sdk_options;
+import 'verify_wasm_tool_behavior.dart' as wasm_tool_behavior;
+import 'verify_snapshot_vm_options.dart' as snapshot_vm_options;
 import 'verify_build.dart' as build_cli;
 import 'verify_build_api.dart' as build_api;
 import 'verify_build_analysis.dart' as build_analysis;
@@ -64,7 +79,10 @@ Future<void> main(List<String> arguments) async {
   await run([dm, '--help'], contains: 'dm run <command>');
   await run([dm, 'run', '--help'], contains: 'dmr');
   await run([dm, 'run', 'build', '-help'], contains: '-buildmode');
+  await dart_driver.main(['--dm', originalDm, '--out', p.join(out, 'dart_driver')]);
+  await frontend.main(['--dm', originalDm, '--out', p.join(out, 'frontend')]);
   await help.main(['--dm', originalDm, '--out', p.join(out, 'help')]);
+  await original_baselines.main(['--dm', originalDm, '--out', p.join(out, 'original-baselines')]);
   await aliases.main(['--dm', originalDm, '--out', p.join(out, 'aliases')]);
   await symbolize.main(['--dm', originalDm, '--out', p.join(out, 'symbolize')]);
   for (final command in ['compile', 'pub', 'format', 'analyze']) {
@@ -112,8 +130,18 @@ Future<void> main(List<String> arguments) async {
   final definitions = p.join(out, 'definitions.dart');
   File(definitions).writeAsStringSync("void main() { print(const String.fromEnvironment('DM_OPTION')); }\n");
   await run([dm, 'dart', '-DDM_OPTION=global-value', definitions], contains: 'global-value', samePid: false);
+  // The locked native driver forwards bare --define/--packages to the JIT,
+  // which rejects them. Keep the same boundary as verify_dart_driver and
+  // verify_run_analyze; only the equals spelling is a successful run here.
   await run([dm, 'dart', 'run', '--define', 'DM_OPTION=separate value', '--packages',
-    p.join(out, '.dart_tool/package_config.json'), definitions], contains: 'separate value');
+    p.join(out, '.dart_tool/package_config.json'), definitions],
+    expected: 255, contains: 'Unrecognized flags: define');
+  await run([dm, 'dart', 'run', '--packages',
+    p.join(out, '.dart_tool/package_config.json'), definitions],
+    expected: 255, contains: 'Unrecognized flags: packages');
+  await run([dm, 'dart', 'run', '--define=DM_OPTION=separate value',
+    '--packages=${p.join(out, '.dart_tool/package_config.json')}', definitions],
+    contains: 'separate value');
   final aotKernel = p.join(out, 'aot.dill');
   final aot = p.join(out, 'program.aot');
   await run([dm, 'gen_kernel', '--platform', platform, '--aot', '--no-support-mirrors', '--target-os=macos', '-Ddart.vm.product=true', '-o', aotKernel, source]);
@@ -134,7 +162,11 @@ Future<void> main(List<String> arguments) async {
   final js = p.join(out, 'web.js');
   await run([dm, 'dart', 'compile', 'js', '-o', js, webSource]);
   if (!File(js).readAsStringSync().contains('DM_WEB_PASS')) fail('Missing Dart JS output');
-  await run([dm, 'dart', 'compile', 'wasm', '--help'], contains: '--extra-compiler-option');
+  // Top-level --verbose is consumed by the original native driver. Ask the
+  // original HelpCommand for verbose help to expose hidden compiler options.
+  final wasmHelp = await run([dm, 'dart', '--verbose', 'compile', 'wasm', '--help'], contains: 'Usage: dart compile wasm');
+  if (wasmHelp.contains('--extra-compiler-option')) fail('Native --verbose leaked into Dartdev help');
+  await run([dm, 'dart', 'help', '-v', 'compile', 'wasm'], contains: '--extra-compiler-option');
   await run([dm, 'dart', 'compile', 'wasm', '-O0', '--no-source-maps', '-o', p.join(out, 'standard.wasm'), webSource]);
   if (!File(p.join(out, 'standard.wasm')).existsSync()) fail('Standard Dart Wasm CLI did not produce output');
   final webWasm = p.join(out, 'web.wasm');
@@ -215,23 +247,56 @@ printf '%s\0' "$@"
   await build_analysis.main(['--dm', originalDm, '--out', p.join(out, 'build-analysis')]);
   await exe_compatibility.main(['--dm', originalDm, '--out', p.join(out, 'exe-compatibility')]);
   await compile.main(['--dm', originalDm, '--out', p.join(out, 'compile')]);
+  await compile_options.main(['--dm', originalDm, '--out', p.join(out, 'compile-options')]);
+  await tool_details.main(['--dm', originalDm, '--out', p.join(out, 'tool-details')]);
+  await native_targets.main(['--dm', originalDm, '--out', p.join(out, 'native-targets')]);
+  await compile_contract.main(['--dm', originalDm, '--out', p.join(out, 'compile-contract')]);
+  await native_assets.main(['--dm', originalDm, '--out', p.join(out, 'native-assets')]);
+  await cli_root_package.main(['--dm', originalDm, '--out', p.join(out, 'cli-root-package')]);
+  await gen_kernel_batch.main(['--dm', originalDm, '--out', p.join(out, 'gen-kernel-batch')]);
+  await wasm_sdk_options.main(['--dm', originalDm, '--out', p.join(out, 'wasm-sdk-options')]);
+  await wasm_tool_behavior.main(['--dm', originalDm, '--out', p.join(out, 'wasm-tool-behavior')]);
+  await snapshot_vm_options.main(['--dm', originalDm, '--out', p.join(out, 'snapshot-vm-options')]);
+  await aot_assertions.main(['--dm', originalDm, '--out', p.join(out, 'aot-assertions')]);
   await dartdev.main(['--dm', originalDm, '--out', p.join(out, 'dartdev')]);
   await aot_test.main(['--dm', originalDm, '--out', p.join(out, 'aot-test')]);
+  await jit_capabilities.main(['--dm', originalDm, '--out', p.join(out, 'jit-capabilities')]);
   await services.main(['--dm', originalDm, '--out', p.join(out, 'services')]);
   await run_analyze.main(['--dm', originalDm, '--out', p.join(out, 'run-analyze')]);
   await cli_bundles.main(['--dm', originalDm, '--out', p.join(out, 'cli-bundles')]);
+  final originalBaseline = readJson(p.join(out, 'original-baselines/verification.json'));
+  final aliasResults = readJson(p.join(out, 'aliases/verification.json'));
+  if (originalBaseline['complete'] != true ||
+      originalBaseline['baseline_kind'] != 'locked-unpatched-source' ||
+      aliasResults['baseline_kind'] != 'alias-consistency-and-dm-product') {
+    fail('Original source and alias evidence must remain distinct');
+  }
   saveJson(p.join(out, 'verification.json'), {'complete': true, 'dm_sha256': dmHash,
+    'compatibility_scope': 'Scoped locked-source comparisons and artifact/product tests; no independent official SDK binary equivalence',
     'run_analyze': readJson(p.join(out, 'run-analyze/verification.json')),
     'aot_test': readJson(p.join(out, 'aot-test/verification.json')),
+    'jit_capabilities': readJson(p.join(out, 'jit-capabilities/verification.json')),
     'services': readJson(p.join(out, 'services/verification.json')),
     'cli_bundles': readJson(p.join(out, 'cli-bundles/verification.json')),
     'sandbox': 'network denied and SDK executable tool names denied',
     'compile': readJson(p.join(out, 'compile/verification.json')),
+    'compile_options': readJson(p.join(out, 'compile-options/verification.json')),
+    'tool_details': readJson(p.join(out, 'tool-details/verification.json')),
+    'native_targets': readJson(p.join(out, 'native-targets/verification.json')),
+    'compile_contract': readJson(p.join(out, 'compile-contract/verification.json')),
+    'native_assets': readJson(p.join(out, 'native-assets/verification.json')),
+    'cli_root_package': readJson(p.join(out, 'cli-root-package/verification.json')),
+    'gen_kernel_batch': readJson(p.join(out, 'gen-kernel-batch/verification.json')),
+    'wasm_sdk_options': readJson(p.join(out, 'wasm-sdk-options/verification.json')),
+    'wasm_tool_behavior': readJson(p.join(out, 'wasm-tool-behavior/verification.json')),
+    'snapshot_vm_options': readJson(p.join(out, 'snapshot-vm-options/verification.json')),
+    'aot_assertions': readJson(p.join(out, 'aot-assertions/verification.json')),
     'dartdev': readJson(p.join(out, 'dartdev/verification.json')),
     'build_cli': readJson(p.join(out, 'build-cli/verification.json')),
     'process_paths': readJson(p.join(out, 'process-paths/verification.json')),
     'android_toolchain': readJson(p.join(out, 'android-toolchain/verification.json')),
     'help': readJson(p.join(out, 'help/verification.json')),
+    'original_baselines': readJson(p.join(out, 'original-baselines/verification.json')),
     'aliases': readJson(p.join(out, 'aliases/verification.json')),
     'kernel_pipeline': readJson(p.join(out, 'kernel-pipeline/verification.json')),
     'pipeline_options': readJson(p.join(out, 'pipeline-options/verification.json')),

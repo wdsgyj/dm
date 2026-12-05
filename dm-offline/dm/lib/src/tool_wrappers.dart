@@ -1,5 +1,8 @@
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
+
+import 'original_dart_arguments.dart';
 
 // Standard SDK artifact paths are dispatchers for linked implementations.
 // They are scripts, never extracted snapshots or helper executables.
@@ -13,13 +16,20 @@ const sdkServiceSnapshots = <String, String>{
 };
 
 String? sdkServiceForPath(String file, String sdkRoot) {
-  final service = sdkServiceSnapshots[p.basename(file)];
-  if (service == null) return null;
   try {
-    final actual = File(file).resolveSymbolicLinksSync();
-    final expected = File(p.join(sdkRoot, 'bin/snapshots', p.basename(file)))
-        .resolveSymbolicLinksSync();
-    return p.equals(actual, expected) ? service : null;
+    final source = OriginalDartArguments.fileForScript(file);
+    if (source == null) return null;
+    final actual = source.resolveSymbolicLinksSync();
+    for (final entry in sdkServiceSnapshots.entries) {
+      try {
+        final expected = File(p.join(sdkRoot, 'bin/snapshots', entry.key))
+            .resolveSymbolicLinksSync();
+        if (p.equals(actual, expected)) return entry.value;
+      } on FileSystemException {
+        // A partial SDK may omit another service; keep checking this file.
+      }
+    }
+    return null;
   } on FileSystemException {
     return null;
   }
@@ -29,8 +39,10 @@ Future<void> writeToolWrappers(String bin) async {
   for (final entry in sdkServiceSnapshots.entries) {
     final file = File(p.join(bin, 'snapshots', entry.key))
       ..parent.createSync(recursive: true);
-    file.writeAsStringSync('#!/bin/sh\n# DM linked service dispatcher.\n'
-        'exec "\$(dirname -- "\$0")/../dm" internal ${entry.value} "\$@"\n');
+    file.writeAsStringSync(
+      '#!/bin/sh\n# DM linked service dispatcher.\n'
+      'exec "\$(dirname -- "\$0")/../dm" internal ${entry.value} "\$@"\n',
+    );
     await _executable(file);
   }
   for (final entry in {
@@ -42,28 +54,13 @@ Future<void> writeToolWrappers(String bin) async {
     'utils/gen_kernel': 'gen_kernel',
     'utils/wasm-opt': 'wasm-opt',
   }.entries) {
-    final file = File(p.join(bin, entry.key))..parent.createSync(recursive: true);
+    final file = File(p.join(bin, entry.key))
+      ..parent.createSync(recursive: true);
     final relative = entry.key.contains('/') ? '..' : '.';
-    final service = entry.key == 'dartaotruntime' ? '''
-if [ "\$#" -gt 0 ]; then
-  DM_SERVICE_NAME=\$(basename -- "\$1")
-  case "\$DM_SERVICE_NAME" in
-${sdkServiceSnapshots.entries.map((e) => '    ${e.key}) DM_SERVICE_COMMAND=${e.value} ;;').join('\n')}
-    *) DM_SERVICE_COMMAND= ;;
-  esac
-  if [ -n "\$DM_SERVICE_COMMAND" ]; then
-    DM_SERVICE_DIR=\$(CDPATH= cd -- "\$(dirname -- "\$1")" 2>/dev/null && pwd) || DM_SERVICE_DIR=
-    if [ "\$DM_SERVICE_DIR" = "\$DM_WRAPPER_BIN/snapshots" ]; then
-      shift
-      exec "\$DM_WRAPPER_BIN/dm" internal "\$DM_SERVICE_COMMAND" "\$@"
-    fi
-  fi
-fi
-''' : '';
     file.writeAsStringSync('''#!/bin/sh
 set -eu
 DM_WRAPPER_BIN=\$(CDPATH= cd -- "\$(dirname -- "\$0")/$relative" && pwd)
-${service}exec "\$DM_WRAPPER_BIN/dm" ${entry.value} "\$@"
+exec "\$DM_WRAPPER_BIN/dm" ${entry.value} "\$@"
 ''');
     await _executable(file);
   }

@@ -1,0 +1,61 @@
+diff --git a/engine/src/flutter/lib/snapshot/BUILD.gn b/engine/src/flutter/lib/snapshot/BUILD.gn
+--- a/engine/src/flutter/lib/snapshot/BUILD.gn
++++ b/engine/src/flutter/lib/snapshot/BUILD.gn
+@@ -34,6 +34,9 @@
+   # Build gen_snapshot for the currently specified target_cpu.
+   if (fm_dm_gen_snapshot != "") {
+     public_deps += [ ":fm_dm_gen_snapshot" ]
++    if (host_os == "mac") {
++      public_deps += [ ":create_macos_gen_snapshots" ]
++    }
+   } else if (host_os == "mac" &&
+              (target_os == "mac" || target_os == "ios" || target_os == "android")) {
+     # For macOS target builds: needed for both target CPUs (arm64, x64).
+@@ -241,23 +244,30 @@
+   universal_output_path = "${root_out_dir}/universal/${universal_binary_name}"
+ 
+   # Create a universal binary from the two architecture-specific gen_snapshots.
+-  action("create_macos_gen_snapshots") {
+-    script = "//flutter/sky/tools/create_macos_binary.py"
+-    outputs = [ universal_output_path ]
+-    args = [
+-      "--in-arm64",
+-      rebase_path(
+-          "${root_out_dir}/artifacts_arm64/gen_snapshot${gen_snapshot_suffix}"),
+-      "--in-x64",
+-      rebase_path(
+-          "${root_out_dir}/artifacts_x64/gen_snapshot${gen_snapshot_suffix}"),
+-      "--out",
+-      rebase_path(universal_output_path),
+-    ]
+-    deps = [
+-      ":create_macos_gen_snapshot_arm64${gen_snapshot_suffix}",
+-      ":create_macos_gen_snapshot_x64${gen_snapshot_suffix}",
+-    ]
++  if (fm_dm_gen_snapshot != "") {
++    copy("create_macos_gen_snapshots") {
++      sources = [ fm_dm_gen_snapshot ]
++      outputs = [ universal_output_path ]
++    }
++  } else {
++    action("create_macos_gen_snapshots") {
++      script = "//flutter/sky/tools/create_macos_binary.py"
++      outputs = [ universal_output_path ]
++      args = [
++        "--in-arm64",
++        rebase_path(
++            "${root_out_dir}/artifacts_arm64/gen_snapshot${gen_snapshot_suffix}"),
++        "--in-x64",
++        rebase_path(
++            "${root_out_dir}/artifacts_x64/gen_snapshot${gen_snapshot_suffix}"),
++        "--out",
++        rebase_path(universal_output_path),
++      ]
++      deps = [
++        ":create_macos_gen_snapshot_arm64${gen_snapshot_suffix}",
++        ":create_macos_gen_snapshot_x64${gen_snapshot_suffix}",
++      ]
++    }
+   }
+ }
+ 

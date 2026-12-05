@@ -69,6 +69,23 @@ class BuildRequest {
     ...kernelFlags,
   ];
   void validate({bool? executable}) {
+    validateStructure(executable: executable);
+    for (final key in defines.keys) {
+      if (key.startsWith('dart.vm.')) fail('Invalid or managed definition: $key');
+    }
+    validateKernelFlags(effectiveKernelFlags);
+    validateSnapshotFlags(snapshotFlags);
+    if (retainAnalysis) {
+      for (final flag in snapshotFlags) {
+        final name = flag.substring(2).split('=').first.replaceAll('-', '_');
+        if (name == 'print_instructions_sizes_to')
+          fail('-sflags: instruction-size output is managed by dmr build.');
+      }
+    }
+  }
+  // Shared artifact invariants. Only the internal original-compile adapter
+  // uses this alone; the public build API always calls validate().
+  void validateStructure({bool? executable}) {
     resolvePipelineExtensions(pipelineExtensions);
     final emitsExecutable = executable ?? buildMode == BuildMode.exe;
     if (dartSymbolFormat == DartSymbolFormat.bundle && (debugInfoFile != null || obfuscationMapFile != null))
@@ -80,16 +97,9 @@ class BuildRequest {
     if (!emitsExecutable && linkerFlags.isNotEmpty) fail('-ldflags requires -buildmode exe');
     if (verbosity != null && !['error', 'warning', 'info', 'all'].contains(verbosity)) fail('Invalid frontend verbosity: $verbosity');
     for (final key in defines.keys) {
-      if (key.startsWith('dart.vm.') || key.contains('=') || key.contains('\u0000')) fail('Invalid or managed definition: $key');
+      if (key.contains('=') || key.contains('\u0000')) fail('Invalid definition: $key');
     }
-    validateKernelFlags(effectiveKernelFlags); validateSnapshotFlags(snapshotFlags); validateLinkFlags(linkerFlags);
-    if (retainAnalysis) {
-      for (final flag in snapshotFlags) {
-        final name = flag.substring(2).split('=').first.replaceAll('-', '_');
-        if (name == 'print_instructions_sizes_to')
-          fail('-sflags: instruction-size output is managed by dmr build.');
-      }
-    }
+    validateLinkFlags(linkerFlags);
   }
 }
 

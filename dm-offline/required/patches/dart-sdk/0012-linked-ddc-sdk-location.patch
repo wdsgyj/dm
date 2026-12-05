@@ -1,0 +1,19 @@
+--- a/pkg/dev_compiler/lib/src/command/command.dart
++++ b/pkg/dev_compiler/lib/src/command/command.dart
+@@ -1026,10 +1026,16 @@
+ 
+ final defaultLibrarySpecPath = p.join(getSdkPath(), 'lib', 'libraries.json');
+ 
++/// Optional fallback SDK location supplied by an embedding host.
++String? embeddedSdkPath;
++
+ /// Return the path to the runtime Dart SDK.
+ String getSdkPath() {
+   // Support explicit sdk location through an environment variable.
+   var resolvedExecutable = Platform.environment['resolvedExecutable'];
++  if (resolvedExecutable == null && embeddedSdkPath != null) {
++    return embeddedSdkPath!;
++  }
+   return p.dirname(
+     p.dirname(resolvedExecutable ?? Platform.resolvedExecutable),
+   );

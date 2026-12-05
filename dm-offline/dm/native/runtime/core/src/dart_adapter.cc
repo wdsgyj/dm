@@ -1,5 +1,6 @@
 #include "dart_adapter.h"
 #include "bin/dartutils.h"
+#include "bin/file.h"
 #include "bin/process.h"
 #include "bin/platform.h"
 #include "bin/socket.h"
@@ -9,6 +10,7 @@
 #include "bin/directory.h"
 #include "include/dart_embedder_api.h"
 #include "include/bin/dart_io_api.h"
+#include "include/bin/native_assets_api.h"
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -21,7 +23,7 @@ struct GroupState {
   std::mutex lock;
   bool closing = false, allow_exit;
   size_t pending_cleanup = 0;
-  std::string script, packages;
+  std::string script, packages, asset_base;
   std::unordered_set<Dart_Isolate> children;
   std::function<void()> wake;
 };
@@ -52,6 +54,25 @@ void HardExitActions(int64_t code) {
 }
 struct ChildData { std::shared_ptr<GroupState> group; };
 using GroupData = std::shared_ptr<GroupState>;
+// Match the standalone Dart embedder. The base belongs to this isolate group,
+// so independent sessions and spawned groups never share an executable path.
+void* OpenRelativeAsset(const char* path, char** error) {
+  auto* group = static_cast<GroupData*>(Dart_CurrentIsolateGroupData());
+  return dart::bin::NativeAssets::DlopenRelative(
+      path, group && !(*group)->asset_base.empty() ? (*group)->asset_base.c_str() : nullptr, error);
+}
+void InitializeNativeAssets() {
+  NativeAssetsApi assets{};
+  assets.dlopen_absolute = dart::bin::NativeAssets::DlopenAbsolute;
+  assets.dlopen_relative = OpenRelativeAsset;
+  assets.dlopen_system = dart::bin::NativeAssets::DlopenSystem;
+  assets.dlopen_executable = dart::bin::NativeAssets::DlopenExecutable;
+  assets.dlopen_process = dart::bin::NativeAssets::DlopenProcess;
+  assets.dlsym = dart::bin::NativeAssets::Dlsym;
+  assets.dlclose = dart::bin::NativeAssets::Dlclose;
+  Dart_InitializeNativeAssetsResolver(&assets);
+}
+
 bool InitializeChild(void** child_data, char** error) {
   auto* handle = static_cast<GroupData*>(Dart_CurrentIsolateGroupData());
   if (!handle) { *error = strdup("No business session for this isolate"); return false; }
@@ -179,7 +200,14 @@ std::shared_ptr<GroupState> NewGroup(bool allow_exit, std::string script, std::s
                                     std::function<void()> wake) {
   auto group = std::make_shared<GroupState>();
   group->allow_exit = allow_exit; group->script = std::move(script);
-  group->packages = std::move(packages); group->wake = std::move(wake); return group;
+  group->packages = std::move(packages); group->wake = std::move(wake);
+  // NativeAssets::DlopenRelative takes a filesystem path, not an escaped URI.
+  // Standalone supplies the canonical executable URI, including spaces/UTF-8.
+  if (group->script.rfind("file:", 0) == 0) {
+    auto path = dart::bin::File::UriToPath(group->script.c_str());
+    if (path) group->asset_base = path.get();
+  }
+  return group;
 }
 Dart_Isolate CreateRoot(const std::shared_ptr<GroupState>& group, const uint8_t* data,
                         const uint8_t* text, Dart_IsolateFlags* flags, char** error) {
@@ -189,6 +217,7 @@ Dart_Isolate CreateRoot(const std::shared_ptr<GroupState>& group, const uint8_t*
                                         flags, handle, nullptr, error);
   // The VM owns group data after a successful creation.
   if (!isolate) delete handle;
+  else InitializeNativeAssets();
   return isolate;
 }
 void BeginClose(const std::shared_ptr<GroupState>& group) {

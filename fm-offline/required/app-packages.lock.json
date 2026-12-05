@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "selection": "Flutter framework, templates and test materials; shared packages use dm",
+  "dm_vendor_sha256": "1f602e8ef23a1a2974dc0fd470faf49898dc975ca149f19cb660bbe1bea052ba",
+  "packages": {
+    "characters": {
+      "pubspec": {
+        "name": "characters",
+        "version": "1.4.1",
+        "description": "String replacement with operations that are Unicode/grapheme cluster aware.",
+        "repository": "https://github.com/dart-lang/core/tree/main/pkgs/characters",
+        "issue_tracker": "https://github.com/dart-lang/core/issues?q=is%3Aissue+is%3Aopen+label%3Apackage%3Acharacters",
+        "topics": [
+          "strings",
+          "unicode"
+        ],
+        "environment": {
+          "sdk": "^3.4.0"
+        },
+        "dev_dependencies": {
+          "dart_flutter_team_lints": "^3.1.0",
+          "test": "^1.16.0"
+        }
+      },
+      "provenance": {
+        "provider": "verified-reference-pub",
+        "sha256": "ba25a70f55baf800042f0e34da15984a4c860146a522806b19c2aa3e7b384477"
+      },
+      "files": {
+        "AUTHORS": "ce28e9ebbf4e63fa5f0e890ec4674bbdb7b37e9a5375d21749ae280471d55bed",
+        "CHANGELOG.md": "134730449b3d67c7ec6ee945d8a89b25eaf597946c53066847cf4b1c1bcd88be",
+        "LICENSE": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744",
+        "README.md": "7b523613807c25d5980869bc90c0196baca4455bac1a92ec33b1b6c675b505c0",
+        "analysis_options.yaml": "efd161591fa2b070b5b6035ffebc40063d3c7910703acc7274acc6de1d2413d0",
+        "benchmark/benchmark.dart": "cc9bebf28256e28185e01ec33286aecf5b40d032508f1a8d262bab2c0a73fe0a",
+        "example/main.dart": "064a05399f7fa2517da2e291977300368c5a2c53c9e61228d9e78ac64998ab2b",
+        "lib/characters.dart": "086108618ce81dcbd9f28a4e39c9d3577c10d55797fb79feca7f7430ae86e2ba",
+        "lib/src/characters.dart": "e1160613571c20f732b6fff5aed15e3bad49b332bb5d28c193e7e24f2d1353e6",
+        "lib/src/characters_impl.dart": "1438879f1ff54ac56f85f1723f762b6d3632d46fcf9351c89e5cefe70ce544c1",
+        "lib/src/extensions.dart": "f475776a8ca9fc81f5d8cf0a610cccbf248bd52d3be0c17283c209e4ed1b8731",
+        "lib/src/grapheme_clusters/breaks.dart": "4d75f9121efab0e5cd365792b9d6c8537c914a04c10c3409969f3792b318d747",
+        "lib/src/grapheme_clusters/constants.dart": "399495535ff4d57dbc970c1c1eff0e9a9ebf8f728b23bfc3124b0552cb198eb3",
+        "lib/src/grapheme_clusters/table.dart": "cacb85604514320e2701d93038b2cc44afe2f8b5ff85ceec79b146d6103a2d55",
+        "pubspec.yaml": "5cca9e9296ee6f219922c5e9049b71559b46ac45095b10de9afc57da2c12f951",
+        "test/breaks_test.dart": "4e3ff0e992faf17073a7cae805a7aaec6d7cbe763425986c62214e5a08acd811",
+        "test/characters_test.dart": "c80aeee86d3f4f2d036bcea089ea54a63d6c21909ef88c1347b5f632a3cc717f",
+        "test/src/equiv.dart": "b43cab32d55740b0e6ba9149756a0e8541d8b0e1bb443d02770e497ad67ca380",
+        "test/src/text_samples.dart": "0bd1cc06c8ab715a17856f5ae93e27fc8b4e6fe8dbe5baf51c45740bb5a76e4c",
+        "test/src/unicode_grapheme_tests.dart": "06a932df50ba2888655defab2d922e621a77bba0c58b871ce9b52566ea222921",
+        "test/src/unicode_tests.dart": "cf81aabead79da4cf9acc31464d125ab6ae59e6b6dee2f2b449cb7c829968139",
+        "test/src/various_tests.dart": "9e9ce88dd3314e3d44d51dae93f4a2222b43b8e63f1102bb5d871be60163bd40",
+        "third_party/Unicode_Consortium/DerivedCoreProperties.txt": "39d35161f2954497f69e08bdb9e701493f476a3d30222de20028feda36c1dabd",
+        "third_party/Unicode_Consortium/GraphemeBreakProperty.txt": "c29360bd6f7132811d701d29069541e827eb44bfc4c8fbde8c370d6982689dc1",
+        "third_party/Unicode_Consortium/GraphemeBreakTest.txt": "ee2b9354d270ac061b29f09662cafea06341d77e704b8cc6bd72aaeeda363cb5",
+        "third_party/Unicode_Consortium/UNICODE_LICENSE.txt": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443",
+        "third_party/Unicode_Consortium/emoji_data.txt": "f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a",
+        "third_party/Unicode_Consortium/emoji_test.txt": "24f0c534e86cf142e2496953e8f0e46a3e702392911eddcd29c6cced85139697",
+        "third_party/Wikipedia/License CC BY-SA 3.0.txt": "b200d4db21b09e5b006f201c6e1069ce70134c1f21e05b8e975b44fd53612ba6",
+        "third_party/Wikipedia/hangul.txt": "c13b68fb7a7599efe52f77dbddedee5961ca0fb5eaaa9e863797babf8036da66",
+        "tool/README.txt": "72de17b5f02f78cb37c881b95ff300a51e68e1586eefbd4a210e581fe004649b",
+        "tool/benchmark.dart": "a958c6b98dbbb8f60613ed8b12db1ad93ae057c92c6945a009c7856e33c350fa",
+        "tool/bin/generate_tables.dart": "e6a55a815c1a520b259803896f68eef415219979e2204bf7aa1c42289c62bb28",
+        "tool/bin/generate_tests.dart": "171fa8af192381c9518a69aaded8f393a28d7609bdc7593d8afd3b00ffcf21a8",
+        "tool/generate.dart": "b63061c64f95089f068696ad272af976827d88570c933816048bf51e806f380c",
+        "tool/src/args.dart": "fd9c3805ecf691f70491d19298b0a21f790ba1de48fda9b3bba7d0168bdfbef3",
+        "tool/src/atsp.dart": "c9f6647f9534276a4f01c667a50cb44ce2bf3e3c57def95777ac535c78856182",
+        "tool/src/automaton_builder.dart": "3c8baa223e96de9dae4b1c0b386d434aec4474dd7a5fbd51261dcfb80f9e1aac",
+        "tool/src/data_files.dart": "7b9bd55d8b2a51d6c20a78d927f36e80d9e7c737c58de52c5e2f6c224caa9440",
+        "tool/src/debug_names.dart": "58d6394f73ef7ee706c0ec13ce963bf38d4f33d57eb09d7aef283a97b41d851c",
+        "tool/src/graph.dart": "27ccf20f10fdd99ef8ca41f6cf268854a55e29cd4939efe5819ff3ffff4ea1e9",
+        "tool/src/grapheme_category_loader.dart": "5c30d2a70b56996c986fccf033d2d30d8895f38ab7f6879eeda1616d7359f34e",
+        "tool/src/indirect_table.dart": "172cefaf3d1c8c71b11b1b2e204d46ad8d14844f540fcbcbdfee156abf70fca6",
+        "tool/src/list_overlap.dart": "27baa3826e69efb97380db35a183766cff9b49baef5dca177a56ac3d92a09aaf",
+        "tool/src/shared.dart": "f3a1ee66609d6b8e7effa476e33b6cec4c3fcbdfbf5eb2c092ed0cc88ecbc5b1",
+        "tool/src/string_literal_writer.dart": "b656010053c59b9c05f501bca283f09c128735e7da5c76243ee084cfa251a49a",
+        "tool/src/table_builder.dart": "1e9476b4d287916dd0f102f9796c19be0ffa8e44aa913bde05a990cccfb7f3b0"
+      }
+    },
+    "material_color_utilities": {
+      "pubspec": {
+        "name": "material_color_utilities",
+        "description": "Algorithms and utilities that power the Material Design 3 color system, including choosing theme colors from images and creating tones of colors; all in a new color space.",
+        "version": "0.13.0",
+        "repository": "https://github.com/material-foundation/material-color-utilities/tree/main/dart",
+        "issue_tracker": "https://github.com/material-foundation/material-color-utilities/issues",
+        "screenshots": [
+          {
+            "description": "App showing the Material You color system.",
+            "path": "screenshots/material_you_1.png"
+          },
+          {
+            "description": "App showing the Material You color system.",
+            "path": "screenshots/material_you_2.png"
+          },
+          {
+            "description": "App showing the Material You color system.",
+            "path": "screenshots/material_you_3.png"
+          },
+          {
+            "description": "App showing the Material You color system.",
+            "path": "screenshots/material_you_4.png"
+          }
+        ],
+        "environment": {
+          "sdk": "^3.5.0"
+        },
+        "dependencies": {
+          "collection": "^1.15.0"
+        },
+        "dev_dependencies": {
+          "dart_flutter_team_lints": "^3.0.0",
+          "matcher": "^0.12.0",
+          "test": "^1.16.0"
+        }
+      },
+      "provenance": {
+        "provider": "verified-reference-pub",
+        "sha256": "ba25a70f55baf800042f0e34da15984a4c860146a522806b19c2aa3e7b384477"
+      },
+      "files": {
+        "CHANGELOG.md": "b7c4479cd2652aabce9317bf1470ac93c266c726e61176c5f68e7f3b0dc06432",
+        "LICENSE": "d103f246ef4c18dab8af0c1dcf6a8af884e5cff554da7261a48ac43c17d98f2e",
+        "README.md": "9157700d8afdbe96e6c3309b353ed6a91dd640ab8313923112725c22b9edebb8",
+        "analysis_options.yaml": "9e6bcabf797e27e6d6e2e4133f4851c4ad7cd04d3ebf79ebe06f4285b6d88222",
+        "example/main.dart": "5af83958330e50522f3c3e347d04503451aa355375944b0676007d162648af79",
+        "lib/blend/blend.dart": "b976c827710dc188d77caf36cf4ef331d6cfd6c902efeb530ed23d5664818345",
+        "lib/contrast/contrast.dart": "9462970b871707babc5f5cdafb2185a52ad56719a030090f367fdd5e7db93f2e",
+        "lib/dislike/dislike_analyzer.dart": "14fb17df5231506be0d5ba5f97aa125192a9d943d666a7feee571c147f467702",
+        "lib/dynamiccolor/dynamic_color.dart": "ac249ef38c1c8201d220e14d7e9ccd70dfed87e62eb2dbc50da7c4326c302aac",
+        "lib/dynamiccolor/dynamic_scheme.dart": "9239a4a1f77546b5c970fe1eb25889658c0d2c931144ccc3f18e6e4411c608cd",
+        "lib/dynamiccolor/material_dynamic_colors.dart": "5fe9d7583c0e4fa16db039eefc38899cf204b1c174049713b3702c08471a4d61",
+        "lib/dynamiccolor/src/contrast_curve.dart": "6d39414dc8b42153d1bb25083741f8552222a0da4aff9ea63bcb3f6361ba6617",
+        "lib/dynamiccolor/src/tone_delta_pair.dart": "6c2dda4eb26f3065f79dc465488faf5601c97f0efd9db83e9113a80499fabd7e",
+        "lib/dynamiccolor/variant.dart": "a5a9bc8c84f693a6e69630f855b3684b596ac8b2dbc3a7deeaf7a47ea81dec12",
+        "lib/hct/cam16.dart": "8183a0315470e8826f69d1a7102c389203334bb39854e80e9a80df6e67fc84b8",
+        "lib/hct/hct.dart": "4501c5159b950ed63e393fb923171371cdb9f2f2fda74a9661cc0e1cc4e9e274",
+        "lib/hct/src/hct_solver.dart": "127a11073be29b85837794c2afdc8263a70c32d3a16e3b6f54256a4b0d017c13",
+        "lib/hct/viewing_conditions.dart": "2bc91688f4ce36eb147ff605abdb98dd90dc63e9d2264c34d8e6666b7352aa34",
+        "lib/material_color_utilities.dart": "84f6e5415f11e610d93d2b902490ca0019eeac9e43540e550e88d94818059311",
+        "lib/palettes/core_palette.dart": "f096dc24eb6e7708f4738f726cc5ab878ac7d4aa78609317875e775bd3c7be9a",
+        "lib/palettes/core_palettes.dart": "05174b1b84cadda46cdd54549e95fa0990524252eb93b8b12fd69cf7571101d1",
+        "lib/palettes/tonal_palette.dart": "d25b8a55ce58cc64965b8e98311f9a46dd1a1935b47c4ccc83b7ec8d657a880b",
+        "lib/quantize/quantizer.dart": "c5bf54364467de0efccf0364ebaad7d72c43187374bbbb0280acf695750320d5",
+        "lib/quantize/quantizer_celebi.dart": "fd1856e14b032719b60142ce2479e9e238740d51117f51dbf384b89e8ede79de",
+        "lib/quantize/quantizer_map.dart": "73ef4e7410f81c4d02fc30b40b048543630a26b6568436b1d022e675d27eaee2",
+        "lib/quantize/quantizer_wsmeans.dart": "db8a616c1716395ce4060c20d4e5f2e3d34805c8a472afca31f6b99dbfb4f163",
+        "lib/quantize/quantizer_wu.dart": "7f0743c175702721cf589798bfa7d657c70c5ec189e227c5381aa7c480673c56",
+        "lib/quantize/src/point_provider.dart": "c391ec8608f899f98ae066f323b64680115dc63fd7e2d195c4246313125b4417",
+        "lib/quantize/src/point_provider_lab.dart": "25e5d875c0922be50b04f3cb85457e300932d20f0149ec667159604263d306ad",
+        "lib/scheme/scheme.dart": "69e7772637687cb5ca20fbeadbc8ca0b19d0e5e3fc224ba05716133608ee6fbe",
+        "lib/scheme/scheme_content.dart": "3b4b886a7daadc51ace614e296c2f066ad943d376ce4208039419ac79c5f432e",
+        "lib/scheme/scheme_expressive.dart": "5de74ee64b610252468979521165fad92029a3098d95d213ebf655ad3df1d215",
+        "lib/scheme/scheme_fidelity.dart": "b9c8f2846e141b1e4b6aae7245f6aac59e1dd4c613e991bf832fa019d873fbcb",
+        "lib/scheme/scheme_fruit_salad.dart": "f535c6e4e4900de89853d56c86ec0a42b240127789ea7a1b0892c76ff5653e2b",
+        "lib/scheme/scheme_monochrome.dart": "fabdf6f06f2babf979ee6dc863d628e51e670a7da6599e9af8943573608b4822",
+        "lib/scheme/scheme_neutral.dart": "18f46d844464fbd0cda04f2c3a2cbc801e7e72fa17671d3a7bebb353df3b33dc",
+        "lib/scheme/scheme_rainbow.dart": "394c15c27698ac9955fc8f2858ccb80640be49b7dc8b7e8cf3ac174b694f480a",
+        "lib/scheme/scheme_tonal_spot.dart": "945b8a2699a4079d354ad4d6ca31c13b664784ce07e84615199bad6653b9b0a9",
+        "lib/scheme/scheme_vibrant.dart": "9601f9a11a2ca8100a705b6a18e2c5b09918ca40876ac4c67c37e37459e98379",
+        "lib/score/score.dart": "b76b8f71076970202f4b697feeb28d4ec5699fc65d73d078ac70f4fb58a6e9a6",
+        "lib/temperature/temperature_cache.dart": "b7c08412e4faa15d0fe8d77eae6ab6cd2e4ba2c583b8dc3d21314c97d2abb92c",
+        "lib/utils/color_utils.dart": "8517117789ae02c22c0e2e79908ac21b22eb68500832f3acbecda88eb677858e",
+        "lib/utils/math_utils.dart": "94ca4571d775cd23f454eda5c00a026d0c9d3a09b73e50c39f4c87411333cfb6",
+        "lib/utils/string_utils.dart": "b4600ad49041efec9e79488127b312d2f89c6629ee7a27ac5931b87ae95fdf92",
+        "pubspec.yaml": "4c32df8a37a2548d4ccc5ad892b9f3780236ad655685273d366ca34aee39fa1d",
+        "screenshots/material_you_1.png": "e985128df82cb91557afafc6120cd8bdef63c09dff412d2c9e4248f91ddcb74e",
+        "screenshots/material_you_2.png": "a4a839d507534ab6ebc2e945d9894441497e7d739b21a9b7b3006832ff389efb",
+        "screenshots/material_you_3.png": "c415c96d954b6345d95db509ffd19cdeac9e34d9e16650ca156910cd1af2333a",
+        "screenshots/material_you_4.png": "b2350008283bdee22dc979c764d5459e9d9bdfbffa732fe1c663a58e805cad85",
+        "test/blend_test.dart": "86202985de284a7aa1d76ec36ef9758a3f590b5e619fd22791c04062a565c990",
+        "test/color_utils_test.dart": "a1c64c8fdb0372619c7ee34d7d68c5952d1af62fcfb7d2ec13b8e8ab65a15c54",
+        "test/contrast_test.dart": "6564c7742f5d07ee9e2a7a5d9797fda51085597d7e0ecb15f85c0ce5228ae5e1",
+        "test/dislike_analyzer_test.dart": "22d034cb3857a5dd6d7738829beeb0628169af78e1bf8f2a942702327acd40a3",
+        "test/dynamic_color_test.dart": "9ec95b6d660006a90982b4af970b83dbb2592122aac3bbcc2e4195f3dab7e2a4",
+        "test/dynamic_scheme_test.dart": "1d0926f63e75dda8cec870c6c67f239c5771e12356814e9c2a8814bc39a6c584",
+        "test/hct_round_trip_test.dart": "506e2fef9a65a7a84fe1ece82fba497a6f802d6430a26f983ab2b9134a20a784",
+        "test/hct_test.dart": "9e229f74157aadb321bb9f76e5b024fb465eaed581a47c6fe99157ae92b24d5d",
+        "test/math_utils_test.dart": "9bb0c0b133d3d78bc4a8acd1373699d1d0867c35131ceffdada170d37d521cfd",
+        "test/palettes_test.dart": "e8e0ebf62ce1f3d9f46b323924b142d98c429cd2ea0597b1271a32631beee41f",
+        "test/quantizer_celebi_test.dart": "0274cd57955fd4b79938ef52993a2d7398f47163f69f73054825dbfad4e95f3d",
+        "test/quantizer_wsmeans_test.dart": "c8d41b67df2fb1b883bd50e01322c2c2a233359e9f563b1a2fcefec42e5bb083",
+        "test/quantizer_wu_test.dart": "79974e8d84a7e057f1e66c400b986b7130fa1b53f97c776a298c57189d694e4a",
+        "test/scheme_correctness_test.dart": "4020dc539f30588408697774d2242dab0481caf939c60ac83701b6450c316b52",
+        "test/scheme_monochrome_test.dart": "a46cd56bf7999779cf908254ffec583ef5ce4f15be416f07fd796a0be7ac33d2",
+        "test/score_test.dart": "1e52c3ae0cb635e108b739d1a96aec37469d8fefa4151a839ae740bf6dd34895",
+        "test/temperature_cache_test.dart": "71f967d3dc70ed96bb9ca8a232ab058fe1f903159153e56cbe42b32d597dc803",
+        "test/utils/color_matcher.dart": "2a8ae279b10659fce68407d4f5189f5641f6b0a74e56df0198780fa9af7720f5",
+        "test/utils/scheme_from_variant.dart": "a2b76a98c27c0c5d2c40b7ea07b781b2801db94cee24fdd7c70b907861d309ef"
+      }
+    },
+    "flutter_lints": {
+      "pubspec": {
+        "name": "flutter_lints",
+        "description": "Recommended lints for Flutter apps, packages, and plugins to encourage good coding practices.",
+        "repository": "https://github.com/flutter/packages/tree/main/packages/flutter_lints",
+        "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+flutter_lints%22",
+        "version": "6.0.0",
+        "environment": {
+          "sdk": "^3.8.0"
+        },
+        "dependencies": {
+          "lints": "^6.0.0"
+        },
+        "topics": [
+          "lints"
+        ]
+      },
+      "provenance": {
+        "provider": "verified-reference-pub",
+        "sha256": "ba25a70f55baf800042f0e34da15984a4c860146a522806b19c2aa3e7b384477"
+      },
+      "files": {
+        "AUTHORS": "695ff5aa8ddb46be748426859d8b77603bd4c31b94a4284cb60067d8ffaf8098",
+        "CHANGELOG.md": "c2e3207d3da7bc108488962911afed9b23cf601b922b38c9767c1b3052f60f7c",
+        "LICENSE": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9",
+        "README.md": "ba166e1dddd91ef285c608dd3661d73b4ab83d34dd331d2017df5465d29fea44",
+        "example/README.md": "2fa0998770c4561d2cfe67567423af7ea9ed9c04f0d5099636412cbded00dba6",
+        "example/analysis_options.yaml": "2b284a033c7e5b0ffc25419053eedf378e52a1d1be570244e048d98caef996ba",
+        "example/lib/main.dart": "b7ee3f3192bd053ed8ceb78e2fc3f552626a16f8724414cbf25b9c40b9f20bec",
+        "example/pubspec.yaml": "995ed26fcd6cedce8cdfbd4e7dcf510df6ba233ab44a91b30c11a6c130793488",
+        "lib/flutter.yaml": "9c7a9b1c32db465b9f89835041859be8b811d4d37708e9caba41ab764bf7bc08",
+        "pubspec.yaml": "8b819dad320bf3f6a7464d3c10f98fe749e5687685cb097534f99e5be0032e9d",
+        "run_tests.sh": "e7d62273ea5721f07250a1856cf287327decdfca0bed11c87ca3d3389c7067f0"
+      }
+    },
+    "cupertino_icons": {
+      "pubspec": {
+        "name": "cupertino_icons",
+        "description": "Default icons asset for Cupertino widgets based on Apple styled icons",
+        "repository": "https://github.com/flutter/packages/tree/main/third_party/packages/cupertino_icons",
+        "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+cupertino_icons%22",
+        "version": "1.0.8",
+        "environment": {
+          "sdk": "^3.1.0"
+        },
+        "dev_dependencies": {
+          "flutter": {
+            "sdk": "flutter"
+          },
+          "flutter_test": {
+            "sdk": "flutter"
+          }
+        },
+        "flutter": {
+          "fonts": [
+            {
+              "family": "CupertinoIcons",
+              "fonts": [
+                {
+                  "asset": "assets/CupertinoIcons.ttf"
+                }
+              ]
+            }
+          ]
+        },
+        "topics": [
+          "assets",
+          "icons",
+          "ui"
+        ]
+      },
+      "provenance": {
+        "provider": "pub.dev-fixed-version",
+        "metadata_url": "https://pub.dev/api/packages/cupertino_icons/versions/1.0.8",
+        "archive_url": "https://pub.dev/api/archives/cupertino_icons-1.0.8.tar.gz",
+        "archive_sha256": "ba631d1c7f7bef6b729a622b7b752645a2d076dba9976925b8f25725a30e1ee6"
+      },
+      "files": {
+        "assets/CupertinoIcons.ttf": "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c",
+        "LICENSE": "310d6ab6483280280c9db122bded0a63c09558bc5743720f61dbcbb494db370a",
+        "pubspec.yaml": "ab56989126ab7174e34320fe9e3385b7af81eefb3d036d140469a801fd410ac4",
+        "map.png": "20be7b5b2fdd70bb1bda95826f6c34312488a581333f3a8b31c454a0ff29026f",
+        "index.html": "bd7d457df89487fb0c93770021d40e08f3c57a3d5cb37928e0242818a31eade9",
+        "lib/cupertino_icons.dart": "ca0d490cd5a7bb6cb633ef3cd31f7acda8b3e93e52ed301871d2acb6b97b176b",
+        "example/example.md": "129793aadfe4ed5afc46fe1a4c31e0c0cdde1e7701f0f515836d898205caf87e",
+        "test/cupertino_icons_test.dart": "5a8b4ebb317fcc7b4914a6688589d6c7fcca0c1e078519a3c62cb62fc138ecd0",
+        "README.md": "8133f5496e79fe36952be8cc5368354928b7269ceb2a1ed9a7ec4faca6729c06",
+        "CHANGELOG.md": "a0f9aad04859c89de6b887cc33501048a076376dc4f30e00691df1a0d5778b7e",
+        "gallery_preview_1.0.0.png": "70543cf2380eb7444862b935d68f525c9013aafb4ed9d8c8dcb5cbfc225fb6bd",
+        "css/icons.css": "2eec6e6c3175d21a13a8772a9d7d24eda1493d15e69ba7eec50c5e0efec0f3fc"
+      }
+    }
+  },
+  "dm_source_packages": {
+    "vector_math": {
+      "path": "third_party/pkg/vector_math",
+      "pubspec_sha256": "9da2f68d84b4c69387450f9605d2eaccdbe76b885626267864fd6c009cd37bf8",
+      "pubspec": {
+        "name": "vector_math",
+        "version": "2.4.0-wip",
+        "description": "A Vector Math library for 2D and 3D applications.",
+        "repository": "https://github.com/google/vector_math.dart",
+        "environment": {
+          "sdk": "^3.7.0"
+        },
+        "dev_dependencies": {
+          "benchmark_harness": "^2.0.0",
+          "build_runner": "^2.5.0",
+          "build_test": "^3.0.0",
+          "build_web_compilers": "^4.1.1",
+          "dart_flutter_team_lints": "^3.0.0",
+          "path": "^1.9.0",
+          "test": "^1.25.9"
+        }
+      }
+    },
+    "leak_tracker": {
+      "path": "third_party/pkg/leak_tracker/pkgs/leak_tracker",
+      "pubspec_sha256": "4a37d2bdd41a57e19bd6049806a6f89670f4487d045c7d0c6586d33bea163b8b",
+      "pubspec": {
+        "name": "leak_tracker",
+        "version": "10.0.4",
+        "description": "A framework for memory leak tracking for Dart and Flutter applications.",
+        "repository": "https://github.com/dart-lang/leak_tracker/tree/main/pkgs/leak_tracker",
+        "environment": {
+          "sdk": "^3.2.0"
+        },
+        "dependencies": {
+          "clock": "^1.1.1",
+          "collection": "^1.15.0",
+          "meta": "^1.8.0",
+          "path": "^1.8.3",
+          "vm_service": ">=11.10.0 <15.0.0"
+        },
+        "dev_dependencies": {
+          "dart_flutter_team_lints": "^2.1.0",
+          "layerlens": "^1.0.0",
+          "test": "^1.16.0"
+        }
+      }
+    },
+    "leak_tracker_testing": {
+      "path": "third_party/pkg/leak_tracker/pkgs/leak_tracker_testing",
+      "pubspec_sha256": "0d62255b07137a02ce0b836697b0e087681d0a59f856ed176cc508ff2dd5ee39",
+      "pubspec": {
+        "name": "leak_tracker_testing",
+        "version": "3.0.1",
+        "description": "Leak tracking code intended for usage in tests.",
+        "repository": "https://github.com/dart-lang/leak_tracker/tree/main/pkgs/leak_tracker_testing",
+        "environment": {
+          "sdk": "^3.2.0"
+        },
+        "dependencies": {
+          "leak_tracker": ">=9.0.0 <11.0.0",
+          "matcher": "^0.12.16",
+          "meta": "^1.11.0"
+        },
+        "dev_dependencies": {
+          "dart_flutter_team_lints": "^2.1.0",
+          "layerlens": "^1.0.0",
+          "test": "^1.16.0"
+        }
+      }
+    },
+    "leak_tracker_flutter_testing": {
+      "path": "third_party/pkg/leak_tracker/pkgs/leak_tracker_flutter_testing",
+      "pubspec_sha256": "f398b5efda1f1a4f793443f6ffa321e140ea35f34d0c8600e8a5dbd948423a2f",
+      "pubspec": {
+        "name": "leak_tracker_flutter_testing",
+        "version": "3.0.3",
+        "description": "An internal package to test leak tracking with Flutter.",
+        "repository": "https://github.com/dart-lang/leak_tracker/tree/main/pkgs/leak_tracker_flutter_testing",
+        "environment": {
+          "sdk": "^3.2.0",
+          "flutter": ">=3.18.0-18.0.pre.54"
+        },
+        "dependencies": {
+          "flutter": {
+            "sdk": "flutter"
+          },
+          "leak_tracker": ">=10.0.4 <11.0.0",
+          "leak_tracker_testing": ">=3.0.1 <4.0.0",
+          "matcher": "^0.12.16",
+          "meta": "^1.8.0"
+        },
+        "dev_dependencies": {
+          "dart_flutter_team_lints": "^2.1.0",
+          "test": "^1.25.0"
+        }
+      }
+    }
+  },
+  "metadata_overlay": {
+    "patch": "patches/pub/0001-shared-transitive-constraints.patch",
+    "sha256": "4bd6472829c634e83f14df5af8cffb8f880941dab64fa37bd3850f8f3081090c",
+    "files": {
+      "flutter_lints/pubspec.yaml": {
+        "before_sha256": "8b819dad320bf3f6a7464d3c10f98fe749e5687685cb097534f99e5be0032e9d",
+        "after_sha256": "32b7f9980e1d05db2dd162088ed1f2556a5d999d03e0f0131f2d1959f59514a2"
+      },
+      "leak_tracker/pubspec.yaml": {
+        "before_sha256": "4a37d2bdd41a57e19bd6049806a6f89670f4487d045c7d0c6586d33bea163b8b",
+        "after_sha256": "4fe8320d4252708b34b141a64dd0e185a8748c3a04fba9b9896f00c5b4712d47"
+      }
+    },
+    "reason": "Use dm lints 7.0.0-wip and vm_service 15.3.1-wip with fixed Flutter-only packages; metadata-only on SDK copies."
+  },
+  "dm_sources_sha256": "2a967466256b334a3c44b7e4c4369b1f9820c45408712b5d7c19dbf00afc74e2"
+}

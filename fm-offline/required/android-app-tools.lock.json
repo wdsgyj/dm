@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "tools": [
+    {
+      "package_metadata": "metadata/android-app-tools/build-tools-36.0.0.xml",
+      "package_metadata_sha256": "eb583b801b4ca009b87f79678729e651560568500ddf7000db9e369445fa930f",
+      "id": "build-tools;36.0.0",
+      "archive": "tools/build-tools_r36_macosx.zip",
+      "bytes": 79121749,
+      "sha256": "04e7f3a72044de4926fa038fa0e251a37bba1e1c3fb8beab6f8401bfd9eb4bf3",
+      "official_sha1": "199ae0047ee61e842f8ee0c6d3918e44fb9a1f83",
+      "url": "https://dl.google.com/android/repository/build-tools_r36_macosx.zip",
+      "official_metadata_url": "https://dl.google.com/android/repository/repository2-3.xml",
+      "install": "build-tools/36.0.0",
+      "prefix": "android-16"
+    },
+    {
+      "package_metadata": "metadata/android-app-tools/cmake-3.22.1.xml",
+      "package_metadata_sha256": "4b9a306a02c0d068c529080e1f3b53889271a4f6db2be9277e227fc4d3a36bff",
+      "id": "cmake;3.22.1",
+      "archive": "tools/cmake-3.22.1-darwin.zip",
+      "bytes": 38223266,
+      "sha256": "c25d4072e70bbae1bfb0483a85c9237e4c7ceebfd67fe77bbe87d79571f0394f",
+      "official_sha1": "8604eeef9adadb626dbb70a7ff58a87e6a7b967a",
+      "url": "https://dl.google.com/android/repository/cmake-3.22.1-darwin.zip",
+      "official_metadata_url": "https://dl.google.com/android/repository/repository2-3.xml",
+      "install": "cmake/3.22.1",
+      "prefix": ""
+    }
+  ],
+  "ordinary_build_network": false,
+  "selection": "Unmodified Flutter 3.44.9/AGP9.0.1 app defaults; delta to existing Android input"
+}

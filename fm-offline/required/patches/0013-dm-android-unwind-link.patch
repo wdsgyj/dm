@@ -1,0 +1,21 @@
+--- a/engine/src/flutter/runtime/BUILD.gn
++++ b/engine/src/flutter/runtime/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//build/config/android/config.gni")
+ import("//flutter/common/config.gni")
+ import("//flutter/testing/testing.gni")
+ 
+@@ -31,6 +32,10 @@
+ config("fm_dm_runtime_link") {
+   if (fm_dm_runtime_archive != "") {
+     libs = [ fm_dm_runtime_archive ]
++    if (is_android) {
++      assert(current_cpu == "arm64")
++      libs += [ "$android_toolchain_root/lib/clang/19/lib/linux/aarch64/libunwind.a" ]
++    }
+   }
+ }
+ 

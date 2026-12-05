@@ -32,7 +32,7 @@ Future<void> main(List<String> arguments) async {
   await run([dm, 'dart', 'compile', 'exe', '--help']);
   await run([dm, 'dart', 'compile', 'exe'], expected: 64);
   await run([dm, 'dart', 'compile', 'exe', '--unknown', source.path], expected: 64);
-  await run([dm, 'dart', 'compile', 'exe', '--enable-asserts', source.path], expected: 64);
+  await run([dm, 'dart', 'compile', 'exe', '--enable-asserts', '-o', p.join(out, 'assertions-enabled'), source.path]);
   await run([dm, 'dart', 'compile', 'exe', '--no-sound-null-safety', source.path], expected: 254);
   await run([dm, 'dart', 'compile', 'exe', '--target-os=windows', source.path], expected: 128);
   await run([dm, 'dart', 'compile', 'exe', p.join(out, 'missing.dart')], expected: 255);
@@ -76,7 +76,21 @@ Future<void> main(List<String> arguments) async {
     fail('Official -S must retain standalone ELF DWARF, not a dm symbol bundle');
   await run([dm, 'dart', 'compile', 'exe', '--verbosity=error', source.path]);
   await run([source.path.replaceFirst(RegExp(r'\.dart$'), '.exe')]);
-  await run([dm, 'dart', 'compile', 'exe', '--extra-gen-snapshot-options=--optimization_counter_threshold=50', source.path], expected: 254);
+  // Original gen_snapshot accepts this VM option; only dmr's product validator
+  // restricts it. Compare the raw backend and execute both resulting artifacts.
+  final tunedSnapshot = p.join(out, 'tuned.aot');
+  await run([dm, 'gen_snapshot', '--optimization_counter_threshold=50',
+    '--snapshot_kind=app-aot-elf', '--elf=$tunedSnapshot', kernel]);
+  final tunedReference = await run([dm, 'dartaotruntime', tunedSnapshot]);
+  final tunedExecutable = p.join(out, 'tuned.exe');
+  await run([dm, 'dart', 'compile', 'exe', '-DVALUE=defined', '-o', tunedExecutable,
+    '--extra-gen-snapshot-options=--optimization_counter_threshold=50', source.path]);
+  final tunedActual = await run([tunedExecutable]);
+  if (tunedActual.stdout != tunedReference.stdout || tunedActual.stdout != 'MAIN_OK:defined\n')
+    fail('Original backend option changed executable behavior');
+  await run([dm, 'dart', 'compile', 'exe',
+    '--extra-gen-snapshot-options=--dm-invalid-backend-option', '-o',
+    p.join(out, 'invalid-backend.exe'), source.path], expected: 254);
   await run([dm, 'dart', 'run', p.join(out, 'package-reference.dart'), runtime, snapshot, reference]);
   await run(['/bin/chmod', '755', reference]);
   Future<void> compare(List<String> appArgs, List<String> flags, {int exit = 0}) async {

@@ -2,7 +2,7 @@
 
 更新：2026-12-02。基线为 Dart 3.14.2，revision `00891b1a251ec6b56a9819c6e2fedad7a9de5372`。逐项对照官方 CompileNativeCommand、dart2native、CFE 与 standalone runtime 源码；以下为此次落地后的状态。
 
-原则：官方 `dart compile exe` 支持且不与既定设计冲突的能力，均由公共 dm 构建/运行 API 承接。调用方不经过 dmr 也能构建具有标准 main 运行语义的可执行程序；也可自行选择嵌入策略。API 见 [BUILD-BEHAVIOR-API.md](BUILD-BEHAVIOR-API.md)。
+2026-12-03 原则更新：官方 `dart compile exe` 保留原用法，不能再以“与 dm 既定设计冲突”为包装层限制的豁免。下表记录已实现的 dm 构建/API 能力及旧状态，并非原版全量兼容结论。dm 专属能力边界继续保留，原工具适配器复用时应隔离策略；见[新约定](ORIGINAL-TOOL-CONTRACT.md)和[问题列表](ORIGINAL-TOOL-ISSUES.md)。API 见 [BUILD-BEHAVIOR-API.md](BUILD-BEHAVIOR-API.md)。
 
 ## 编译能力
 
@@ -22,8 +22,8 @@
 | 混淆 | obfuscate/-obfuscate；映射与 Dart DWARF 一并保存 |
 | 目标 | macOS/Android/OHOS arm64 exe；iOS arm64 为 archive；交叉后端与 runtime 随 SDK 提供，宿主供应 Xcode/NDK/OHOS Native SDK |
 | Profile/Release | dm 自行扩展，两档保留；官方 compile exe 无此选择 |
-| sanitizer | 官方 exe 只接受 none，无需扩展其他 sanitizer |
-| 断言、assets、mirrors | 与既定产品设计冲突，明确关闭/拒绝 |
+| sanitizer | 上游单文件 exe 仅接受 none；aot-snapshot/build cli 按宿主开放的 sanitizer 另见 R12，不能由 exe 规则统一拒绝 |
+| 断言、assets、mirrors | dm 专属 AOT/API 保留限制；原工具不能据此统一拒绝，按上游命令语义和真实 runtime 能力 review，见 R03/R04/R11 |
 | 官方 exe 命令 | dm dart compile exe 适配原版选项、文件输出语义和状态码；通过公共 build API 完成，dmr 保留自身规范 |
 
 共同编译设置为 compile invocation、no-embed-sources、单程序静态 AOT。dm 不采用官方“runtime 文件追加快照”的打包方式，而是将 AOT 对象与匹配 runtime 静态链接。失败保留 work 和阶段日志，可重试覆盖该程序 work。
@@ -49,7 +49,7 @@ ABI 升至 8，内部 protocol 升至 4。所有旧业务静态库/宿主必须�
 
 默认 tools 组覆盖 CLI 和直接公共构建 API；AOT 组覆盖四目标双档归档、macOS 执行，并可指定 Android 模拟器和 iOS Simulator 执行。纯 C main 宿主证明入口/上下文/子 isolate/清理不依赖 CLI。Profile VM Service 测试实际发出 getVM 请求；Dart 符号测试使用同次 DWARF 解析实际错误 PC。
 
-不支持另一个 AOT 程序/Isolate.spawnUri 动态加载、Native Assets hooks、mirrors、断点或热重载；不承诺关机执行所有 Finalizer。不扩展一期 C 路由到任意对象、构造函数或命名参数。iOS 真机当前离线，交叉链接和 Simulator 测试不能代替真机签名沙箱验收；16 KiB 真机仍待验证。
+本节 dm 专属业务 runtime 不支持另一个 AOT 程序/Isolate.spawnUri 动态加载、Native Assets hooks、mirrors、断点或热重载；不承诺关机执行所有 Finalizer。不扩展一期 C 路由到任意对象、构造函数或命名参数。iOS 真机当前离线，交叉链接和 Simulator 测试不能代替真机签名沙箱验收；16 KiB 真机仍待验证。
 
 本清单不代表整个 dartdev 工具集已完整接入。原工具命令覆盖情况仍见 [COMMAND-LINE.md](COMMAND-LINE.md)。
 

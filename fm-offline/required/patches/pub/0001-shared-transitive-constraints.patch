@@ -1,0 +1,24 @@
+diff --git a/flutter_lints/pubspec.yaml b/flutter_lints/pubspec.yaml
+--- a/flutter_lints/pubspec.yaml
++++ b/flutter_lints/pubspec.yaml
+@@ -8,7 +8,7 @@
+   sdk: ^3.8.0
+ 
+ dependencies:
+-  lints: ^6.0.0
++  lints: 7.0.0-wip
+   # Code is not allowed in this package. Do not add any dependencies or dev_dependencies.
+ 
+ topics:
+diff --git a/leak_tracker/pubspec.yaml b/leak_tracker/pubspec.yaml
+--- a/leak_tracker/pubspec.yaml
++++ b/leak_tracker/pubspec.yaml
+@@ -14,7 +14,7 @@
+   collection: ^1.15.0
+   meta: ^1.8.0
+   path: ^1.8.3
+-  vm_service: '>=11.10.0 <15.0.0'
++  vm_service: '>=11.10.0 <16.0.0'
+ 
+ dev_dependencies:
+   dart_flutter_team_lints: ^2.1.0

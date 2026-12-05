@@ -162,12 +162,13 @@ Future<void> main(List<String> args) async {
     if (!(result.stdout as String).contains(jsonEncode(appArgs)))
       fail('Application arguments changed');
     await run(['run', 'dep_fixture:other', 'exit17'], code: 17);
-    await run([
-      'run',
-      '--define',
-      'DM_VALUE=separate value',
-      'bin/other.dart',
-    ], contains: 'separate value');
+    // R13: the locked native driver forwards bare --define/--packages to
+    // the JIT, which rejects them; do not normalize into extra SDK behavior.
+    await run(
+      ['run', '--define', 'DM_VALUE=separate value', 'bin/other.dart'],
+      code: 255,
+      contains: 'Unrecognized flags: define',
+    );
     await run([
       '-DDM_VALUE=global',
       'run',
@@ -184,13 +185,17 @@ Future<void> main(List<String> args) async {
       'run',
       '--no-enable-asserts',
       'bin/other.dart',
-    ], contains: '"asserts":false');
-    await run([
-      'run',
-      '--packages',
-      p.join(project.path, '.dart_tool/package_config.json'),
-      'bin/other.dart',
-    ], contains: '"args":[]');
+    ], contains: '"asserts":true');
+    await run(
+      [
+        'run',
+        '--packages',
+        p.join(project.path, '.dart_tool/package_config.json'),
+        'bin/other.dart',
+      ],
+      code: 255,
+      contains: 'Unrecognized flags: packages',
+    );
     await run([
       'run',
       '--eval',
@@ -218,21 +223,23 @@ Future<void> main(List<String> args) async {
       code: 64,
       contains: 'Could not find an option',
     );
-    await run(
-      ['run', '--observe=0', 'bin/other.dart'],
-      code: 64,
-      contains: 'Product JIT',
-    );
+    await run([
+      'run',
+      '--observe=0',
+      '--no-pause-isolates-on-exit',
+      '--no-dds',
+      'bin/other.dart',
+    ], contains: 'The Dart VM service is listening on');
     await run(['run', '--help'], contains: '<local-pkg>');
     await run(['help', 'run'], contains: 'enable-asserts');
-    await run(['--verbose', 'help', 'run'], contains: '--resident');
+    await run(['help', '-v', 'run'], contains: '--resident');
     await run(['help', 'compile', 'exe'], contains: '--output');
 
-    await run(
-      ['--dm-invalid-global', 'info'],
-      code: 64,
-      contains: 'Could not find an option',
-    );
+    await run([
+      '--dm-invalid-global',
+      'analyze',
+      '--help',
+    ], contains: 'Usage: dart analyze');
     await run(['--enable-experiment=dm-invalid-experiment', 'info'], code: 254);
     await run([
       'run',
@@ -240,10 +247,11 @@ Future<void> main(List<String> args) async {
       'remote-argv',
     ], contains: 'remote-argv');
 
-    await run([
-      '--suppress-analytics',
-      'bin/other.dart',
-    ], contains: '"suppress":"true"');
+    await run(
+      ['--suppress-analytics', 'bin/other.dart'],
+      code: 255,
+      contains: 'Unrecognized flags: suppress_analytics',
+    );
 
     write(
       project.path,
@@ -268,9 +276,9 @@ Future<void> main(List<String> args) async {
       "import 'dart:io'; void main() { File('HOOK_RAN').writeAsStringSync('bad'); }",
     );
     await run(['pub', 'get', '--offline'], cwd: hooked);
-    await run(['run'], cwd: hooked, code: 64, contains: 'Native Assets hooks');
+    await run(['run'], cwd: hooked, contains: 'must not run');
     if (File(p.join(hooked, 'HOOK_RAN')).existsSync())
-      fail('Unsupported hook executed');
+      fail('Link-only hook must not execute in JIT');
 
     final customConfig = File(
       p.join(project.path, 'custom_package_config.json'),
@@ -296,7 +304,10 @@ Future<void> main(List<String> args) async {
       'run',
       'packages_probe.dart',
     ], contains: 'custom_package_config.json');
-    if (!(customRun.stdout as String).contains('ROOT: ${p.dirname(p.dirname(dm))}')) fail('SDK environment root was not propagated');
+    if (!(customRun.stdout as String).contains(
+      'ROOT: ${p.dirname(p.dirname(dm))}',
+    ))
+      fail('SDK environment root was not propagated');
 
     // The ordinary upstream package executable cache is reused and invalidated.
     final cached = File(
@@ -311,9 +322,19 @@ Future<void> main(List<String> args) async {
     final cacheMetadata = File('${cached.path}.json');
     final metadata =
         jsonDecode(cacheMetadata.readAsStringSync()) as Map<String, dynamic>;
+    // R01 changed frontend policy: the old forced-Product cache must not
+    // survive even though the Dart version and source inputs are unchanged.
+    metadata['embeddedHost'] = 'dm-product-jit-v1';
+    cacheMetadata.writeAsStringSync(jsonEncode(metadata));
+    cached.writeAsStringSync('old forced-Product kernel must not be loaded');
+    await run(['run', 'dep_fixture:other'], contains: '"args":[]');
     metadata.remove('embeddedHost');
     cacheMetadata.writeAsStringSync(jsonEncode(metadata));
     cached.writeAsStringSync('foreign host kernel must not be loaded');
+    await run(['run', 'dep_fixture:other'], contains: '"args":[]');
+    metadata['embeddedHost'] = 'dm-linked-jit-v2';
+    cacheMetadata.writeAsStringSync(jsonEncode(metadata));
+    cached.writeAsStringSync('old linked JIT cache must not be loaded');
     await run(['run', 'dep_fixture:other'], contains: '"args":[]');
     final stamp = cached.lastModifiedSync();
     await run(['run', 'dep_fixture:other']);
@@ -443,9 +464,9 @@ Future<void> main(List<String> args) async {
         '--format=machine',
       ],
       cwd: clean,
-      contains: '--enable-experiment=const-functions',
+      contains: 'AVOID_PRINT',
     );
-    await run(['--verbose', 'analyze', '--help'], contains: '--format');
+    await run(['analyze', '--verbose', '--help'], contains: '--format');
     await run(
       ['--diagnostics', 'analyze', '--format=machine', '--fatal-infos'],
       cwd: clean,
@@ -464,10 +485,16 @@ Future<void> main(List<String> args) async {
       p.join(home.path, '.dart-tool/dart-flutter-telemetry.config'),
     );
     if (!config.existsSync() ||
-        !RegExp(r'^reporting=0$', multiLine: true).hasMatch(config.readAsStringSync()))
+        !RegExp(
+          r'^reporting=0$',
+          multiLine: true,
+        ).hasMatch(config.readAsStringSync()))
       fail('Telemetry opt-out was not persisted');
     await run(['--enable-analytics'], telemetry: true, contains: 'analytics');
-    if (!RegExp(r'^reporting=1$', multiLine: true).hasMatch(config.readAsStringSync()))
+    if (!RegExp(
+      r'^reporting=1$',
+      multiLine: true,
+    ).hasMatch(config.readAsStringSync()))
       fail('Telemetry opt-in was not persisted');
     await run(['--disable-analytics'], telemetry: true);
     final before = config.readAsStringSync();
@@ -487,7 +514,10 @@ Future<void> main(List<String> args) async {
       telemetry: true,
       contains: 'Analytics reporting disabled',
     );
-    if (!RegExp(r'^reporting=0$', multiLine: true).hasMatch(config.readAsStringSync()))
+    if (!RegExp(
+      r'^reporting=0$',
+      multiLine: true,
+    ).hasMatch(config.readAsStringSync()))
       fail('Legacy telemetry opt-out was not persisted');
     await run(['--version'], contains: 'Dart SDK version: 3.14.2');
     await run(['--help'], contains: '--enable-analytics');

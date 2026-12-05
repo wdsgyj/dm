@@ -68,6 +68,8 @@ SDK 不再携带用于再次链接工具自身的 `native/*.a`；这些输入压
 
 `dm/tool/sdk_layout.dart --dm <Stage2 dm> --out <SDK>` 构建目录版产品；`dm/tool/package.dart` 增加必需 `--product <SDK>` 参数，分别校验 bootstrap 与 SDK 产品的精确哈希，不将两者视作同一可执行文件。
 
+原版工具的行为契约另见[能力边界](ORIGINAL-TOOL-CONTRACT.md)。本节逐文件布局校验不等于 CLI 等价；标准服务 snapshot 的分派与 VM flags 仍有[待修复项](ORIGINAL-TOOL-ISSUES.md)。
+
 ## 与原版 SDK 的布局对比
 
 逐文件审计工具：`test/audit_sdk.dart --reference <原版SDK> --sdk <dm SDK> --out <审计目录>`。报告写入测试指定输出目录；不保留历史报告。五个原版可执行工具的相对路径保留为 bin/dart、bin/dartvm、bin/dartaotruntime、bin/utils/gen_snapshot、bin/utils/wasm-opt。新增 bin/dm、bin/dmr 和 bin/utils/gen_kernel；原版 gen_kernel 位于 bin/snapshots/gen_kernel_aot.dart.snapshot，没有对应的独立可执行入口。
@@ -75,3 +77,9 @@ SDK 不再携带用于再次链接工具自身的 `native/*.a`；这些输入压
 工具 snapshot 不复制，已集成功能从 dm 调用；bin/snapshots 的开发服务路径是 shell 分派脚本，SDK 的 dart/dartaotruntime 转入同一个 dm 的内部服务入口。原版 lib 的503个文件逐份保留（包括原版本就重复的vm_platform.dill/strong两个标准路径），额外只放standalone.c；公共头保留原版七份文件和dm_runtime.h，不交付只用于runtime源码编译的analyze_snapshot_api.h/dart_embedder_api.h。
 
 底层布局/打包工具用 --evidence-out 指定外部记录目录；标准构建统一使用 build/metadata/，不向 dist 写入日志或中间文件。SDK无evidence/。sdk_layout产生的layout.json只用于产品到最终包的校验，package将其放进外部product-layout.json，最终SDK仅保留package.json文件索引。sdk_packages.yaml保留原版空包声明，供Pub查询。许可证按包保留归属信息，匹配文本不代表可以删除相应归属。runtime和dm的原生crash符号继续保留。
+
+## R11 的宿主 JIT 自举
+
+锁定的最小种子只带 macOS Release snapshot 后端，不能直接生成非 Product 的 JIT core。先用它和现有 bootstrap 归档编译完整 Stage1；Stage1 已链接归档中原有的 macOS Profile backend，新 JIT 构建用 `Stage1 run gen_snapshot --runtime-mode=profile` 生成 core，再由 Stage1 gen_kernel 编译原版 Kernel service。`rebuild_jit.py` 的缺省编译器也是 build/stages/stage1/dm，单独维护可用 --dm 指定已有完整候选。
+
+Stage1 尚含旧 Product JIT，native 阶段不执行 `Stage1 dart run tool/prepare.dart`。改由 Stage1 的 AOT compile exe 先生成独立维护程序，再执行它准备资源；不要求第一阶段提前具备新 JIT 的源码/调试能力。Stage2 才链接重建后的 JIT 与新宿主入口。原始种子和 resources.tar.xz 保持不变。

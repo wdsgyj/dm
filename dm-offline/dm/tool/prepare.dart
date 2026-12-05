@@ -89,6 +89,15 @@ Future<void> main(List<String> args) async {
   final coreHash = hashBytes([for (final file in coreFiles) ...[...utf8.encode(p.relative(file.path, from: core)), ...file.readAsBytesSync()]]);
   final sdk = ohosOnly ? readJson(p.join(output, 'sdk.json')) : <String,dynamic>{'schema': 3, 'abi': 8, 'protocol': 4, 'dart_revision': '00891b1a251ec6b56a9819c6e2fedad7a9de5372',
     'core_sha256': coreHash, 'runtimes': <String,dynamic>{}, 'native_commands': <String,dynamic>{}};
+  final cxxConfig = p.join(source, 'build/secondary/third_party/libcxx/config/__config_site');
+  final cxxSettings = File(cxxConfig).readAsStringSync();
+  final cxxAbi = <String, dynamic>{
+    'namespace': RegExp(r'^#define _LIBCPP_ABI_NAMESPACE (\S+)$', multiLine: true).firstMatch(cxxSettings)!.group(1),
+    'version': int.parse(RegExp(r'^#define _LIBCPP_ABI_VERSION (\d+)$', multiLine: true).firstMatch(cxxSettings)!.group(1)!),
+    'config_sha256': hashFile(cxxConfig),
+  };
+  if (ohosOnly && jsonEncode(sdk['bundled_cxx_abi']) != jsonEncode(cxxAbi)) fail('Incremental OHOS preparation requires matching C++ ABI configuration');
+  sdk['bundled_cxx_abi'] = cxxAbi;
   if (ohosOnly && sdk['core_sha256'] != coreHash) fail('Incremental OHOS preparation requires matching core sources');
   for (final platform in (ohosOnly ? ['linux'] : ['macos', 'android', 'ios', 'linux'])) {
     for (final mode in ['release', 'profile']) {
@@ -110,7 +119,9 @@ Future<void> main(List<String> args) async {
     final destination = 'native/${entry.value}';
     copy(archive, destination);
     sdk['native_commands'][info['symbol']] = {'archive': destination, 'sha256': hashFile(archive),
-      'command': info['command'], 'dispatch': info['dispatch']};
+      'command': info['command'], 'dispatch': info['dispatch'],
+      if (info['jit_capabilities'] != null) 'jit_capabilities': info['jit_capabilities'],
+      if (info['linked_service_snapshot'] != null) 'linked_service_snapshot': info['linked_service_snapshot']};
   }
   final header = File(p.join(source, 'runtime/include/dart_api.h')).readAsStringSync();
   sdk['snapshot_symbols'] = {for (final e in {'data': 'kSnapshotDataAsmSymbol', 'text': 'kSnapshotTextAsmSymbol'}.entries)
@@ -143,13 +154,19 @@ Future<void> main(List<String> args) async {
       final (appleSdk, triple, _) = targets[target]!;
       final cc = elf ? p.join(llvm, 'clang++') : (await runner.run(['/usr/bin/xcrun', '--sdk', appleSdk, '--find', 'clang++'], 'find-$target.log')).trim();
       final flags = elf ? ['--target=$triple', '-fPIC', if (ohos) ...['--sysroot=${p.join(ohosSdk!, 'sysroot')}', '-D__MUSL__', '-D__OHOS__', '-D_LIBCPP_HAS_MUSL_LIBC']] : ['-target', triple, '-isysroot', (await runner.run(['/usr/bin/xcrun', '--sdk', appleSdk, '--show-sdk-path'], 'sysroot-$target.log')).trim()];
-      for (final file in Directory(p.join(core, 'src')).listSync().whereType<File>().where((f) => f.path.endsWith('.cc'))) {
+      final coreSources = [
+        ...Directory(p.join(core, 'src')).listSync().whereType<File>().where((f) => f.path.endsWith('.cc')),
+        // Native asset callbacks use the same locked upstream implementation.
+        File(p.join(source, 'runtime/bin/native_assets_api_impl.cc')),
+      ];
+      for (final file in coreSources) {
         final obj = p.join(targetDir, '${p.basenameWithoutExtension(file.path)}.o');
         await runner.run([cc, ...flags, '-std=c++20', '-Wall', '-Wextra', '-Werror', '-O2', '-g', '-fvisibility=hidden',
           '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', if (mode == 'profile') '-DSUPPORT_PERFETTO', if (mode == 'release') '-DPRODUCT', '-DDART_PRECOMPILED_RUNTIME', '-DDM_RUNTIME_BUILD_ID=${jsonEncode(buildId)}',
           '-isystem', p.join(source, 'runtime'), '-isystem', p.join(source, 'third_party/boringssl/src/include'), '-I${p.join(core, 'include')}', '-I${p.join(core, 'src')}',
           if (elf) ...['-fno-exceptions', '-fno-rtti', '-nostdinc++', '-D_LIBCPP_DISABLE_AVAILABILITY=1',
             '-isystem', p.join(source, 'third_party/libcxx/include'), '-isystem', p.join(source, 'third_party/libcxxabi/include'), '-isystem', p.join(source, 'build/secondary/third_party/libcxx/config')],
+          if (p.basename(file.path) == 'native_assets_api_impl.cc') '-Wno-unused-parameter',
           '-c', file.path, '-o', obj], '$target-$mode-${p.basename(file.path)}.log');
         objects.add(obj);
       }

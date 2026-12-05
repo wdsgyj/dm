@@ -56,7 +56,9 @@ class PatchTests(unittest.TestCase):
         overlay = self.root / 'dart-overlay'
         component = patches.manifest()['components']['dart-sdk']
         names = {name for patch in component['patches'] for name in patch['files']}
-        self.assertEqual(len(names), 9)
+        self.assertEqual(len(names), 16)
+        # R14: DocCommand uses the exact locked executeGuarded entry again.
+        self.assertNotIn('pkg/dartdev/lib/src/commands/doc.dart', names)
         archive = next(s for s in self.sources if s['id'] == 'dart-sdk')
         with tarfile.open(REQUIRED / archive['archive']) as package:
             for member in package:
@@ -70,6 +72,29 @@ class PatchTests(unittest.TestCase):
             for name, hashes in patch['files'].items():
                 self.assertEqual(patches.digest(source / name), before[name])
                 self.assertEqual(patches.digest(overlay / name), hashes['after_sha256'])
+
+        kernel = (overlay / 'pkg/dart2native/lib/dart2native.dart').read_text()
+        self.assertIn('Future<ProcessResult> Function(String, List<String>)? embeddedKernelProcessRunner;', kernel)
+        self.assertIn('embeddedKernelProcessRunner?.call(sdk.dartAotRuntime, args) ??', kernel)
+        self.assertIn('Process.run(sdk.dartAotRuntime, args);', kernel)
+
+        compile = (overlay / 'pkg/dartdev/lib/src/commands/compile.dart').read_text()
+        self.assertIn('static Future<int> Function(List<String>)? embeddedRunner;', compile)
+        self.assertIn('embeddedRunner?.call(buildArgs) ??', compile)
+        self.assertIn('runProcess([sdk.dartvm, ...buildArgs])', compile)
+
+        ddc = (overlay / 'pkg/dev_compiler/lib/src/command/command.dart').read_text()
+        self.assertIn('String? embeddedSdkPath;', ddc)
+        self.assertIn('if (resolvedExecutable == null && embeddedSdkPath != null)', ddc)
+        self.assertIn("var resolvedExecutable = Platform.environment['resolvedExecutable'];", ddc)
+        self.assertIn('librarySpecPath ??= defaultLibrarySpecPath;', ddc)
+
+        # DAP retains original behavior without a host and for customTool.
+        adapter = (overlay / 'pkg/dap_adapters/lib/src/adapters/dart.dart').read_text()
+        self.assertIn('static List<String> embeddedExecutableArguments = const [];', adapter)
+        for name in ['dart_cli_adapter.dart', 'dart_test_adapter.dart']:
+            text = (overlay / 'pkg/dap_adapters/lib/src/adapters' / name).read_text()
+            self.assertIn('if (args.customTool == null) ...DartDebugAdapter.embeddedExecutableArguments,', text)
 
     def test_ohos_native_patch_preserves_locked_source(self):
         component = patches.manifest()['components']['dart-runtime']
@@ -89,6 +114,9 @@ class PatchTests(unittest.TestCase):
             for name, hashes in patch['files'].items():
                 self.assertEqual(patches.digest(source / name), before[name])
                 self.assertEqual(patches.digest(overlay / name), hashes['after_sha256'])
+        cxx_config = 'build/secondary/third_party/libcxx/config/__config_site'
+        self.assertIn('#define _LIBCPP_ABI_NAMESPACE __fl', (overlay / cxx_config).read_text())
+        self.assertIn('#define _LIBCPP_ABI_NAMESPACE _d', (source / cxx_config).read_text())
         config = (overlay / 'build/config/compiler/BUILD.gn').read_text()
         self.assertIn('--target=aarch64-linux-ohos', config)
         self.assertIn('"-fPIC"', config)
@@ -97,6 +125,31 @@ class PatchTests(unittest.TestCase):
     def test_wrong_revision(self):
         with self.assertRaisesRegex(RuntimeError, 'revision mismatch'):
             patches.prepare('binaryen', self.source, revision='wrong')
+
+    def test_linked_aot_driver_patch_is_optional_and_preserves_source(self):
+        component = patches.manifest()['components']['dart-aot-driver']
+        source = self.root / 'aot-source'
+        overlay = self.root / 'aot-overlay'
+        name = 'runtime/bin/main_impl.cc'
+        archive = next(s for s in self.sources if s['id'] == 'dart-sdk')
+        with tarfile.open(REQUIRED / archive['archive']) as package:
+            target = source / name
+            target.parent.mkdir(parents=True)
+            target.write_bytes(package.extractfile(name).read())
+        original = target.read_bytes()
+        patches.validate_sources(self.sources)
+        patches.prepare('dart-aot-driver', source,
+                        revision=component['revision'], output=overlay)
+        self.assertEqual(target.read_bytes(), original)
+        output = (overlay / name).read_text()
+        self.assertIn('bool (*dm_linked_aot_snapshot)', output)
+        self.assertIn('    nullptr;', output)
+        self.assertIn('dm_linked_aot_snapshot != nullptr', output)
+        self.assertIn('vm_run_app_snapshot = true;', output)
+        # The fallback still uses the upstream snapshot reader; flags and VM
+        # startup are not replaced by the optional static-buffer callback.
+        self.assertIn('Snapshot::TryReadAppSnapshot(script_name, force_load_from_memory)', output)
+        self.assertEqual(output.count('Dart_SetVMFlags('), original.decode().count('Dart_SetVMFlags('))
 
     def test_source_drift_publishes_nothing(self):
         self.path.write_bytes(self.original + b'\n// changed\n')

@@ -1,0 +1,627 @@
+{
+  "schema": 1,
+  "selection": "Flutter Tools production dependency closure; dm packages always authoritative",
+  "reference_archive_sha256": "ba25a70f55baf800042f0e34da15984a4c860146a522806b19c2aa3e7b384477",
+  "flutter_lock_sha256": "8a222709b6362ff30eb8d943139bd8fe5d5cc33b20f99b84a5977faa4930c9c1",
+  "dm_vendor_sha256": "1f602e8ef23a1a2974dc0fd470faf49898dc975ca149f19cb660bbe1bea052ba",
+  "packages": {
+    "vm_service_interface": {
+      "name": "vm_service_interface",
+      "version": "2.0.1",
+      "description": "A library providing an interface to implement the Dart VM service protocol.",
+      "repository": "https://github.com/dart-lang/sdk/tree/main/pkg/vm_service/packages/vm_service_interface/",
+      "environment": {
+        "sdk": "^3.0.0"
+      },
+      "dependencies": {
+        "vm_service": ">=14.3.0 <16.0.0"
+      },
+      "dev_dependencies": {
+        "async": "any",
+        "lints": "any",
+        "test": "any"
+      }
+    },
+    "sync_http": {
+      "name": "sync_http",
+      "version": "0.3.1",
+      "description": "Synchronous HTTP client for Dart.",
+      "repository": "https://github.com/google/sync_http.dart",
+      "environment": {
+        "sdk": ">=2.12.0 <3.0.0"
+      },
+      "dev_dependencies": {
+        "lints": "^1.0.0",
+        "test": "^1.16.0"
+      }
+    },
+    "sprintf": {
+      "name": "sprintf",
+      "version": "7.0.0",
+      "description": "Dart implementation of sprintf. Provides simple printf like formatting such as sprintf(\"hello %s\", [\"world\"]);",
+      "homepage": "https://github.com/Naddiseo/dart-sprintf",
+      "environment": {
+        "sdk": ">=2.12.0-0 <3.0.0"
+      },
+      "dev_dependencies": {
+        "test": "^1.16.0-nullsafety.13",
+        "lints": "^1.0.1"
+      }
+    },
+    "petitparser": {
+      "name": "petitparser",
+      "version": "7.0.2",
+      "homepage": "https://petitparser.github.io",
+      "repository": "https://github.com/petitparser/dart-petitparser",
+      "description": "A dynamic parser framework to build efficient grammars and parsers quickly.",
+      "screenshots": [
+        {
+          "description": "PetitParser",
+          "path": "petitparser.png"
+        }
+      ],
+      "topics": [
+        "grammar",
+        "parser",
+        "parser-combinator",
+        "parsing",
+        "peg"
+      ],
+      "environment": {
+        "sdk": "^3.8.0"
+      },
+      "dependencies": {
+        "meta": "^1.16.0",
+        "collection": "^1.19.0"
+      },
+      "dev_dependencies": {
+        "lints": "^6.0.0",
+        "test": "^1.26.0"
+      }
+    },
+    "built_value": {
+      "name": "built_value",
+      "version": "8.12.5",
+      "description": "Value types with builders, Dart classes as enums, and serialization. This library is the runtime dependency.\n",
+      "repository": "https://github.com/google/built_value.dart/tree/master/built_value",
+      "topics": [
+        "built-value"
+      ],
+      "environment": {
+        "sdk": ">=3.0.0 <4.0.0"
+      },
+      "dependencies": {
+        "built_collection": "^5.0.0",
+        "collection": "^1.15.0",
+        "fixnum": "^1.0.0",
+        "meta": "^1.3.0"
+      },
+      "dev_dependencies": {
+        "pedantic": "^1.4.0",
+        "test": "^1.16.0"
+      }
+    },
+    "built_collection": {
+      "name": "built_collection",
+      "version": "5.1.1",
+      "description": "Immutable collections based on the SDK collections. Each SDK collection class is split into a new immutable collection class and a corresponding mutable builder class.\n",
+      "homepage": "https://github.com/google/built_collection.dart",
+      "environment": {
+        "sdk": ">=2.12.0-0 <3.0.0"
+      },
+      "dev_dependencies": {
+        "pedantic": "^1.4.0",
+        "test": "^1.16.0-nullsafety"
+      }
+    },
+    "standard_message_codec": {
+      "name": "standard_message_codec",
+      "description": "An efficient and schemaless binary encoding format for Flutter and Dart.",
+      "version": "0.0.1+4",
+      "repository": "https://github.com/flutter/packages/tree/main/packages/standard_message_codec",
+      "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3Astandard_message_codec",
+      "environment": {
+        "sdk": ">=2.19.0 <4.0.0"
+      },
+      "dev_dependencies": {
+        "test": "^1.16.0"
+      },
+      "topics": [
+        "decode",
+        "encode",
+        "interop"
+      ]
+    },
+    "pubspec_parse": {
+      "name": "pubspec_parse",
+      "version": "1.5.0",
+      "description": "Simple package for parsing pubspec.yaml files with a type-safe API and rich error reporting.",
+      "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/pubspec_parse",
+      "topics": [
+        "dart-pub"
+      ],
+      "environment": {
+        "sdk": "^3.6.0"
+      },
+      "dependencies": {
+        "checked_yaml": "^2.0.1",
+        "collection": "^1.19.0",
+        "json_annotation": "^4.9.0",
+        "pub_semver": "^2.1.4",
+        "yaml": "^3.0.0"
+      },
+      "dev_dependencies": {
+        "build_runner": "^2.4.6",
+        "build_verify": "^3.0.0",
+        "dart_flutter_team_lints": "^3.0.0",
+        "json_serializable": "^6.9.1",
+        "path": "^1.9.0",
+        "source_gen": "^2.0.0",
+        "stack_trace": "^1.10.0",
+        "test": "^1.24.4",
+        "test_descriptor": "^2.0.0",
+        "test_process": "^2.0.0"
+      }
+    },
+    "json_annotation": {
+      "name": "json_annotation",
+      "version": "4.11.0",
+      "description": "Classes and helper functions that support JSON code generation via the `json_serializable` package.",
+      "repository": "https://github.com/google/json_serializable.dart/tree/master/json_annotation",
+      "topics": [
+        "json",
+        "build-runner",
+        "json-serializable",
+        "codegen"
+      ],
+      "environment": {
+        "sdk": "^3.9.0"
+      },
+      "resolution": "workspace",
+      "dependencies": {
+        "meta": "^1.16.0"
+      }
+    },
+    "checked_yaml": {
+      "name": "checked_yaml",
+      "version": "2.0.4",
+      "description": "Generate more helpful exceptions when decoding YAML documents using package:json_serializable and package:yaml.",
+      "repository": "https://github.com/google/json_serializable.dart/tree/master/checked_yaml",
+      "topics": [
+        "yaml",
+        "json",
+        "build-runner",
+        "json-serializable",
+        "codegen"
+      ],
+      "environment": {
+        "sdk": "^3.8.0"
+      },
+      "resolution": "workspace",
+      "dependencies": {
+        "json_annotation": "^4.3.0",
+        "source_span": "^1.8.0",
+        "yaml": "^3.0.0"
+      },
+      "dev_dependencies": {
+        "build_runner": "^2.0.6",
+        "build_verify": "^3.0.0",
+        "json_serializable": "^6.0.0",
+        "path": "^1.8.0",
+        "test": "^1.17.10",
+        "test_process": "^2.0.0"
+      }
+    },
+    "uuid": {
+      "name": "uuid",
+      "version": "4.5.3",
+      "description": "RFC4122 (v1, v4, v5, v6, v7, v8) UUID Generator and Parser for Dart\n",
+      "documentation": "https://daegalus.github.io/dart-uuid/index.html",
+      "repository": "https://github.com/Daegalus/dart-uuid",
+      "environment": {
+        "sdk": ">=3.0.0 <4.0.0"
+      },
+      "dependencies": {
+        "crypto": "^3.0.0",
+        "fixnum": "^1.1.0"
+      },
+      "dev_dependencies": {
+        "lints": "^6.0.0",
+        "test": "^1.25.8"
+      },
+      "funding": [
+        "https://ko-fi.com/yulian",
+        "https://paypal.me/yuliank",
+        "https://cash.app/$yulian",
+        "https://venmo.com/yuliank"
+      ],
+      "topics": [
+        "uuid",
+        "identifier",
+        "id"
+      ]
+    },
+    "xml": {
+      "name": "xml",
+      "version": "6.6.1",
+      "description": "A lightweight library for parsing, traversing, querying, transforming and building XML documents.",
+      "homepage": "https://github.com/renggli/dart-xml",
+      "topics": [
+        "parser",
+        "sax",
+        "xml",
+        "xpath"
+      ],
+      "environment": {
+        "sdk": "^3.8.0"
+      },
+      "dependencies": {
+        "collection": "^1.19.0",
+        "meta": "^1.16.0",
+        "petitparser": "^7.0.0"
+      },
+      "dev_dependencies": {
+        "args": "^2.7.0",
+        "lints": "^6.0.0",
+        "test": "^1.26.0"
+      }
+    },
+    "webdriver": {
+      "name": "webdriver",
+      "version": "3.1.0",
+      "description": "Provides WebDriver bindings for Dart. Supports WebDriver JSON interface and W3C spec. Requires the use of WebDriver remote server.",
+      "repository": "https://github.com/google/webdriver.dart",
+      "environment": {
+        "sdk": "^3.1.0"
+      },
+      "dependencies": {
+        "matcher": "^0.12.10",
+        "path": "^1.8.0",
+        "stack_trace": "^1.10.0",
+        "sync_http": "^0.3.0"
+      },
+      "dev_dependencies": {
+        "archive": "^3.3.0",
+        "lints": "^4.0.0",
+        "test": "^1.16.0"
+      }
+    },
+    "usage": {
+      "name": "usage",
+      "version": "4.1.1",
+      "description": "A Google Analytics wrapper for command-line, web, and Flutter apps.",
+      "repository": "https://github.com/dart-lang/usage",
+      "environment": {
+        "sdk": ">=2.19.0 <3.0.0"
+      },
+      "dependencies": {
+        "meta": "^1.7.0",
+        "path": "^1.8.0"
+      },
+      "dev_dependencies": {
+        "dart_flutter_team_lints": "^1.0.0",
+        "test": "^1.16.0"
+      }
+    },
+    "fake_async": {
+      "name": "fake_async",
+      "version": "1.3.3",
+      "description": "Fake asynchronous events such as timers and microtasks for deterministic testing.",
+      "repository": "https://github.com/dart-lang/test/tree/master/pkgs/fake_async",
+      "issue_tracker": "https://github.com/dart-lang/test/issues?q=is%3Aissue+is%3Aopen+label%3Apackage%3Afake_async",
+      "environment": {
+        "sdk": "^3.3.0"
+      },
+      "dependencies": {
+        "clock": "^1.1.0",
+        "collection": "^1.15.0"
+      },
+      "dev_dependencies": {
+        "async": "^2.5.0",
+        "dart_flutter_team_lints": "^3.0.0",
+        "test": "^1.16.0"
+      }
+    },
+    "mustache_template": {
+      "name": "mustache_template",
+      "description": "A templating library that implements the Mustache template specification",
+      "repository": "https://github.com/flutter/packages/tree/main/third_party/packages/mustache_template",
+      "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+mustache_template%22",
+      "version": "2.0.4",
+      "environment": {
+        "sdk": "^3.9.0"
+      },
+      "dev_dependencies": {
+        "test": "^1.16.5"
+      },
+      "topics": [
+        "template"
+      ]
+    },
+    "multicast_dns": {
+      "name": "multicast_dns",
+      "description": "Dart package for performing mDNS queries (e.g. Bonjour, Avahi).",
+      "repository": "https://github.com/flutter/packages/tree/main/packages/multicast_dns",
+      "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+multicast_dns%22",
+      "version": "0.3.3",
+      "environment": {
+        "sdk": "^3.4.0"
+      },
+      "dependencies": {
+        "meta": "^1.3.0"
+      },
+      "dev_dependencies": {
+        "test": "^1.16.5"
+      },
+      "topics": [
+        "bonjour",
+        "mdns",
+        "network"
+      ]
+    },
+    "intl": {
+      "name": "intl",
+      "version": "0.20.2",
+      "description": "Contains code to deal with internationalized/localized messages, date and number formatting and parsing, bi-directional text, and other internationalization issues.",
+      "repository": "https://github.com/dart-lang/i18n/tree/main/pkgs/intl",
+      "issue_tracker": "https://github.com/dart-lang/i18n/issues?q=is%3Aissue+is%3Aopen+label%3Apackage%3Aintl",
+      "topics": [
+        "i18n",
+        "intl"
+      ],
+      "environment": {
+        "sdk": "^3.3.0"
+      },
+      "dependencies": {
+        "clock": "^1.1.0",
+        "meta": "^1.3.0",
+        "path": "^1.8.0"
+      },
+      "dev_dependencies": {
+        "benchmark_harness": "^2.2.0",
+        "ffi": "^2.1.3",
+        "fixnum": "^1.0.0",
+        "lints": "^5.0.0",
+        "test": "^1.16.6"
+      }
+    },
+    "flutter_template_images": {
+      "name": "flutter_template_images",
+      "description": "Image files for use in flutter_tools templates without adding binary files to flutter/flutter.",
+      "repository": "https://github.com/flutter/packages/tree/main/packages/flutter_template_images",
+      "issue_tracker": "https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+flutter_template_images%22",
+      "version": "5.0.0",
+      "environment": {
+        "sdk": "^3.4.0"
+      },
+      "topics": [
+        "assets",
+        "image"
+      ]
+    },
+    "completion": {
+      "name": "completion",
+      "version": "1.0.2",
+      "description": "A package to add shell command completion to your Dart application",
+      "repository": "https://github.com/kevmoo/completion.dart",
+      "environment": {
+        "sdk": "^3.7.0"
+      },
+      "dependencies": {
+        "args": "^2.0.0",
+        "logging": "^1.0.0",
+        "path": "^1.8.0"
+      },
+      "dev_dependencies": {
+        "dart_flutter_team_lints": "^3.0.0",
+        "test": "^1.16.6",
+        "test_process": "^2.0.0"
+      },
+      "executables": {
+        "shell_completion_generator": null
+      }
+    },
+    "code_builder": {
+      "name": "code_builder",
+      "version": "4.11.1",
+      "description": "A fluent, builder-based library for generating valid Dart code.",
+      "repository": "https://github.com/dart-lang/tools/tree/main/pkgs/code_builder",
+      "issue_tracker": "https://github.com/dart-lang/tools/issues?q=is%3Aissue+is%3Aopen+label%3Apackage%3Acode_builder",
+      "environment": {
+        "sdk": "^3.7.0"
+      },
+      "dependencies": {
+        "built_collection": "^5.1.1",
+        "built_value": "^8.10.1",
+        "collection": "^1.19.0",
+        "matcher": "^0.12.16+1",
+        "meta": "^1.16.0"
+      },
+      "dev_dependencies": {
+        "build": "^4.0.0",
+        "build_runner": "^2.7.2",
+        "built_value_generator": "^8.11.2",
+        "dart_flutter_team_lints": "^3.0.0",
+        "dart_style": "^3.1.2",
+        "source_gen": "^4.0.1",
+        "test": "^1.26.3"
+      }
+    },
+    "dwds": {
+      "name": "dwds",
+      "version": "26.2.5",
+      "description": "A service that proxies between the Chrome debug protocol and the Dart VM service protocol.",
+      "repository": "https://github.com/dart-lang/webdev/tree/main/dwds",
+      "environment": {
+        "sdk": "^3.10.0-0.0.dev"
+      },
+      "dependencies": {
+        "async": "^2.9.0",
+        "built_collection": "^5.1.1",
+        "built_value": "^8.3.0",
+        "collection": "^1.15.0",
+        "crypto": "^3.0.2",
+        "dds": ">=4.2.5 <6.0.0",
+        "file": ">=6.1.4 <8.0.0",
+        "http": "^1.0.0",
+        "http_multi_server": "^3.2.0",
+        "logging": "^1.0.2",
+        "meta": "^1.9.1",
+        "package_config": "^2.0.2",
+        "path": "^1.8.1",
+        "pool": "^1.5.0",
+        "pub_semver": "^2.1.1",
+        "shelf": "^1.3.0",
+        "shelf_packages_handler": "^3.0.0",
+        "shelf_proxy": "^1.0.4",
+        "shelf_static": "^1.1.0",
+        "shelf_web_socket": ">=2.0.0 <4.0.0",
+        "source_maps": "^0.10.10",
+        "stack_trace": "^1.10.0",
+        "stream_channel": "^2.1.2",
+        "sse": "^4.1.2",
+        "uuid": "^4.0.0",
+        "vm_service": ">=14.2.4 <16.0.0",
+        "vm_service_interface": "^2.0.1",
+        "web_socket_channel": ">=2.2.0 <4.0.0",
+        "web": "^1.1.0",
+        "webkit_inspection_protocol": "^1.0.1",
+        "web_socket": "^1.0.1"
+      },
+      "dev_dependencies": {
+        "analysis_config": {
+          "path": "../_analysis_config"
+        },
+        "args": "^2.4.2",
+        "build": "^2.3.1",
+        "build_daemon": "^4.0.0",
+        "build_runner": "^2.4.1",
+        "build_version": "^2.1.1",
+        "build_web_compilers": "^4.4.1",
+        "built_value_generator": "^8.4.2",
+        "graphs": "^2.1.0",
+        "frontend_server_common": {
+          "path": "../frontend_server_common"
+        },
+        "io": "^1.0.5",
+        "js": ">=0.6.4 <0.8.0",
+        "pubspec_parse": "^1.2.0",
+        "puppeteer": "^3.1.1",
+        "test": "^1.21.6",
+        "test_common": {
+          "path": "../test_common"
+        },
+        "webdriver": "^3.0.0"
+      }
+    }
+  },
+  "local_packages": {
+    "archive": {
+      "path": "engine/src/flutter/third_party/pkg/archive",
+      "pubspec": {
+        "name": "archive",
+        "version": "3.6.1",
+        "description": "Provides encoders and decoders for various archive and compression formats such as zip, tar, bzip2, gzip, and zlib.",
+        "repository": "https://github.com/brendan-duncan/archive",
+        "topics": [
+          "archive",
+          "zip",
+          "tar",
+          "gzip",
+          "xz"
+        ],
+        "environment": {
+          "sdk": "^3.0.0"
+        },
+        "dependencies": {
+          "crypto": "^3.0.3",
+          "path": "^1.8.0"
+        },
+        "dev_dependencies": {
+          "http": "^1.1.0",
+          "lints": "^3.0.0",
+          "test": "^1.24.6"
+        }
+      }
+    }
+  },
+  "dm_packages": [
+    "_fe_analyzer_shared",
+    "analyzer",
+    "args",
+    "async",
+    "boolean_selector",
+    "browser_launcher",
+    "cli_config",
+    "cli_util",
+    "clock",
+    "code_assets",
+    "collection",
+    "convert",
+    "coverage",
+    "crypto",
+    "csslib",
+    "dap",
+    "dap_adapters",
+    "dart_service_protocol_shared",
+    "dart_style",
+    "data_assets",
+    "dds",
+    "dds_service_extensions",
+    "devtools_shared",
+    "dtd",
+    "extension_discovery",
+    "ffi",
+    "file",
+    "fixnum",
+    "frontend_server_client",
+    "glob",
+    "graphs",
+    "hooks",
+    "hooks_runner",
+    "html",
+    "http",
+    "http_multi_server",
+    "http_parser",
+    "io",
+    "json_rpc_2",
+    "logging",
+    "matcher",
+    "meta",
+    "mime",
+    "native_stack_traces",
+    "package_config",
+    "path",
+    "platform",
+    "pool",
+    "process",
+    "pub_semver",
+    "record_use",
+    "shelf",
+    "shelf_packages_handler",
+    "shelf_proxy",
+    "shelf_static",
+    "shelf_web_socket",
+    "source_map_stack_trace",
+    "source_maps",
+    "source_span",
+    "sse",
+    "stack_trace",
+    "stream_channel",
+    "string_scanner",
+    "term_glyph",
+    "test_api",
+    "test_core",
+    "typed_data",
+    "unified_analytics",
+    "vm_service",
+    "vm_snapshot_analysis",
+    "watcher",
+    "web",
+    "web_socket",
+    "web_socket_channel",
+    "webkit_inspection_protocol",
+    "yaml",
+    "yaml_edit"
+  ]
+}

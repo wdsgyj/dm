@@ -1,0 +1,30 @@
+--- a/runtime/bin/main_impl.cc
++++ b/runtime/bin/main_impl.cc
+@@ -45,6 +45,12 @@
+ extern "C" {
+ extern const uint8_t kDartCoreSnapshotData[];
+ extern void kDartCoreSnapshotText();
++#if defined(DART_PRECOMPILED_RUNTIME)
++// Optional statically linked application. The native CLI still owns argument
++// parsing, VM flags, isolate startup and shutdown; the host supplies buffers only.
++bool (*dm_linked_aot_snapshot)(const char*, const uint8_t**, const uint8_t**) =
++    nullptr;
++#endif
+ }
+ 
+ namespace dart {
+@@ -1376,6 +1382,14 @@
+   Loader::InitOnce();
+ 
+   auto try_load_snapshots_lambda = [&](void) -> void {
++#if defined(DART_PRECOMPILED_RUNTIME)
++    if (dm_linked_aot_snapshot != nullptr &&
++        dm_linked_aot_snapshot(script_name, &app_snapshot_data,
++                               &app_snapshot_text)) {
++      vm_run_app_snapshot = true;
++      return;
++    }
++#endif
+     if (app_snapshot == nullptr) {
+       // For testing purposes we add a flag to debug-mode to use the
+       // in-memory ELF loader.

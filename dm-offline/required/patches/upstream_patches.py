@@ -39,7 +39,8 @@ def manifest():
 def validate_sources(sources):
     """Tie patch baselines to the offline source lock before any native build."""
     revisions = {source['id']: source['revision'] for source in sources}
-    aliases = {'binaryen': 'third_party/binaryen/src', 'dart-runtime': 'dart-sdk'}
+    aliases = {'binaryen': 'third_party/binaryen/src', 'dart-runtime': 'dart-sdk',
+               'dart-aot-driver': 'dart-sdk'}
     for name, component in manifest()['components'].items():
         if revisions.get(aliases.get(name, name)) != component['revision']:
             raise RuntimeError('Patch baseline differs from source lock: ' + name)

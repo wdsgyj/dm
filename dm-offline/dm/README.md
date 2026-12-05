@@ -105,9 +105,9 @@ DM_SDK="$PWD/dist/<构建日期时间>/dart-sdk"
 TMPDIR="$PWD/build/tmp/" "$DM_SDK/bin/dart" run build/workspace/tool/offline.dart --out build/tests/export/project
 ```
 
-普通 FFI 保留；不支持 mirrors、Native Assets hooks、热重载和断点调试。字节码后置。
+dm 专属业务 AOT/runtime 保留普通 FFI，目前不支持 mirrors、Native Assets hooks、热重载和断点调试。这些产品策略不得扩散到原版工具；新约定和未修复项见[能力边界](../../docs/ORIGINAL-TOOL-CONTRACT.md)及[问题列表](../../docs/ORIGINAL-TOOL-ISSUES.md)。字节码后置。
 
-命令规范见 [COMMAND-LINE.md](../../docs/COMMAND-LINE.md)：原工具使用 `dm <工具名> ...`，专属命令使用 `dmr ...`（即 `dm run ...`）。SDK 提供 `bin/dmr`；构建和测试中的 Dart 脚本使用 `bin/dart run ...`。原工具参数由其解析器处理，`dmr build` 及 `dmr test` 的专属选项使用单减号；原工具及透传参数保留自身语法。官方工程命令、compile 各格式、开发服务、CLI 安装及 run/analyze/全局选项已接入；具体兼容范围与 Product 调试、反射、Native Assets hooks 等限制见命令规范。
+命令规范见 [COMMAND-LINE.md](../../docs/COMMAND-LINE.md)：原工具使用 `dm <工具名> ...`，专属命令使用 `dmr ...`（即 `dm run ...`）。SDK 提供 `bin/dmr`；构建和测试中的 Dart 脚本使用 `bin/dart run ...`。原工具参数由其解析器处理，`dmr build` 及 `dmr test` 的专属选项使用单减号；原工具及透传参数保留自身语法。官方工程命令、compile 各格式、开发服务、CLI 安装及 run/analyze/全局选项已接入；原工具与 dm 专属能力分别定义，R11 已恢复宿主 JIT 的源码前端、反射、VM Service 与调试，目标业务 runtime 档位保持原范围；详见命令规范和问题列表。
 
 `dm gen_snapshot ...` 以及 SDK 的 `bin/utils/gen_snapshot` 默认采用原版 macOS arm64 Release 行为；只有 `dmr gen_snapshot --target=... --runtime-mode=... ...` 解析多后端选择参数。
 
@@ -133,3 +133,11 @@ Linux ARM64 负责代码生成，OHOS sysroot 负责系统 ABI，Profile/Release
 `dmr build/test -pipeline=+constant-obfuscation` 可启用内置字符串/字节序列转换；`-pipeline=-constant-obfuscation` 关闭，Release/Profile 均默认关闭。选项可重复、可逗号分隔，同名最后设置生效；帮助列出可用名称，测试缓存纳入有效状态。详见[命令规范](../../docs/COMMAND-LINE.md#编译-pipeline-扩展)。
 
 编译中间件的持久文件放在输出目录 `pipeline/<package>/<程序>/`，通过 `context.outputDirectoryForPackage` 取得路径。常量混淆生成 `report.json` 和 `report.txt`，记录文件/行列、转换结果和原因，统计转换数量及占比；计数以进入中间件的 IR 出现次数为准。目录按程序重建替换，关闭扩展也清除旧报告，manifest 保存文件哈希。
+
+### 与 Flutter 一致的 libc++ ABI
+
+bundled libc++ 由正式 `0007-flutter-libcxx-abi-namespace.patch` 固定为 ABI version 1、namespace `__fl`。离线源码构建自动应用，SDK 元数据记录配置身份。旧 `_d` 产品保持不变，不能作为新配置的 runtime；切换后需执行 `./build.sh --resume --skip-version-check` 从源码生成新成品，不能用旧 bootstrap 的 `--reuse-native` 验证这次切换。系统提供的 libc++ 仍遵循对应平台工具链配置。
+
+原版 `dart compile exe/aot-snapshot --enable-asserts` 与 `dart build cli --enable-asserts` 保留上游选项，使用现有 Release runtime 执行编译进产物的断言，默认仍关闭。dm 专属构建/API 保留断言关闭和运行时参数限制，详见问题列表 R03 及 `test/verify_aot_assertions.dart`。本次维护修复尚未发布到 dist。
+
+R04 已恢复原版 run/test 的 hooks 开关及资产加载、build cli/install 的上游 build/link hooks 和动态库/数据打包流程。原版 compile 按自身规则处理 hooks，dm 专属构建/API 仍拒绝 hooks。专项见 `test/verify_native_assets.dart`；本次维护修复尚未发布到 dist。

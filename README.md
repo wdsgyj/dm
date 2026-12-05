@@ -1,6 +1,8 @@
 # Dart C SDK / 移动嵌入
 
-唯一维护工程是 [dm-offline](dm-offline/dm/README.md)，设计和决策保存在 [docs](docs/CONTEXT.md)。无需外部源码检出或单独 Dart SDK；平台工具链由构建主机提供。
+Dart SDK 的维护工程是 [dm-offline](dm-offline/dm/README.md)，设计和决策保存在 [docs](docs/CONTEXT.md)。无需外部源码检出或单独 Dart SDK；平台工具链由构建主机提供。
+
+[fm-offline](fm-offline/README.md) 基于 Flutter 3.44.9 集成定制 Dart 3.14.2，复用 dm-offline/dist 的已验证 SDK/runtime，保持单 VM 实现。Android arm64 Release APK/AAB 和 iOS arm64 模拟器 Release 标准工程端到端已通过。在 fm-offline 运行 `./build.sh` 生成 `dist/<时间>/fm-sdk`，已有原生构建物时可用 `--reuse-native`；交付内含同一份 dm SDK，提供 flutter/dart/dm/dmr。iOS 真机运行和完整 native 空缓存重建仍待验收。
 
 ```sh
 cd dm-offline
@@ -29,6 +31,6 @@ C++ 工具真正静态链接、Dart 工具直接调用；不解包可执行工�
 | 仓库文件上限、LFS 与历史检查 | [Git LFS](docs/GIT-LFS.md) |
 | 有效决策和继续工作 | [CONTEXT.md](docs/CONTEXT.md) |
 
-普通 FFI 保留；不支持 mirrors、Native Assets hooks、热重载和断点调试。支持同程序 Isolate.spawn/Isolate.run；任意对象/实例/命名参数的 C 调用尚未实现。公开构建 API 可直接选择标准 main 或 C 路由、exe 或静态库；C 宿主只使用统一头文件。Flutter 不作为依赖，字节码后置。宿主自行适配上层语言和事件循环，产品不提供平台语言 wrapper。
+dm 专属业务 AOT/runtime 保留普通 FFI，目前不支持 mirrors、Native Assets hooks、热重载和断点调试；这些产品限制不得传播到集成的原版工具。原工具新约定与当前实现缺口见[能力边界](docs/ORIGINAL-TOOL-CONTRACT.md)和[问题列表](docs/ORIGINAL-TOOL-ISSUES.md)。支持同程序 Isolate.spawn/Isolate.run；任意对象/实例/命名参数的 C 调用尚未实现。公开构建 API 可直接选择标准 main 或 C 路由、exe 或静态库；C 宿主只使用统一头文件。Flutter 不作为依赖，字节码后置。宿主自行适配上层语言和事件循环，产品不提供平台语言 wrapper。
 
 命令规范：[dm / dart / dmr](docs/COMMAND-LINE.md)。`dart test` 保留官方 JIT 测试流程；`dmr test` 使用 AOT 套件，未变化时复用编译缓存，重编译覆盖旧版本。默认输出为 `<工程>/build/dmr-test/`，只保留最近运行信息和每个测试文件的一版编译产物。

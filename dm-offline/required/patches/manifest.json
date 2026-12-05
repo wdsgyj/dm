@@ -6,7 +6,7 @@
       "patches": [
         {
           "file": "dart-sdk/0001-embedded-dartdev-host.patch",
-          "sha256": "9a8dec9658d062ab50d857aba1d036d9f948c7679fd24d456961fa3192ea418a",
+          "sha256": "c1f7cf26f167111d04a4e152351c91436fee8813ee5835950221db17c9722b42",
           "files": {
             "pkg/dart2native/lib/sdk.dart": {
               "before_sha256": "f7bb88e25258d20ef4204132508f55b5214b9af6ae6110c6a7036f8f4e1ec408",
@@ -15,10 +15,6 @@
             "pkg/dartdev/lib/src/lsp_analysis_server.dart": {
               "before_sha256": "ee919d47b009f25d9c0b8ff30e62ec2e2c935d3bf9ff6e62ec1afed452432202",
               "after_sha256": "79b0946f1594538957e1077ccba735149e8840610614eb0d1f145d83217a87c8"
-            },
-            "pkg/dartdev/lib/src/commands/doc.dart": {
-              "before_sha256": "c0afbb95073f9876fa2fb0c5225a0ba4d08fafc8635445c2665bfeceace38b60",
-              "after_sha256": "d9599e4730bb655ba8b62d27f4cedf941e2b5595fae3da4b8281ec6e40e286ff"
             }
           }
         },
@@ -44,7 +40,7 @@
         },
         {
           "file": "dart-sdk/0004-linked-run-compiler.patch",
-          "sha256": "4c63c4c6d4d9bfc23bdbaf221772b14757658e7b17a465e29b9fa566ee8241e8",
+          "sha256": "e8dfdae79513be508985244afdc6040448df1b70ce2c795b4d102758f5e3c52b",
           "files": {
             "pkg/dartdev/lib/src/executable_compiler.dart": {
               "before_sha256": "022df22c3e7438261602fb4d436662ffd327e8f75f4847264bf6065bb2c88277",
@@ -56,7 +52,7 @@
             },
             "pkg/frontend_server/lib/src/resident_frontend_server.dart": {
               "before_sha256": "926f93925798d9bccbb210fadd6caf02b007fd88851a181deb21f13139cbcb9f",
-              "after_sha256": "6c1a3c4a417bf1c2a1b7523c93a9fe49a44a34b8554b4905e8c1ed53d978f84f"
+              "after_sha256": "4791d507d1a836d2426b1b58d7ad5f634ae810d0fd3f9389ffbe0cfce4fac39a"
             }
           }
         },
@@ -67,6 +63,62 @@
             "pkg/vm/lib/kernel_front_end.dart": {
               "before_sha256": "8621dc80887b8d62a26a6aa4047d2ca9a2865981326cf3715d4edfba2ed43262",
               "after_sha256": "d12393c7c8ca846f60435806da863e02f7f50e109ed57b7d71d27897ce52b327"
+            }
+          }
+        },
+        {
+          "file": "dart-sdk/0009-linked-wasm-io.patch",
+          "sha256": "3fb24dc2cb22edcc603e02b4ad6d100a9590d0a1d6f914db10463a3685697875",
+          "files": {
+            "pkg/dart2wasm/lib/generate_wasm.dart": {
+              "before_sha256": "ec2039e4fb07b2b88acc09074cde34b051b4d00559baca1bc1a5dc81cf2df6cb",
+              "after_sha256": "93ac3f5cc3dc4c5df9c9e3c1c55f1cd334e91fbfa99cfb9efb6dc12adb9fc3b2"
+            },
+            "pkg/dart2wasm/lib/io_util.dart": {
+              "before_sha256": "d765736140e9e42624f2a0ab0b614778179aed0048248ba8cee234fcf709708f",
+              "after_sha256": "437a4bf39333b2628f5098ac6404b04471dc113dcd37d8ea800001778ce4c550"
+            }
+          }
+        },
+        {
+          "file": "dart-sdk/0010-linked-kernel-compiler.patch",
+          "sha256": "d2bc69f662a6097bb9ce9f19a9dd186216f9866df183bf05d848fe57e78227ae",
+          "files": {
+            "pkg/dart2native/lib/dart2native.dart": {
+              "before_sha256": "75167368e17321b40dbc5176beff4a63eb563bac27e23ee7d262ca67f37ef82c",
+              "after_sha256": "8a535ae4860b5b807d3b775280dad6b338bf5447d9e5f5c8343f75a9e2559979"
+            }
+          }
+        },
+        {
+          "file": "dart-sdk/0011-linked-jit-host.patch",
+          "sha256": "7b330c27703c3e5cb3d2490ce3408096776251039dc11d76712527620dda95c8",
+          "files": {
+            "pkg/dap_adapters/lib/src/adapters/dart.dart": {
+              "before_sha256": "9e77cd7764f4fc678b413a81fb575b173f987b05a5992a65341d97c877f45036",
+              "after_sha256": "3df404bf03d6a0c0beabf03b03484d8dc478c287d3d1866d0a18866bd998a6ba"
+            },
+            "pkg/dap_adapters/lib/src/adapters/dart_cli_adapter.dart": {
+              "before_sha256": "5aa81b3ae935898a3213f4f7fb6b0e82d90070c5977e4d22ebf3b9d2d3680c1e",
+              "after_sha256": "9f87784750a81d7f64e7003373cdbf12d8abaa4d17f20d1a192c94f380bdb434"
+            },
+            "pkg/dap_adapters/lib/src/adapters/dart_test_adapter.dart": {
+              "before_sha256": "f796779c82bfb54b921a731bdbe7efadb7415ef23cf954646b40bbf9971cff2a",
+              "after_sha256": "2bb49ee5cbb3cc2a33711b2735ecb2368e83c5ddc02762372720a31be1c11d7d"
+            },
+            "pkg/dartdev/lib/src/commands/compile.dart": {
+              "before_sha256": "849a3a32e7965ce689eac4c48adfd9b7d2995d1d59a54322a21ac7ebb2c5b66d",
+              "after_sha256": "6d081706bdc1098f6569ba4b76f4a908de2c009746eebeb456f81f7003e1ccb3"
+            }
+          }
+        },
+        {
+          "file": "dart-sdk/0012-linked-ddc-sdk-location.patch",
+          "sha256": "594b3193669601088c9d7ed7d306001cceddc2f85c0a4fae0a710fa8a2c69ae6",
+          "files": {
+            "pkg/dev_compiler/lib/src/command/command.dart": {
+              "before_sha256": "47ebea3e2a8fe91058e9ebc17e6c18f4fc715579b491de4d3cdc0e1e6bc6fa20",
+              "after_sha256": "b135414edb5006fba12cd3dc6a0cbeb5454222755cea3bb8703591ae8d07d3d3"
             }
           }
         }
@@ -105,6 +157,31 @@
             "build/toolchain/linux/BUILD.gn": {
               "before_sha256": "73e6f83ed37aad2e41367313f79586ccc954c9129e52922fc82d72e3c9f2270b",
               "after_sha256": "a4068fc9ececabd62d0bc2ea23fc09363c86d7d2de3de7e6ea04239027f0e8cf"
+            }
+          }
+        },
+        {
+          "file": "dart-sdk/0007-flutter-libcxx-abi-namespace.patch",
+          "sha256": "dd5b86635031f959293df8ad1790ad3956e8ae38b3b1cf1316aad5299ac7430a",
+          "files": {
+            "build/secondary/third_party/libcxx/config/__config_site": {
+              "before_sha256": "36f0cc2d56709d239f0913670d1d55ddac2fc64f16f56974dd08523b82cd34de",
+              "after_sha256": "d56c2e20b3c99aa0c5d972189ab44a30a0bee5339127f5e7e4298d008394f726"
+            }
+          }
+        }
+      ]
+    },
+    "dart-aot-driver": {
+      "revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+      "patches": [
+        {
+          "file": "dart-sdk/0008-linked-aot-service-snapshot.patch",
+          "sha256": "ec91699bb909daa3c41fcc88ee8e4f53c12600ee12917993c4304f14ebca61f6",
+          "files": {
+            "runtime/bin/main_impl.cc": {
+              "before_sha256": "7d675ce344507beeff7341febfc8a4e90a4a5c5f4915d4f3b682a00aa3087c76",
+              "after_sha256": "8cd4a0b30b90dc36b6f32a5475bdca4c90513a875017e5d4ab9062049550191e"
             }
           }
         }

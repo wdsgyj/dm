@@ -1,0 +1,453 @@
+{
+  "schema": 1,
+  "method": "compare local sources.lock with legacy manifest repository revisions, exact Dart path first and Engine-level alias second; no title-based compatibility claim",
+  "counts": {
+    "different": 19,
+    "not-in-repository-manifest": 3,
+    "same": 9
+  },
+  "dart_revision_row_included": true,
+  "legacy_boringssl_declared_revision": "b0ae229f686f2be70689584d1e1c6a727a2cdfab",
+  "legacy_boringssl_material_revision": "c7eb007fd10627f1abb41a3e368b85e24cd20af9",
+  "declared_vs_material_note": "original pristine Flutter DEPS and delivered overridden source identity differ; new DEPS must derive from target lock",
+  "rows": [
+    {
+      "id": "dart-sdk",
+      "dm_revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+      "dm_archive": "sources/dart-sdk.tar.gz",
+      "dm_sha256": "87fbf4db12ebd63645d4a8e5fa8cb4b0ebee94b4400b79395aee88177f467f95",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart",
+      "flutter_revision": "d684a576a6aa954ae107a03b2b4e1d61c3bebe93",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/markupsafe",
+      "dm_revision": "8f45f5cfa0009d2a70589bcda0349b8cb2b72783",
+      "dm_archive": "sources/third_party_markupsafe.tar.gz",
+      "dm_sha256": "74a4a529e675ce0cf4d9a2c8e1b8215ea907ae994f10162adad19c8b01a8d48c",
+      "flutter_path": null,
+      "flutter_revision": null,
+      "status": "not-in-repository-manifest",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/markupsafe",
+        "flutter/engine/src/flutter/third_party/markupsafe"
+      ],
+      "resolution": "inspect-physical-archive-and-DEPS-or-CIPD; not-proven-missing-or-compatible"
+    },
+    {
+      "id": "third_party/zlib",
+      "dm_revision": "3008c4b3a06bd65392c31db8846000a21e3d03c5",
+      "dm_archive": "sources/third_party_zlib.tar.gz",
+      "dm_sha256": "8b0b9626ce3d273c6ec481821eb286d85573d27b9a4e2469eeefa48a0bc59559",
+      "flutter_path": "flutter/engine/src/flutter/third_party/zlib",
+      "flutter_revision": "7eda07b1e067ef3fd7eea0419c88b5af45c9a776",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/zlib",
+        "flutter/engine/src/flutter/third_party/zlib"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed",
+      "shared_native_dependency": true
+    },
+    {
+      "id": "third_party/cpu_features/src",
+      "dm_revision": "936b9ab5515dead115606559502e3864958f7f6e",
+      "dm_archive": "sources/third_party_cpu_features_src.tar.gz",
+      "dm_sha256": "8750f2fdacd021e9a668142256197e0350c59f74c262f38233ec98786c3ab7ae",
+      "flutter_path": "flutter/engine/src/flutter/third_party/cpu_features/src",
+      "flutter_revision": "936b9ab5515dead115606559502e3864958f7f6e",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/cpu_features/src",
+        "flutter/engine/src/flutter/third_party/cpu_features/src"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/libcxx",
+      "dm_revision": "bd557f6f764d1e40b62528a13b124ce740624f8f",
+      "dm_archive": "sources/third_party_libcxx.tar.gz",
+      "dm_sha256": "1a189d362c211fd5ae86dba78c7098637b7df27e77de6b8d5e63452dca003327",
+      "flutter_path": "flutter/engine/src/flutter/third_party/libcxx",
+      "flutter_revision": "bd557f6f764d1e40b62528a13b124ce740624f8f",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/libcxx",
+        "flutter/engine/src/flutter/third_party/libcxx"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed",
+      "shared_native_dependency": true
+    },
+    {
+      "id": "third_party/libcxxabi",
+      "dm_revision": "a4dda1589d37a7e4b4f7a81ebad01b1083f2e726",
+      "dm_archive": "sources/third_party_libcxxabi.tar.gz",
+      "dm_sha256": "d93c7d745aea050ee602aa6dff114080501ade4b2a2b9f37db983acb10471031",
+      "flutter_path": "flutter/engine/src/flutter/third_party/libcxxabi",
+      "flutter_revision": "a4dda1589d37a7e4b4f7a81ebad01b1083f2e726",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/libcxxabi",
+        "flutter/engine/src/flutter/third_party/libcxxabi"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed",
+      "shared_native_dependency": true
+    },
+    {
+      "id": "third_party/libc",
+      "dm_revision": "5af39a19a1ad51ce93972cdab206dcd3ff9b6afa",
+      "dm_archive": "sources/third_party_libc.tar.gz",
+      "dm_sha256": "ab4f2880d607d4317c7accdbf20c36a6e2aa75328e7e4cd90971d3c674aa5025",
+      "flutter_path": null,
+      "flutter_revision": null,
+      "status": "not-in-repository-manifest",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/libc",
+        "flutter/engine/src/flutter/third_party/libc"
+      ],
+      "resolution": "inspect-physical-archive-and-DEPS-or-CIPD; not-proven-missing-or-compatible"
+    },
+    {
+      "id": "third_party/boringssl/src",
+      "dm_revision": "c7eb007fd10627f1abb41a3e368b85e24cd20af9",
+      "dm_archive": "sources/third_party_boringssl_src.tar.gz",
+      "dm_sha256": "856fcd507c53e9b36fb7dcc7ddaf0d177b8001c9873abdc124265014cfd65701",
+      "flutter_path": "flutter/engine/src/flutter/third_party/boringssl/src",
+      "flutter_revision": "c7eb007fd10627f1abb41a3e368b85e24cd20af9",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/boringssl/src",
+        "flutter/engine/src/flutter/third_party/boringssl/src"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed",
+      "shared_native_dependency": true
+    },
+    {
+      "id": "third_party/jinja2",
+      "dm_revision": "2222b31554f03e62600cd7e383376a7c187967a1",
+      "dm_archive": "sources/third_party_jinja2.tar.gz",
+      "dm_sha256": "82bb887e813c922bb026b932a3c1c3aee4a5f4dabcdfb0ef6f9809c14668de95",
+      "flutter_path": null,
+      "flutter_revision": null,
+      "status": "not-in-repository-manifest",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/jinja2",
+        "flutter/engine/src/flutter/third_party/jinja2"
+      ],
+      "resolution": "inspect-physical-archive-and-DEPS-or-CIPD; not-proven-missing-or-compatible"
+    },
+    {
+      "id": "third_party/perfetto/src",
+      "dm_revision": "13ce0c9e13b0940d2476cd0cff2301708a9a2e2b",
+      "dm_archive": "sources/third_party_perfetto_src.tar.gz",
+      "dm_sha256": "0cf4ec69aba3906c64d9b80d516f6b874a7b61b7a70b92b36e790ce49f25548a",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/perfetto/src",
+      "flutter_revision": "13ce0c9e13b0940d2476cd0cff2301708a9a2e2b",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/perfetto/src",
+        "flutter/engine/src/flutter/third_party/perfetto/src"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/icu",
+      "dm_revision": "d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738",
+      "dm_archive": "sources/third_party_icu.tar.gz",
+      "dm_sha256": "871ff3e491eff40c8317cd93234b3180a824826694ca7e529e4fe0031c3d2dba",
+      "flutter_path": "flutter/engine/src/flutter/third_party/icu",
+      "flutter_revision": "ee5f27adc28bd3f15b2c293f726d14d2e336cbd5",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/icu",
+        "flutter/engine/src/flutter/third_party/icu"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed",
+      "shared_native_dependency": true
+    },
+    {
+      "id": "third_party/pkg/core",
+      "dm_revision": "08e4022160c465780690c43ffdbce60812975d2c",
+      "dm_archive": "sources/third_party_pkg_core.tar.gz",
+      "dm_sha256": "f0d33c720dfb9d7a87affc1e857cf82facb8e5f14dd62a1aaef22e9118ca7e57",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/core",
+      "flutter_revision": "347df4b546f315fc1ff69c6e65f2a023b0263b1d",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/core",
+        "flutter/engine/src/flutter/third_party/pkg/core"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/dart_style",
+      "dm_revision": "5a9534fad9ff2faba89596a70323d2b1f1bcf163",
+      "dm_archive": "sources/third_party_pkg_dart_style.tar.gz",
+      "dm_sha256": "78e6879dbc70054e8cafe806c81f565738aa5b127d866185e285b9907242eb56",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dart_style",
+      "flutter_revision": "20ab21773a526f480ca5948f32cf8c77e37d0dc9",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dart_style",
+        "flutter/engine/src/flutter/third_party/pkg/dart_style"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/dartdoc",
+      "dm_revision": "2a040a8fcf79b0844f7bc83254d69701122dd4f9",
+      "dm_archive": "sources/third_party_pkg_dartdoc.tar.gz",
+      "dm_sha256": "73e7e5704d6e1c538526e8e8baf8b54fa9ab923dfab5d4011db08540c903644e",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dartdoc",
+      "flutter_revision": "a57f497ae9df6e6073b5eb7ddf253d0b2eb470c3",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dartdoc",
+        "flutter/engine/src/flutter/third_party/pkg/dartdoc"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/ecosystem",
+      "dm_revision": "16dca7ae5d3ff896a4db47e1ed6cd50f7ebbf115",
+      "dm_archive": "sources/third_party_pkg_ecosystem.tar.gz",
+      "dm_sha256": "1269bd46797ba2c82e9093b62a3295106865f8938246b160f59a7320f2859f8c",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/ecosystem",
+      "flutter_revision": "6b2164f8f57583a7bcaa32341eaa219efd8fd2d3",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/ecosystem",
+        "flutter/engine/src/flutter/third_party/pkg/ecosystem"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/http",
+      "dm_revision": "d8e8e9cd1ae6ed0f0339cfa0f47f92e837a786f5",
+      "dm_archive": "sources/third_party_pkg_http.tar.gz",
+      "dm_sha256": "17ef9d3c9a5116c2d23d7f8c7f5eb09ab92644eaa908fdacf1af3d176e7b5991",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/http",
+      "flutter_revision": "6bfe07f26384637fad6d1713de9ba9d2bb5d8c88",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/http",
+        "flutter/engine/src/flutter/third_party/pkg/http"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/i18n",
+      "dm_revision": "1f5ea2fb2381bdf7bab054a43c0d69771f104561",
+      "dm_archive": "sources/third_party_pkg_i18n.tar.gz",
+      "dm_sha256": "40ab64ebc3ba46decb5bb03f292f74097d0ef204f5c061c1c6613340d3e4c1ac",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/i18n",
+      "flutter_revision": "de7e11b7cc231d8daf6e49dc12690d7339241691",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/i18n",
+        "flutter/engine/src/flutter/third_party/pkg/i18n"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/leak_tracker",
+      "dm_revision": "f5620600a5ce1c44f65ddaa02001e200b096e14c",
+      "dm_archive": "sources/third_party_pkg_leak_tracker.tar.gz",
+      "dm_sha256": "69344785e453a74a5a7cba1a077bb4abff4892992f80431da191849cf83792ce",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/leak_tracker",
+      "flutter_revision": "f5620600a5ce1c44f65ddaa02001e200b096e14c",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/leak_tracker",
+        "flutter/engine/src/flutter/third_party/pkg/leak_tracker"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/native",
+      "dm_revision": "27f767827be80615378e3c0b2d936ac8b4cefaa8",
+      "dm_archive": "sources/third_party_pkg_native.tar.gz",
+      "dm_sha256": "47c01714530ace516212b4fe000d7116c307be3fcfccbebd800ef7a198c0f631",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/native",
+      "flutter_revision": "debb5bddc4ce0aef9d70bb949495e0c65cc976d4",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/native",
+        "flutter/engine/src/flutter/third_party/pkg/native"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/protobuf",
+      "dm_revision": "a73edc98c98fb25152aa3f12c1b9db91594c1369",
+      "dm_archive": "sources/third_party_pkg_protobuf.tar.gz",
+      "dm_sha256": "419468770e0a5035e0465df3e0a6ea78a97fe2023cd2d42d1ece1887327cfd56",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/protobuf",
+      "flutter_revision": "84079e8b8531309e06ba7276b1c28bdca9210ad6",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/protobuf",
+        "flutter/engine/src/flutter/third_party/pkg/protobuf"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/pub",
+      "dm_revision": "eca8f8ada939be70f0be3189db31e421dd0be7fd",
+      "dm_archive": "sources/third_party_pkg_pub.tar.gz",
+      "dm_sha256": "31218bb726d007c8b9a1791f2263a8dc51d59c33dfeecd7e3391f681f5c3df69",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/pub",
+      "flutter_revision": "74408212b5348003381bc63f3b59274aaa23cfa3",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/pub",
+        "flutter/engine/src/flutter/third_party/pkg/pub"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/shelf",
+      "dm_revision": "e5c8dc663bf1325ad8f997c4a2387923d37a90d9",
+      "dm_archive": "sources/third_party_pkg_shelf.tar.gz",
+      "dm_sha256": "208cbe769f6ef54b6a70496efe3f6fdcfcba0fa7b623dde90490ee1d3105f74b",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/shelf",
+      "flutter_revision": "c4b94d3879e627c0b1fe95d9e1ce5f93ebf122d3",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/shelf",
+        "flutter/engine/src/flutter/third_party/pkg/shelf"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/sync_http",
+      "dm_revision": "6666fff944221891182e1f80bf56569338164d72",
+      "dm_archive": "sources/third_party_pkg_sync_http.tar.gz",
+      "dm_sha256": "17ecbb12e198f25796e4f1908638c72c940fe6e4e20c96249664056ea79f357a",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/sync_http",
+      "flutter_revision": "6666fff944221891182e1f80bf56569338164d72",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/sync_http",
+        "flutter/engine/src/flutter/third_party/pkg/sync_http"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/tar",
+      "dm_revision": "13479f7c2a18f499e840ad470cfcca8c579f6909",
+      "dm_archive": "sources/third_party_pkg_tar.tar.gz",
+      "dm_sha256": "eb2856c15c6b8630af554067d0d6d97cf59a6bccb76090217c7b18f68df24b91",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tar",
+      "flutter_revision": "13479f7c2a18f499e840ad470cfcca8c579f6909",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tar",
+        "flutter/engine/src/flutter/third_party/pkg/tar"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/test",
+      "dm_revision": "4f92d530daf7e1c9e8a9acf518304a41408dbdc4",
+      "dm_archive": "sources/third_party_pkg_test.tar.gz",
+      "dm_sha256": "60a0f1f91c8b17cfe51c6af755ec93cde105f0d58e225518dc485d33cd849cf5",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/test",
+      "flutter_revision": "bcc5228370ba909e5774441398b8585ba9874423",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/test",
+        "flutter/engine/src/flutter/third_party/pkg/test"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/tools",
+      "dm_revision": "d87eaf7946e7939592c876ea6fb2fa1d72929efe",
+      "dm_archive": "sources/third_party_pkg_tools.tar.gz",
+      "dm_sha256": "b1f130b090f1abc7525269687d4b572bbc36ae7b480324645d2e39190f6f2f0d",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tools",
+      "flutter_revision": "7f986eaa15f493dd2da081ba0daa49be22fcc2fb",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tools",
+        "flutter/engine/src/flutter/third_party/pkg/tools"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/vector_math",
+      "dm_revision": "cf3b5db7340d317dd3489e5a35434b408020a852",
+      "dm_archive": "sources/third_party_pkg_vector_math.tar.gz",
+      "dm_sha256": "9551fd8b110b679e3ba018510c4a4faf3b509fd0390011d519f229e7c34016f4",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/vector_math",
+      "flutter_revision": "7bf60fb95e0fbbd7648944071de9ab5e32ce7387",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/vector_math",
+        "flutter/engine/src/flutter/third_party/pkg/vector_math"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/webdriver",
+      "dm_revision": "8e5c611ea242efdc9f597a8a37c38a9c586120ee",
+      "dm_archive": "sources/third_party_pkg_webdriver.tar.gz",
+      "dm_sha256": "a078fc47f66dbe9547d2ef589d4e0af23f7b31722d88970c7eb17365cd54916a",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webdriver",
+      "flutter_revision": "26326d37c0279f201a59c4114c1389977928c0ca",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webdriver",
+        "flutter/engine/src/flutter/third_party/pkg/webdriver"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/webkit_inspection_protocol",
+      "dm_revision": "762115a971d1968bc940454ad1e88d506d8c5640",
+      "dm_archive": "sources/third_party_pkg_webkit_inspection_protocol.tar.gz",
+      "dm_sha256": "56fd495d5872183bc21b43e942c774bbb5e066f419c30bd8fc8b7150c0cb5fab",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webkit_inspection_protocol",
+      "flutter_revision": "762115a971d1968bc940454ad1e88d506d8c5640",
+      "status": "same",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webkit_inspection_protocol",
+        "flutter/engine/src/flutter/third_party/pkg/webkit_inspection_protocol"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/pkg/web",
+      "dm_revision": "ec71a4c303acb4dc15f2cf4ec2579802395653d7",
+      "dm_archive": "sources/third_party_pkg_web.tar.gz",
+      "dm_sha256": "4d702907062f9a52d466f0cae9fa425bb9c9ec2ebde5cfbaf0d89b34612a283f",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/pkg/web",
+      "flutter_revision": "e0ea82dd5e737b0c06fcaad6194731fb6f414791",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/web",
+        "flutter/engine/src/flutter/third_party/pkg/web"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    },
+    {
+      "id": "third_party/binaryen/src",
+      "dm_revision": "1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d",
+      "dm_archive": "sources/third_party_binaryen_src.tar.gz",
+      "dm_sha256": "809984adcac8793ee043b5d1163d96f828a6f3f62f5948f5e9facd1ff608380e",
+      "flutter_path": "flutter/engine/src/flutter/third_party/dart/third_party/binaryen/src",
+      "flutter_revision": "58de22cdfd0ccb38ce68632695c0493c587af932",
+      "status": "different",
+      "candidates": [
+        "flutter/engine/src/flutter/third_party/dart/third_party/binaryen/src",
+        "flutter/engine/src/flutter/third_party/binaryen/src"
+      ],
+      "resolution": "use-authoritative-dm-revision; adapt-Flutter-consumers-if-needed"
+    }
+  ]
+}

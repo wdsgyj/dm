@@ -4,7 +4,9 @@
 
 Pubspec 驱动构建、Kernel 签名推导、单一合并静态库和 executables 多入口均已实现，配置与设计见 [Pubspec 驱动构建](PUBSPEC-BUILD-PLAN.md)。下文描述当前 ABI 8 实现；最新发布及验证范围见 [当前上下文](CONTEXT.md#最新发布与验证范围)。
 
-新的编译/宿主行为分离约定见 [BUILD-BEHAVIOR-API.md](BUILD-BEHAVIOR-API.md)：共同编译 API 分离入口行为与产物 emitter，统一 C API 分离进程配置、session 上下文及行为预设，exe 专属 host/退出流程可整体切割。此分离已实现；API 调用方不经过 CLI 也能构建标准 main 执行行为。官方 compile exe 中不冲突的能力均纳入目标，缺失清单见 [能力审计](EXE-CAPABILITY-AUDIT.md)。
+新的编译/宿主行为分离约定见 [BUILD-BEHAVIOR-API.md](BUILD-BEHAVIOR-API.md)：共同编译 API 分离入口行为与产物 emitter，统一 C API 分离进程配置、session 上下文及行为预设，exe 专属 host/退出流程可整体切割。此分离已实现；API 调用方不经过 CLI 也能构建标准 main 执行行为。原版 compile exe 按其自身契约维护，dm 专属产品策略不得作为豁免，当前缺口见 [能力审计](EXE-CAPABILITY-AUDIT.md)。
+
+本文描述 dm 专属业务 C SDK，不把业务 AOT 的断言、反射、hooks 和调试限制传播到原工具；原工具按[能力边界](ORIGINAL-TOOL-CONTRACT.md)单独复核。
 
 ## 交付物
 
@@ -45,7 +47,7 @@ bootstrap 使用公开 Dart Isolate.addErrorListener/setErrorsFatal(false) 安�
 
 数据经 Dart_PostCObject 复制进入 VM；FFI function pointer 将结果同步复制回 C，之后 callback 工作者交付结果。字符串/bytes 输出使用注入的 malloc/free 函数指针，不依赖进程符号查找。这是可明确计算的异步与复制成本；尚未实现或测量同步零复制快路，不能宣称零开销。
 
-Dart private API 固定在内部 `dart_adapter.cc`：embedder 初始化、DartUtils::SetupCoreLibraries 和 `_runPendingImmediateCallback`。它们不出现在公共头文件；升级 VM 时必须重新验证。公共 Dart_Invoke 仅用于固定 bootstrap/运行时钩子，不对外开放业务反射。前端以 `--no-support-mirrors` 拒绝直接/传递 dart:mirrors；runtimeType/dynamic 不因此被禁止。
+Dart private API 固定在内部 `dart_adapter.cc`：embedder 初始化、DartUtils::SetupCoreLibraries 和 `_runPendingImmediateCallback`。它们不出现在公共头文件；升级 VM 时必须重新验证。公共 Dart_Invoke 仅用于固定 bootstrap/运行时钩子，不对外开放业务反射。dm 专属业务编译的前端以 `--no-support-mirrors` 拒绝直接/传递 dart:mirrors；runtimeType/dynamic 不因此被禁止。
 
 ## 可执行文件
 

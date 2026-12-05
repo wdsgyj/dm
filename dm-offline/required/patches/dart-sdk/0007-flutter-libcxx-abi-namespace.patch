@@ -1,0 +1,11 @@
+--- a/build/secondary/third_party/libcxx/config/__config_site
++++ b/build/secondary/third_party/libcxx/config/__config_site
+@@ -1,7 +1,7 @@
+ #ifndef _LIBCPP_CONFIG_SITE
+ #define _LIBCPP_CONFIG_SITE
+ #define _LIBCPP_ABI_VERSION 1
+-#define _LIBCPP_ABI_NAMESPACE _d
++#define _LIBCPP_ABI_NAMESPACE __fl
+ 
+ #define _LIBCPP_REMOVE_TRANSITIVE_INCLUDES
+ 

@@ -1,6 +1,8 @@
 # 进程内工具与离线自举
 
-`dm` 的 Dart 工具函数编进自身 AOT 程序，C++ 工具入口真正静态链接。编译时不释放或执行独立的 Dart、gen_snapshot、dartaotruntime、wasm-opt 工具文件。外部仍使用目标平台的编译器、汇编器、归档器和链接器。
+2026-12-03 原工具兼容目标以[能力边界](ORIGINAL-TOOL-CONTRACT.md)为准：dm 专属产品策略不扩散到原工具。以下表格记录当前集成机制，现有缺口见[复核列表](ORIGINAL-TOOL-ISSUES.md)，不是已完成全量兼容的声明。
+
+`dm` 的 Dart 工具函数编进自身 AOT 程序，C++ 工具入口真正静态链接。默认编译时不释放或执行独立的 Dart、gen_snapshot、dartaotruntime、wasm-opt 工具文件。用户显式指定 `--wasm-opt=<路径>`（或标准 compile wasm 的 `-E` 转发）时，按原版语义执行该外部优化器，路径失效会报错；不下载、不释放额外程序。外部仍使用目标平台的编译器、汇编器、归档器和链接器。
 
 ## 后端选择
 
@@ -33,18 +35,22 @@ dmr gen_snapshot --target=android-arm64 --runtime-mode=release \
 | `dm dartaotruntime` | 官方 driver，复用 dm 宿主 AOT runtime |
 | `dm dart run file.dart`、`dm dartvm file.dart` | 前端生成非 AOT Kernel，同进程调用隔离的 JIT VM 入口 |
 | `dm dart pub`、`dm dart format`、`dm dart analyze` | 由官方 dartdev 调用 Pub、dart_style 和 LSP analysis-server |
-| `dm dart compile exe` | 官方参数解析与公共 dm 构建 API，AOT 与匹配的 Release runtime 静态链接 |
-| `dm dart compile kernel/jit-snapshot/aot-snapshot` | 进程内 CFE 与链接的 JIT/AOT 后端，生成官方格式快照 |
+| `dm dart compile exe` | 手写参数适配器复用共享编译器的原版入口，R02 已隔离 flags/define 策略；原版 AOT 后端 CLI 在同一 dm 程序子进程中执行，产物与匹配的 Release runtime 静态链接；其余流程差异待 review |
+| `dm dart compile kernel/jit-snapshot/aot-snapshot` | kernel 保留原命令、由同一 dm 子进程执行 CFE；JIT 预编译后由同一 dm 子进程训练并在成功后输出 depfile；AOT 后端使用同一 dm 子进程的原版 native CLI，生成官方格式快照 |
 | `dm dart compile js-dev` | 进程内官方 DDC，含原参数解析/worker 模式 |
 | `dm dart compile js` | 直接调用官方 dart2js 函数 |
 | `dm dart compile wasm` | 官方 dart2wasm 阶段和 IO 协议，优化步骤直接调用链接的 Binaryen |
 | `dm wasm-opt` | 原生 Binaryen 工具入口 |
-| `dm dart build cli`、`dm dart install` | 官方 CLI/安装流程与 dm 公共编译 API，生成完整静态链接可执行文件 |
+| `dm dart build cli`、`dm dart install` | 官方 CLI/安装流程复用共享编译器的原版内部入口，生成完整静态链接可执行文件；build cli 保留 --enable-asserts，install 使用上游默认关闭 |
 | `dm dart installed`、`dm dart uninstall` | 官方安装清单与卸载实现 |
 
-`dm dart run|pub|format|analyze|create|fix|migrate|doc|info|test|compile|build|install|installed|uninstall` 可作为对应 Dart 命令的别名。全局参数与 run/analyze 已接入官方 dartdev 流程；`dart compile` 已覆盖六种公开格式及隐藏 js-dev；仍保留产品限制。`dart compile wasm` 使用标准 `-o <输出> <输入>` 参数；底层 `dm dart2wasm` 保留两个位置参数形式。指定 `--phases=cfe,tfa,codegen,opt` 可包含进程内优化。CLI help/致命错误保留部分上游终止进程的语义，不作为任意可恢复的多调用库 API。
+`dm dart run|pub|format|analyze|create|fix|migrate|doc|info|test|compile|build|install|installed|uninstall` 可作为对应 Dart 命令的别名。全局参数与 run/analyze 已接入官方 dartdev 流程；`dart compile` 已覆盖六种公开格式及隐藏 js-dev；当前仍有策略扩散和宿主能力缺口，按问题列表修复/review，不能把这些限制当成原工具的产品约定。`dart compile wasm` 使用标准 `-o <输出> <输入>` 参数；底层 `dm dart2wasm` 保留两个位置参数形式。指定 `--phases=cfe,tfa,codegen,opt` 可包含进程内优化。CLI help/致命错误保留部分上游终止进程的语义，不作为任意可恢复的多调用库 API。
 
 分发采用标准 SDK 目录：bin/ 工具入口、lib/ 标准库与 Kernel 数据、include/ 公共头、version/revision。`bin/dmr`、`bin/dart`、`bin/dartvm`、`bin/dartaotruntime`、`bin/utils/gen_snapshot`、`bin/utils/gen_kernel`、`bin/utils/wasm-opt` 是只 exec 相邻 dm 的 shell 薄封装。它们由打包过程创建，dm 不会运行时释放这些脚本或工具可执行文件。
+
+## 宿主工具与目标 runtime
+
+工具运行使用已链接进 dm 的宿主 AOT runtime；源文件运行使用独立构建并静态链接的优化非 Product 宿主 JIT 模块，嵌入原版 Kernel service，并在 VM 启动前分派或通过 execv 切换。生成业务 exe/静态库时再选目标 `libdm_runtime.a`。目标仅提供 Profile/Release，不表示宿主不能 JIT 或启用 Dart assert；JIT 断言与原版 AOT --enable-asserts 均已实测有效。AOT 断言由前端/后端编译进产物，不要求放开 dm C API 对 enable_asserts 的运行时配置限制。R11 已验证宿主的反射、运行时源码 isolate、VM Service、断点/单步/求值/热重载及 DAP/DDS；不因此增加目标 Debug runtime。
 
 ## 原生隔离与资源
 
@@ -93,6 +99,6 @@ SDK 额外携带 dartdoc 静态资源，以及兼容现有 frontend_server_clien
 上游适配集中在 required/patches/dart-sdk/，先校验原始离线归档，再在生成的 vendor 副本应用。
 离线包包含开发服务的依赖闭包及匹配版本的 DevTools Web 资源。language-server、debug-adapter、devtools、development-service、tooling-daemon、mcp-server、compilation-server start/shutdown 已集成，参数和服务协议沿用官方实现；MCP 版本固定内置以支持离线启动。test 包源码用于离线测试 fixture，实际 `dart test` 与 `dmr test` 都使用用户工程解析的版本。前者保留官方 JIT 流程，后者的 AOT 缓存默认位于 `<工程>/build/dmr-test/`，仅保留最近运行信息与每个测试文件的一版编译产物。详见 [命令规范](COMMAND-LINE.md) 的测试与 SDK 开发服务说明。
 
-CLI bundle 和全局安装复用官方 build/install/installed/uninstall 流程；0003 patch 注入 dm 的统一可执行文件构建器，替代上游外部编译器启动与 runtime 拼接。原上游行为在未注入时保留。Native Assets hooks 继续明确拒绝。
+CLI bundle 和全局安装复用官方 build/install/installed/uninstall 流程；0003 patch 注入 dm 的统一可执行文件构建器，替代上游外部编译器启动与 runtime 拼接。原上游行为在未注入时保留。R04 已恢复原版 run/test/build/install 的 Native Assets hooks 流程，CLI bundle 使用上游构建/链接/资产打包器，资产 Kernel 通过已链接 CFE 生成；不新增独立 VM/编译器。dm 专属 API 仍拒绝 hooks，原版 compile 则保留上游逐命令限制。
 
 run 的官方 package snapshot 编译与 resident compiler 都启动同一个 dm 的 internal frontend-server，使用 Product 平台并禁止反射；0004 patch 提供可注入的启动器和 resident 编译配置，默认上游流程不变。全局 analytics 生命周期直接复用 DartdevRunner，不复制一套配置逻辑。

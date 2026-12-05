@@ -1,0 +1,20 @@
+--- a/engine/src/build/android/gyp/util/build_utils.py
++++ b/engine/src/build/android/gyp/util/build_utils.py
+@@ -7,7 +7,7 @@
+ import fnmatch
+ import json
+ import os
+-import pipes
++import shlex
+ import re
+ import shlex
+ import shutil
+@@ -130,7 +130,7 @@
+     # A user should be able to simply copy and paste the command that failed
+     # into their shell.
+     copyable_command = '( cd {}; {} )'.format(os.path.abspath(self.cwd),
+-        ' '.join(map(pipes.quote, self.args)))
++        ' '.join(map(shlex.quote, self.args)))
+     return 'Command failed: {}\n{}'.format(copyable_command, self.output)
+ 
+ 

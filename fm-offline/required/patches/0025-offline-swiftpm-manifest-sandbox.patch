@@ -1,0 +1,31 @@
+diff --git a/packages/flutter_tools/lib/src/ios/xcodeproj.dart b/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+--- a/packages/flutter_tools/lib/src/ios/xcodeproj.dart
++++ b/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+@@ -216,6 +216,13 @@
+     return <String>[
+       ...xcrunCommand(),
+       'xcodebuild',
++      // sandbox-exec cannot be nested on macOS. FM's outer build sandbox
++      // still denies external networking for the manifest and its children.
++      if (_platform.environment['DM_OFFLINE'] == '1') ...<String>[
++        '-IDEPackageSupportDisableManifestSandbox=YES',
++        '-disableAutomaticPackageResolution',
++        '-skipPackageUpdates',
++      ],
+       '-clonedSourcePackagesDirPath',
+       cachePath,
+       if (skipPackageUpdatesAndValidation) ...<String>[
+diff --git a/packages/flutter_tools/lib/src/ios/mac.dart b/packages/flutter_tools/lib/src/ios/mac.dart
+--- a/packages/flutter_tools/lib/src/ios/mac.dart
++++ b/packages/flutter_tools/lib/src/ios/mac.dart
+@@ -308,6 +308,10 @@
+         skipPackageUpdatesAndValidation: false,
+       );
+   final buildCommands = <String>[...xcodebuildCommandArgs, '-configuration', configuration];
++  if (globals.platform.environment['DM_OFFLINE'] == '1') {
++    buildCommands.addAll(<String>['-derivedDataPath',
++      globals.fs.directory(buildDirectoryPath).childDirectory('fm-derived-data').absolute.path]);
++  }
+ 
+   // Check the public headers before checking Xcode version so headers fingerprinter is created
+   // regardless of Xcode version.

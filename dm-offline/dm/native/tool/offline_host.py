@@ -48,6 +48,7 @@ def native_inputs():
         for path in (ROOT / directory).rglob('*'):
             if path.is_file() and '__pycache__' not in path.parts and path.name != '.DS_Store':
                 inputs[path.relative_to(ROOT).as_posix()] = digest(path)
+    inputs['required/metadata/vendor.json'] = digest(REQUIRED / 'metadata/vendor.json')
     sys.path.insert(0, str(PROJECT / 'native/runtime/tools'))
     from host_tools import ohos_native_sdk
     inputs['configuration:ohos'] = str(ohos_native_sdk())
@@ -140,6 +141,21 @@ def stage_native_sources():
     shutil.rmtree(WORK / 'projects/patches', ignore_errors=True)
     shutil.copytree(REQUIRED / 'patches', WORK / 'projects/patches', ignore=shutil.ignore_patterns('__pycache__', '.DS_Store'))
 
+def prepare_resources(stage1, resources, environment):
+    # Stage1 deliberately still links the locked bootstrap's Product JIT. Do
+    # not execute Dart source there using the new final-SDK JIT lifecycle. Its
+    # AOT frontend/backend are already available: build this maintenance tool
+    # as an ordinary standalone AOT program, then run it before stage2 links
+    # the freshly rebuilt JIT. Neither step starts a second active VM.
+    executable = WORK / 'toolchains/maintenance/prepare'
+    executable.parent.mkdir(parents=True, exist_ok=True)
+    run([stage1, 'dart', 'compile', 'exe',
+         '--packages=' + str(WORKSPACE / '.dart_tool/package_config.json'),
+         '-o', executable, WORKSPACE / 'tool/prepare.dart'],
+        'compile-prepare', env=environment, cwd=WORKSPACE)
+    run([executable, resources], 'prepare-resources', env=environment, cwd=WORKSPACE)
+
+
 def native():
     # A resumed build can retain commands already built from these exact locked
     # sources/scripts. Runtime archives are always rebuilt/rechecked by Ninja.
@@ -173,6 +189,8 @@ def native():
                     raise RuntimeError('Invalid source member: ' + member.name)
         subprocess.run(['tar', '-xpf', str(archive), '-C', str(destination)], check=True)
     sdk = WORK / 'projects/upstream/dart-sdk-stable'
+    # Git requires refs/ even for a detached HEAD; tar omits this empty directory.
+    (sdk / '.git/refs').mkdir(parents=True, exist_ok=True)
     (sdk / '.git/config').write_text('[core]\nrepositoryformatversion = 0\nfilemode = true\nbare = false\n')
     expected = next(s['revision'] for s in lock['sources'] if s['id'] == 'dart-sdk')
     if subprocess.check_output(['git', '-C', str(sdk), 'rev-parse', 'HEAD'], text=True).strip() != expected:
@@ -209,7 +227,7 @@ def native():
         for name in ['jit_command', 'runtime_command', 'wasm_opt']:
             run([sys.executable, WORK / ('projects/dm/native/build_' + name + '.py')], name, env=env)
     resources = OUT / 'resources/rebuilt'
-    run([stage1, 'dart', 'run', WORKSPACE / 'tool/prepare.dart', resources], 'prepare-resources', env=env, cwd=WORKSPACE)
+    prepare_resources(stage1, resources, env)
     save(OUT / 'metadata/source-build.json', {'complete': True, 'source_lock_sha256': digest(REQUIRED / 'sources.lock.json'),
          'native_commands_reused': reuse_commands,
          'native_inputs': inputs,

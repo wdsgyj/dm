@@ -21,6 +21,9 @@ export 'build_options.dart';
 
 class Compiler {
   final BuildRequest request;
+  final bool _originalDartCompile, _enableAsserts;
+  // Original CLI asset/link stage runs after CFE recorded uses, before snapshot.
+  final Future<void> Function(String kernel)? _prepareSnapshot;
   final BuildBehavior behavior;
   final ArtifactEmitter emitter;
   final KernelPipeline? pipeline;
@@ -45,8 +48,17 @@ class Compiler {
   final Future<int> Function(List<String>)? seedSnapshotCompiler;
   Compiler(ArgResults args, Resources resources, {Future<int> Function(List<String>)? seedSnapshotCompiler})
     : this.fromRequest(BuildRequest.fromArguments(args), resources, seedSnapshotCompiler: seedSnapshotCompiler);
-  Compiler.fromRequest(this.request, this.resources, {BuildBehavior? behavior, ArtifactEmitter? emitter, KernelPipeline? pipeline, this.seedSnapshotCompiler})
-    : behavior = behavior ?? (request.buildMode == BuildMode.exe ? MainBehavior() : ExportBehavior()),
+  Compiler.fromRequest(BuildRequest request, Resources resources, {BuildBehavior? behavior, ArtifactEmitter? emitter, KernelPipeline? pipeline, Future<int> Function(List<String>)? seedSnapshotCompiler})
+    : this._(request, resources, behavior: behavior, emitter: emitter, pipeline: pipeline, seedSnapshotCompiler: seedSnapshotCompiler);
+  // Compatibility is an adapter property, never a caller-selectable policy on
+  // package:dm/build.dart. ABI/resource/artifact checks remain shared.
+  Compiler.forDartCompile(BuildRequest request, Resources resources, {required ArtifactEmitter emitter, bool enableAsserts = false, Future<void> Function(String kernel)? prepareSnapshot})
+    : this._(request, resources, behavior: MainBehavior(), emitter: emitter, originalDartCompile: true, enableAsserts: enableAsserts, prepareSnapshot: prepareSnapshot);
+  Compiler._(this.request, this.resources, {BuildBehavior? behavior, ArtifactEmitter? emitter, KernelPipeline? pipeline, this.seedSnapshotCompiler, bool originalDartCompile = false, bool enableAsserts = false, Future<void> Function(String kernel)? prepareSnapshot})
+    : _prepareSnapshot = prepareSnapshot,
+      _originalDartCompile = originalDartCompile,
+      _enableAsserts = enableAsserts,
+      behavior = behavior ?? (request.buildMode == BuildMode.exe ? MainBehavior() : ExportBehavior()),
       pipeline = configuredKernelPipeline(request.pipelineExtensions, additional: pipeline),
       emitter = emitter ?? (request.buildMode == BuildMode.exe ? ExecutableEmitter() : ArchiveEmitter());
   Future<void> initialize() async {
@@ -54,8 +66,14 @@ class Compiler {
     // Validate project/configuration before creating any output or invoking tools.
     project = request.inputFile == null
       ? Project(request.projectDirectory, packageConfig: request.packages)
-      : Project.source(request.inputFile!, packageConfig: request.packages);
-    request.validate(executable: executable);
+      : _originalDartCompile
+        ? sourceProjectForOriginalTool(request.inputFile!, packageConfig: request.packages)
+        : Project.source(request.inputFile!, packageConfig: request.packages);
+    if (_originalDartCompile) {
+      request.validateStructure(executable: executable);
+    } else {
+      request.validate(executable: executable);
+    }
     kernelFlags = request.effectiveKernelFlags;
     snapshotFlags = request.snapshotFlags;
     linkerFlags = request.linkerFlags;
@@ -124,7 +142,7 @@ class Compiler {
       '  Pipeline materials: ${p.join(out, 'pipeline/<package>/<program>')}\n'
       '  Logs: ${p.join(out, 'logs')}\n'
       '  Temporary work: ${p.join(out, 'work/<program>')} (removed on success; retained on failure)\n'
-      '  Assertions: disabled\n'
+      '  Assertions: ${_enableAsserts ? 'enabled' : 'disabled'}\n'
       '  Package config: ${project.packages}\n'
       '  Native toolchain: auto-detect (${target == 'android-arm64' ? 'Android NDK' : target == 'ohos-arm64' ? 'OHOS Native SDK' : 'Xcode via xcrun'})\n'
       '  SDK resources: ${resources.root}\n'
@@ -200,15 +218,19 @@ class Compiler {
       // discovery and AOT generation must see the same compile-time environment.
       '--invocation-modes=compile', '--no-embed-sources',
       '-Ddart.vm.product=${mode == 'release'}',
-      '--no-support-mirrors', '--target-os=${targets[target]!.$3}', '--packages=$packages', ...auxiliary.flags];
+      if (_enableAsserts) '--enable-asserts',
+      if (!_originalDartCompile) '--no-support-mirrors',
+      '--target-os=${targets[target]!.$3}', '--packages=$packages',
+      if (!_originalDartCompile) ...auxiliary.flags];
     final probeKernel = spec.fromKernel ? spec.bindings.single['library'] as String : kernel;
-    if (!spec.fromKernel) await _kernel([...command, '--no-aot', '-o', kernel, entry], '$name-signatures.log');
+    if (!spec.fromKernel) await _kernel([...command, '--no-aot', '-o', kernel, if (_originalDartCompile) ...auxiliary.flags, entry], '$name-signatures.log');
     final prepared = await behavior.prepareProgram(context, spec, probeKernel);
     bindings = prepared.bindings;
     if (prepared.source != null) File(entry).writeAsStringSync(prepared.source!);
     final finalInput = prepared.inputFile ?? entry;
-    await _kernel([...command, '--aot', ...auxiliary.finalFlags(work.path), if (prepared.fromKernel) '--from-dill=$finalInput', if (mode == 'profile') '--source=dart:vmservice_io', '-o', kernel, finalInput], '$name-kernel.log', transformContext: KernelTransformContext(
+    await _kernel([...command, '--aot', ...auxiliary.finalFlags(work.path), if (prepared.fromKernel) '--from-dill=$finalInput', if (mode == 'profile') '--source=dart:vmservice_io', '-o', kernel, if (_originalDartCompile) ...auxiliary.flags, finalInput], '$name-kernel.log', transformContext: KernelTransformContext(
       programName: name, target: target, runtimeMode: mode, inputKernel: prepared.fromKernel, pipelineOutputDirectory: pipelineRoot.path));
+    await _prepareSnapshot?.call(kernel);
     final programId = hashFile(kernel);
     final assembly = p.join(work.path, 'program.S');
     final debugDirectory = request.debugInfoFile == null ? request.debugInfo : p.dirname(File(request.debugInfoFile!).absolute.path);
@@ -222,17 +244,22 @@ class Compiler {
         ? p.join(debug, '$stem.dwarf') : File(request.debugInfoFile!).absolute.path;
     final obfuscationMap = request.obfuscationMapFile == null ? (debug == null ? null : bundled ? p.join(symbolWork, 'obfuscation.json') : p.join(debug, '$stem.obfuscation.json')) : File(request.obfuscationMapFile!).absolute.path;
     if (request.obfuscate && obfuscationMap != null) File(obfuscationMap).parent.createSync(recursive: true);
-    final snapshot = [...snapshotFlags, '--snapshot_kind=app-aot-assembly', '--assembly=$assembly', '--strip',
+    final snapshot = [if (!_originalDartCompile) ...snapshotFlags, '--snapshot_kind=app-aot-assembly', '--assembly=$assembly',
+      if (!_originalDartCompile || debug != null) '--strip',
       if (analysis != null) '--print-instructions-sizes-to=${analysis.path('instructions.json')}',
       if ((request.obfuscate)) '--obfuscate',
       if (debug != null) '--dwarf-stack-traces',
       if (dwarf != null) '--save-debugging-info=$dwarf',
-      if ((request.obfuscate)) '--save-obfuscation-map=$obfuscationMap', kernel];
+      if ((request.obfuscate)) '--save-obfuscation-map=$obfuscationMap',
+      if (_enableAsserts) '--enable-asserts',
+      if (_originalDartCompile) ...snapshotFlags, kernel];
     final backend = NativeCommands.backendSymbol(target, mode);
     final snapshotCode = await runner.stage('AOT backend ($backend)', snapshot,
-      () async => seedSnapshotCompiler == null ? NativeCommands.snapshot(target, mode, snapshot) : await seedSnapshotCompiler!(snapshot),
+      () async => _originalDartCompile ? await NativeCommands.originalSnapshot(target, snapshot)
+        : seedSnapshotCompiler == null ? NativeCommands.snapshot(target, mode, snapshot) : await seedSnapshotCompiler!(snapshot),
       extra: {'sflags': snapshotFlags});
-    saveJson(p.join(runner.logs, '$name-aot.json'), {'execution': seedSnapshotCompiler == null ? 'in-process native function' : 'maintainer seed compiler',
+    saveJson(p.join(runner.logs, '$name-aot.json'), {'execution': _originalDartCompile ? 'original native CLI in same dm executable child process'
+        : seedSnapshotCompiler == null ? 'in-process native function' : 'maintainer seed compiler',
       'symbol': backend, 'arguments': snapshot, 'sflags': snapshotFlags, 'exit_code': snapshotCode});
     if (snapshotCode != 0) fail('AOT compilation failed (exit $snapshotCode)');
     analysis?.validateInstructions();
@@ -324,7 +351,7 @@ const DmProgram* dm_program_get(void) { return &program; }
       'package': project.name, 'program': name, 'target': target, 'runtime_mode': mode,
       'dart_revision': sdk['dart_revision'], 'runtime_build_id': runtime['build_id'], 'program_id': programId,
       'pubspec_sha256': File(p.join(project.root, 'pubspec.yaml')).existsSync() ? hashFile(p.join(project.root, 'pubspec.yaml')) : null, 'package_config_sha256': project.packages.isEmpty ? null : hashFile(project.packages),
-      'artifact': p.basename(artifact), 'sha256': hashFile(artifact), 'obfuscate': (request.obfuscate), 'asserts': false,
+      'artifact': p.basename(artifact), 'sha256': hashFile(artifact), 'obfuscate': (request.obfuscate), 'asserts': _enableAsserts,
       'dart_stack_traces': debug == null ? 'symbolic' : 'dwarf',
       'depfile': auxiliary.depfile, 'recorded_uses': auxiliary.recordedUses,
       'kernel_transforms': [for (final stage in pipeline?.stages ?? <KernelTransform>[]) stage.name],

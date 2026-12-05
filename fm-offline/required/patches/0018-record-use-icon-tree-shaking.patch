@@ -1,0 +1,2609 @@
+diff --git a/packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart b/packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart
+--- a/packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart
++++ b/packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart
+@@ -5,6 +5,7 @@
+ import 'package:meta/meta.dart';
+ import 'package:mime/mime.dart' as mime;
+ import 'package:process/process.dart';
++import 'package:record_use/record_use.dart';
+ 
+ import '../../artifacts.dart';
+ import '../../base/common.dart';
+@@ -24,7 +25,7 @@
+   throw IconTreeShakerException._(errorMessage);
+ }
+ 
+-/// A class that wraps the functionality of the const finder package and the
++/// A class that wraps the functionality of recorded uses and the
+ /// font subset utility to tree shake unused icons from fonts.
+ class IconTreeShaker {
+   /// Creates a wrapper for icon font subsetting.
+@@ -67,14 +68,18 @@
+     'application/x-font-ttf', // based on running locally.
+   };
+ 
+-  /// The [Source] inputs that targets using this should depend on.
++  /// The [Source] inputs that native targets using this should depend on.
++  ///
++  /// Web targets (such as `WebReleaseBundle`) do not use this field because
++  /// their recorded uses inputs are dynamically provided via
++  /// `Dart2WebTarget.buildPatternStems`.
+   ///
+   /// See [Target.inputs].
+   static const inputs = <Source>[
+     Source.pattern(
+       '{FLUTTER_ROOT}/packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart',
+     ),
+-    Source.artifact(Artifact.constFinder),
++    Source.pattern('{BUILD_DIR}/recorded_uses.json'),
+     Source.artifact(Artifact.fontSubset),
+   ];
+ 
+@@ -101,16 +106,34 @@
+       return;
+     }
+ 
+-    final File appDill = environment.buildDir.childFile('app.dill');
+-    if (!appDill.existsSync()) {
++    final candidates = <String>[
++      'recorded_uses.json',
++      'recorded_uses_js.json',
++      'recorded_uses_wasm.json',
++    ];
++    final recordedUsesFiles = <File>[];
++    for (final candidate in candidates) {
++      final File file = environment.buildDir.childFile(candidate);
++      if (file.existsSync() && file.lengthSync() > 0) {
++        recordedUsesFiles.add(file);
++      }
++    }
++    if (recordedUsesFiles.isEmpty) {
++      final File defaultFile = environment.buildDir.childFile('recorded_uses.json');
+       throw IconTreeShakerException._(
+-        'Expected to find kernel file at ${appDill.path}, but no file found.',
+-      );
+-    }
+-    final File constFinder = _fs.file(_artifacts.getArtifactPath(Artifact.constFinder));
+-    final File dart = _fs.file(_artifacts.getArtifactPath(Artifact.engineDartBinary));
+-
+-    final Map<String, List<int>> iconData = await _findConstants(dart, constFinder, appDill);
++        'Expected to find recorded uses file at ${defaultFile.path}, but no file found.',
++      );
++    }
++
++    Recordings? combinedRecordings;
++    for (final file in recordedUsesFiles) {
++      final Recordings recordings = await _readRecordings(file);
++      combinedRecordings = combinedRecordings == null
++          ? recordings
++          : combinedRecordings + recordings;
++    }
++
++    final Map<String, List<int>> iconData = _parseRecordings(combinedRecordings!);
+     final Set<String> familyKeys = iconData.keys.toSet();
+ 
+     final Map<String, String> fonts = await _parseFontJson(
+@@ -131,11 +154,11 @@
+ 
+     final result = <String, _IconTreeShakerData>{};
+     const kSpacePoint = 32;
+-    for (final MapEntry<String, String> entry in fonts.entries) {
+-      final List<int>? codePoints = iconData[entry.key];
++    for (final MapEntry(:key, :value) in fonts.entries) {
++      final List<int>? codePoints = iconData[key];
+       if (codePoints == null) {
+         throw IconTreeShakerException._(
+-          'Expected to font code points for ${entry.key}, but none were found.',
++          'Expected to font code points for $key, but none were found.',
+         );
+       }
+ 
+@@ -143,9 +166,9 @@
+       final optionalCodePoints = _targetPlatform == TargetPlatform.web_javascript
+           ? <int>[kSpacePoint]
+           : <int>[];
+-      result[entry.value] = _IconTreeShakerData(
+-        family: entry.key,
+-        relativePath: entry.value,
++      result[value] = _IconTreeShakerData(
++        family: key,
++        relativePath: value,
+         codePoints: codePoints,
+         optionalCodePoints: optionalCodePoints,
+       );
+@@ -169,7 +192,7 @@
+     if (!enabled) {
+       return false;
+     }
+-    if (input.lengthSync() < 12) {
++    if (!input.existsSync() || input.lengthSync() < 12) {
+       return false;
+     }
+     final String? mimeType = mime.lookupMimeType(
+@@ -287,106 +310,121 @@
+     return result;
+   }
+ 
+-  Future<Map<String, List<int>>> _findConstants(File dart, File constFinder, File appDill) async {
+-    final cmd = <String>[
+-      dart.path,
+-      constFinder.path,
+-      '--kernel-file',
+-      appDill.path,
+-      '--class-library-uri',
+-      'package:flutter/src/widgets/icon_data.dart',
+-      '--class-name',
+-      'IconData',
+-      '--annotation-class-name',
+-      '_StaticIconProvider',
+-      '--annotation-class-library-uri',
+-      'package:flutter/src/widgets/icon_data.dart',
+-    ];
+-    _logger.printTrace('Running command: ${cmd.join(' ')}');
+-    final ProcessResult constFinderProcessResult = await _processManager.run(cmd);
+-
+-    if (constFinderProcessResult.exitCode != 0) {
+-      throw IconTreeShakerException._('ConstFinder failure: ${constFinderProcessResult.stderr}');
+-    }
+-    final Object? constFinderMap = json.decode(constFinderProcessResult.stdout as String);
+-    if (constFinderMap is! Map<String, Object?>) {
++  Future<Recordings> _readRecordings(File recordedUsesFile) async {
++    final String content = await recordedUsesFile.readAsString();
++    final Object? data;
++    try {
++      data = json.decode(content);
++    } on FormatException catch (e) {
++      throw IconTreeShakerException._('Failed to parse recorded uses file: $e');
++    }
++    if (data is! Map<String, Object?>) {
+       throw IconTreeShakerException._(
+-        'Invalid ConstFinder output: expected a top level JSON object, '
+-        'got $constFinderMap.',
+-      );
+-    }
+-    final constFinderResult = _ConstFinderResult(constFinderMap);
+-    if (constFinderResult.hasNonConstantLocations) {
++        'Invalid recorded uses file: expected a top level JSON object.',
++      );
++    }
++
++    try {
++      return Recordings.fromJson(data);
++    } on Exception catch (e) {
++      throw IconTreeShakerException._('Failed to parse recorded uses file: $e');
++    }
++  }
++
++  Map<String, List<int>> _parseRecordings(Recordings recordings) {
++    final result = <String, List<int>>{};
++    var hasNonConstant = false;
++
++    for (final MapEntry(:key, :value) in recordings.instances.entries) {
++      if (_isIconDataDefinition(key)) {
++        for (final reference in value) {
++          final _IconDataConstants? constants = _extractIconDataConstants(reference);
++          if (constants == null) {
++            hasNonConstant = true;
++            continue;
++          }
++
++          if (constants.codePoint is IntConstant) {
++            final int codePoint = (constants.codePoint! as IntConstant).value;
++            if (constants.fontFamily is! StringConstant) {
++              _logger.printTrace(
++                'Expected to find fontFamily for constant IconData with codepoint: '
++                '$codePoint, but found fontFamily: null. This usually means '
++                'you are relying on the system font. Alternatively, font families in '
++                'an IconData class can be provided in the assets section of your '
++                'pubspec.yaml, or you are missing "uses-material-design: true".',
++              );
++              continue;
++            }
++            final String fontFamily = (constants.fontFamily! as StringConstant).value;
++            final String? fontPackage = constants.fontPackage is StringConstant
++                ? (constants.fontPackage! as StringConstant).value
++                : null;
++            final family = fontPackage == null ? fontFamily : 'packages/$fontPackage/$fontFamily';
++            result[family] ??= <int>[];
++            result[family]!.add(codePoint);
++          }
++        }
++      }
++    }
++    if (hasNonConstant) {
+       _logger.printError(
+         'This application cannot tree shake icons fonts. '
+-        'It has non-constant instances of IconData at the '
+-        'following locations:',
++        'It has non-constant instances of IconData.',
+         emphasis: true,
+       );
+-      for (final Map<String, Object?> location in constFinderResult.nonConstantLocations) {
+-        _logger.printError(
+-          '- ${location['file']}:${location['line']}:${location['column']}',
+-          indent: 2,
+-          hangingIndent: 4,
+-        );
+-      }
+       throwToolExit(
+         'Avoid non-constant invocations of IconData or try to '
+         'build again with --no-tree-shake-icons.',
+       );
+     }
+-    return _parseConstFinderResult(constFinderResult);
+-  }
+-
+-  Map<String, List<int>> _parseConstFinderResult(_ConstFinderResult constants) {
+-    final result = <String, List<int>>{};
+-    for (final Map<String, Object?> iconDataMap in constants.constantInstances) {
+-      final Object? package = iconDataMap['fontPackage'];
+-      final Object? fontFamily = iconDataMap['fontFamily'];
+-      final Object? codePoint = iconDataMap['codePoint'];
+-      if ((package ?? '') is! String || (fontFamily ?? '') is! String || codePoint is! num) {
+-        throw IconTreeShakerException._(
+-          'Invalid ConstFinder result. Expected "fontPackage" to be a String, '
+-          '"fontFamily" to be a String, and "codePoint" to be an int, '
+-          'got: $iconDataMap.',
++    return result;
++  }
++
++  static const String _iconDataClassName = 'IconData';
++  static const String _codePointFieldName = 'codePoint';
++  static const String _fontFamilyFieldName = 'fontFamily';
++  static const String _fontPackageFieldName = 'fontPackage';
++
++  bool _isIconDataDefinition(DefinitionWithInstances definition) {
++    if (definition is Class) {
++      return definition.name == _iconDataClassName &&
++          definition.library.uri == 'package:flutter/src/widgets/icon_data.dart';
++    }
++    final str = definition.toString();
++    return str == 'package:flutter/src/widgets/icon_data.dart::IconData' ||
++        str.startsWith('package:flutter/src/widgets/icon_data.dart::IconData.');
++  }
++
++  _IconDataConstants? _extractIconDataConstants(InstanceReference reference) {
++    if (reference case InstanceConstantReference(
++      instanceConstant: InstanceConstant(:final fields),
++    )) {
++      return (
++        codePoint: fields[_codePointFieldName],
++        fontFamily: fields[_fontFamilyFieldName],
++        fontPackage: fields[_fontPackageFieldName],
++      );
++    } else if (reference case InstanceCreationReference(
++      positionalArguments: final positional,
++      namedArguments: final named,
++    )) {
++      final bool hasNonConstantArg =
++          positional.any((MaybeConstant arg) => arg is! Constant) ||
++          named.values.any((MaybeConstant arg) => arg is! Constant);
++      if (!hasNonConstantArg) {
++        return (
++          codePoint: positional.isNotEmpty ? positional[0] as Constant : null,
++          fontFamily: named[_fontFamilyFieldName] as Constant?,
++          fontPackage: named[_fontPackageFieldName] as Constant?,
+         );
+       }
+-      if (fontFamily == null) {
+-        _logger.printTrace(
+-          'Expected to find fontFamily for constant IconData with codepoint: '
+-          '$codePoint, but found fontFamily: $fontFamily. This usually means '
+-          'you are relying on the system font. Alternatively, font families in '
+-          'an IconData class can be provided in the assets section of your '
+-          'pubspec.yaml, or you are missing "uses-material-design: true".',
+-        );
+-        continue;
+-      }
+-      final family = fontFamily as String;
+-      final key = package == null ? family : 'packages/$package/$family';
+-      result[key] ??= <int>[];
+-      result[key]!.add(codePoint.round());
+-    }
+-    return result;
++    }
++    return null;
+   }
+ }
+ 
+-class _ConstFinderResult {
+-  _ConstFinderResult(this.result);
+-
+-  final Map<String, Object?> result;
+-
+-  late final List<Map<String, Object?>> constantInstances = _getList(
+-    result['constantInstances'],
+-    'Invalid ConstFinder output: Expected "constInstances" to be a list of objects.',
+-  );
+-
+-  late final List<Map<String, Object?>> nonConstantLocations = _getList(
+-    result['nonConstantLocations'],
+-    'Invalid ConstFinder output: Expected "nonConstLocations" to be a list of objects',
+-  );
+-
+-  bool get hasNonConstantLocations => nonConstantLocations.isNotEmpty;
+-}
++typedef _IconDataConstants = ({Constant? codePoint, Constant? fontFamily, Constant? fontPackage});
+ 
+ /// The font family name, relative path to font file, and list of code points
+ /// the application is using.
+diff --git a/packages/flutter_tools/test/general.shard/build_system/targets/icon_tree_shaker_test.dart b/packages/flutter_tools/test/general.shard/build_system/targets/icon_tree_shaker_test.dart
+--- a/packages/flutter_tools/test/general.shard/build_system/targets/icon_tree_shaker_test.dart
++++ b/packages/flutter_tools/test/general.shard/build_system/targets/icon_tree_shaker_test.dart
+@@ -1,6 +1,8 @@
+ // Copyright 2014 The Flutter Authors. All rights reserved.
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
++
++import 'dart:convert';
+ 
+ import 'package:file/memory.dart';
+ import 'package:flutter_tools/src/artifacts.dart';
+@@ -10,6 +12,7 @@
+ import 'package:flutter_tools/src/build_system/build_system.dart';
+ import 'package:flutter_tools/src/build_system/targets/icon_tree_shaker.dart';
+ import 'package:flutter_tools/src/devfs.dart';
++import 'package:record_use/record_use.dart';
+ 
+ import '../../../src/common.dart';
+ import '../../../src/fake_process_manager.dart';
+@@ -30,40 +33,19 @@
+   late Artifacts artifacts;
+   late DevFSStringContent fontManifestContent;
+ 
+-  late String dartPath;
+-  late String constFinderPath;
+   late String fontSubsetPath;
+   late List<String> fontSubsetArgs;
+ 
+-  List<String> getConstFinderArgs(String appDillPath) => <String>[
+-    dartPath,
+-    constFinderPath,
+-    '--kernel-file',
+-    appDillPath,
+-    '--class-library-uri',
+-    'package:flutter/src/widgets/icon_data.dart',
+-    '--class-name',
+-    'IconData',
+-    '--annotation-class-name',
+-    '_StaticIconProvider',
+-    '--annotation-class-library-uri',
+-    'package:flutter/src/widgets/icon_data.dart',
+-  ];
+-
+-  void addConstFinderInvocation(
++  void writeRecordedUsesFile(
+     String appDillPath, {
+-    int exitCode = 0,
+-    String stdout = '',
+-    String stderr = '',
++    required String content,
++    String fileName = 'recorded_uses.json',
+   }) {
+-    processManager.addCommand(
+-      FakeCommand(
+-        command: getConstFinderArgs(appDillPath),
+-        exitCode: exitCode,
+-        stdout: stdout,
+-        stderr: stderr,
+-      ),
+-    );
++    final File appDillFile = fileSystem.file(appDillPath);
++    final Directory buildDir = appDillFile.parent;
++    buildDir.childFile(fileName)
++      ..createSync(recursive: true)
++      ..writeAsStringSync(content);
+   }
+ 
+   void resetFontSubsetInvocation({
+@@ -90,14 +72,10 @@
+     artifacts = Artifacts.test();
+     fileSystem = MemoryFileSystem.test();
+     logger = BufferLogger.test();
+-    dartPath = artifacts.getArtifactPath(Artifact.engineDartBinary);
+-    constFinderPath = artifacts.getArtifactPath(Artifact.constFinder);
+     fontSubsetPath = artifacts.getArtifactPath(Artifact.fontSubset);
+ 
+     fontSubsetArgs = <String>[fontSubsetPath, outputPath, inputPath];
+ 
+-    fileSystem.file(constFinderPath).createSync(recursive: true);
+-    fileSystem.file(dartPath).createSync(recursive: true);
+     fileSystem.file(fontSubsetPath).createSync(recursive: true);
+     fileSystem.file(inputPath)
+       ..createSync(recursive: true)
+@@ -131,86 +109,77 @@
+       targetPlatform: TargetPlatform.android,
+     );
+ 
++    expect(iconTreeShaker.enabled, false);
+     expect(
+       logger.errorText,
+-      'Font subsetting is not supported in debug mode. The --tree-shake-icons'
+-      ' flag will be ignored.\n',
+-    );
++      contains(
++        'Font subsetting is not supported in debug mode. The --tree-shake-icons flag will be ignored.',
++      ),
++    );
++    expect(processManager, hasNoRemainingExpectations);
++  });
++
++  testWithoutContext('Does not get enabled without font manifest', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      null,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.android,
++    );
++
+     expect(iconTreeShaker.enabled, false);
+-
+-    final bool subsets = await iconTreeShaker.subsetFont(
+-      input: fileSystem.file(inputPath),
+-      outputPath: outputPath,
+-      relativePath: relativePath,
+-    );
+-    expect(subsets, false);
+-    expect(processManager, hasNoRemainingExpectations);
+-  });
+-
+-  testWithoutContext('Does not get enabled without font manifest', () {
+-    final Environment environment = createEnvironment(<String, String>{
+-      kIconTreeShakerFlag: 'true',
+-      kBuildMode: 'release',
+-    });
+-
+-    final iconTreeShaker = IconTreeShaker(
+-      environment,
+-      null,
+-      logger: logger,
+-      processManager: processManager,
+-      fileSystem: fileSystem,
+-      artifacts: artifacts,
+-      targetPlatform: TargetPlatform.android,
+-    );
+-
+-    expect(logger.errorText, isEmpty);
+-    expect(iconTreeShaker.enabled, false);
+-    expect(processManager, hasNoRemainingExpectations);
+-  });
+-
+-  testWithoutContext('Gets enabled', () {
+-    final Environment environment = createEnvironment(<String, String>{
+-      kIconTreeShakerFlag: 'true',
+-      kBuildMode: 'release',
+-    });
+-
+-    final iconTreeShaker = IconTreeShaker(
+-      environment,
+-      fontManifestContent,
+-      logger: logger,
+-      processManager: processManager,
+-      fileSystem: fileSystem,
+-      artifacts: artifacts,
+-      targetPlatform: TargetPlatform.android,
+-    );
+-
+-    expect(logger.errorText, isEmpty);
++    expect(processManager, hasNoRemainingExpectations);
++  });
++
++  testWithoutContext('Gets enabled', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.android,
++    );
++
+     expect(iconTreeShaker.enabled, true);
+     expect(processManager, hasNoRemainingExpectations);
+   });
+ 
+-  test('No app.dill throws exception', () async {
+-    final Environment environment = createEnvironment(<String, String>{
+-      kIconTreeShakerFlag: 'true',
+-      kBuildMode: 'release',
+-    });
+-
+-    final iconTreeShaker = IconTreeShaker(
+-      environment,
+-      fontManifestContent,
+-      logger: logger,
+-      processManager: processManager,
+-      fileSystem: fileSystem,
+-      artifacts: artifacts,
+-      targetPlatform: TargetPlatform.android,
+-    );
++  testWithoutContext('No recorded uses file throws exception', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.android,
++    );
++
++    final File input = fileSystem.file(inputPath)..createSync(recursive: true);
++    input.writeAsBytesSync(_kTtfHeaderBytes);
+ 
+     expect(
+-      () async => iconTreeShaker.subsetFont(
+-        input: fileSystem.file(inputPath),
+-        outputPath: outputPath,
+-        relativePath: relativePath,
+-      ),
++      iconTreeShaker.subsetFont(input: input, outputPath: outputPath, relativePath: relativePath),
+       throwsA(isA<IconTreeShakerException>()),
+     );
+     expect(processManager, hasNoRemainingExpectations);
+@@ -233,7 +202,7 @@
+       targetPlatform: TargetPlatform.android,
+     );
+     final stdinSink = CompleterIOSink();
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     resetFontSubsetInvocation(stdinSink: stdinSink);
+     // Font starts out 2500 bytes long
+     final File inputFont = fileSystem.file(inputPath)..writeAsBytesSync(List<int>.filled(2500, 0));
+@@ -284,7 +253,7 @@
+     );
+ 
+     final stdinSink = CompleterIOSink();
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     resetFontSubsetInvocation(stdinSink: stdinSink);
+ 
+     final File notAFont = fileSystem.file('input/foo/bar.txt')
+@@ -316,7 +285,7 @@
+     );
+ 
+     final stdinSink = CompleterIOSink();
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     resetFontSubsetInvocation(stdinSink: stdinSink);
+ 
+     final File notAFont = fileSystem.file(inputPath)..writeAsBytesSync(<int>[0, 1, 2]);
+@@ -350,7 +319,7 @@
+         targetPlatform: platform,
+       );
+ 
+-      addConstFinderInvocation(appDill.path, stdout: constFinderResultWithInvalid);
++      writeRecordedUsesFile(appDill.path, content: recordedUsesWithInvalidResult);
+ 
+       await expectLater(
+         () => iconTreeShaker.subsetFont(
+@@ -385,11 +354,7 @@
+       targetPlatform: TargetPlatform.android_arm64,
+     );
+ 
+-    addConstFinderInvocation(
+-      appDill.path,
+-      // Does not contain space char
+-      stdout: validConstFinderResult,
+-    );
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     final stdinSink = CompleterIOSink();
+     resetFontSubsetInvocation(stdinSink: stdinSink);
+     expect(processManager.hasRemainingExpectations, isTrue);
+@@ -428,11 +393,7 @@
+       targetPlatform: TargetPlatform.web_javascript,
+     );
+ 
+-    addConstFinderInvocation(
+-      appDill.path,
+-      // Does not contain space char
+-      stdout: validConstFinderResult,
+-    );
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     final stdinSink = CompleterIOSink();
+     resetFontSubsetInvocation(stdinSink: stdinSink);
+     expect(processManager.hasRemainingExpectations, isTrue);
+@@ -473,7 +434,7 @@
+     );
+ 
+     final stdinSink = CompleterIOSink();
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     resetFontSubsetInvocation(exitCode: -1, stdinSink: stdinSink);
+ 
+     await expectLater(
+@@ -505,7 +466,7 @@
+     );
+ 
+     final stdinSink = CompleterIOSink(throwOnAdd: true);
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+     resetFontSubsetInvocation(exitCode: -1, stdinSink: stdinSink);
+ 
+     await expectLater(
+@@ -538,7 +499,7 @@
+       targetPlatform: TargetPlatform.android,
+     );
+ 
+-    addConstFinderInvocation(appDill.path, stdout: validConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: validRecordedUsesResult);
+ 
+     await expectLater(
+       () => iconTreeShaker.subsetFont(
+@@ -571,7 +532,7 @@
+       targetPlatform: TargetPlatform.android,
+     );
+ 
+-    addConstFinderInvocation(appDill.path, stdout: emptyConstFinderResult);
++    writeRecordedUsesFile(appDill.path, content: emptyRecordedUsesResult);
+     // Does not throw
+     await iconTreeShaker.subsetFont(
+       input: fileSystem.file(inputPath),
+@@ -614,7 +575,7 @@
+         targetPlatform: TargetPlatform.android,
+       );
+ 
+-      addConstFinderInvocation(appDill.path, stdout: emptyConstFinderResult);
++      writeRecordedUsesFile(appDill.path, content: emptyRecordedUsesResult);
+       // Does not throw
+       await iconTreeShaker.subsetFont(
+         input: fileSystem.file(inputPath),
+@@ -636,26 +597,26 @@
+     },
+   );
+ 
+-  testWithoutContext('ConstFinder non-zero exit', () async {
+-    final Environment environment = createEnvironment(<String, String>{
+-      kIconTreeShakerFlag: 'true',
+-      kBuildMode: 'release',
+-    });
+-    final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
+-
+-    fontManifestContent = DevFSStringContent(invalidFontManifestJson);
+-
+-    final iconTreeShaker = IconTreeShaker(
+-      environment,
+-      fontManifestContent,
+-      logger: logger,
+-      processManager: processManager,
+-      fileSystem: fileSystem,
+-      artifacts: artifacts,
+-      targetPlatform: TargetPlatform.android,
+-    );
+-
+-    addConstFinderInvocation(appDill.path, exitCode: -1);
++  testWithoutContext('Invalid recorded uses JSON', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++    final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++    fontManifestContent = DevFSStringContent(validFontManifestJson);
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.android,
++    );
++
++    writeRecordedUsesFile(appDill.path, content: 'invalid json content');
+ 
+     await expectLater(
+       () async => iconTreeShaker.subsetFont(
+@@ -667,55 +628,422 @@
+     );
+     expect(processManager, hasNoRemainingExpectations);
+   });
++
++  testWithoutContext(
++    'Can subset a font using InstanceCreationReference with constant arguments',
++    () async {
++      final Environment environment = createEnvironment(<String, String>{
++        kIconTreeShakerFlag: 'true',
++        kBuildMode: 'release',
++      });
++      final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++      final iconTreeShaker = IconTreeShaker(
++        environment,
++        fontManifestContent,
++        logger: logger,
++        processManager: processManager,
++        fileSystem: fileSystem,
++        artifacts: artifacts,
++        targetPlatform: TargetPlatform.android,
++      );
++
++      writeRecordedUsesFile(appDill.path, content: validRecordedUsesCreationResult);
++
++      final stdinSink = CompleterIOSink();
++      resetFontSubsetInvocation(stdinSink: stdinSink);
++
++      final File inputFont = fileSystem.file(inputPath)
++        ..writeAsBytesSync(List<int>.filled(2500, 0));
++      fileSystem.file(outputPath)
++        ..createSync(recursive: true)
++        ..writeAsBytesSync(List<int>.filled(1200, 0));
++
++      final bool subsetted = await iconTreeShaker.subsetFont(
++        input: inputFont,
++        outputPath: outputPath,
++        relativePath: relativePath,
++      );
++
++      expect(subsetted, true);
++      expect(stdinSink.getAndClear(), '59470\n');
++      expect(processManager, hasNoRemainingExpectations);
++    },
++  );
++
++  testWithoutContext(
++    'InstanceCreationReference with non-constant arguments fails icon tree shaking',
++    () async {
++      final Environment environment = createEnvironment(<String, String>{
++        kIconTreeShakerFlag: 'true',
++        kBuildMode: 'release',
++      });
++      final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++      final iconTreeShaker = IconTreeShaker(
++        environment,
++        fontManifestContent,
++        logger: logger,
++        processManager: processManager,
++        fileSystem: fileSystem,
++        artifacts: artifacts,
++        targetPlatform: TargetPlatform.android,
++      );
++
++      writeRecordedUsesFile(appDill.path, content: recordedUsesNonConstantCreationResult);
++
++      await expectLater(
++        () async => iconTreeShaker.subsetFont(
++          input: fileSystem.file(inputPath),
++          outputPath: outputPath,
++          relativePath: relativePath,
++        ),
++        throwsToolExit(),
++      );
++      expect(processManager, hasNoRemainingExpectations);
++    },
++  );
++
++  testWithoutContext('ConstructorTearoffReference fails icon tree shaking', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++    final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.android,
++    );
++
++    writeRecordedUsesFile(appDill.path, content: recordedUsesTearoffResult);
++
++    await expectLater(
++      () async => iconTreeShaker.subsetFont(
++        input: fileSystem.file(inputPath),
++        outputPath: outputPath,
++        relativePath: relativePath,
++      ),
++      throwsToolExit(),
++    );
++    expect(processManager, hasNoRemainingExpectations);
++  });
++
++  testWithoutContext('Combines recorded uses from both js and wasm files', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++    final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.web_javascript,
++    );
++
++    writeRecordedUsesFile(
++      appDill.path,
++      content: validRecordedUsesResult,
++      fileName: 'recorded_uses_js.json',
++    );
++    writeRecordedUsesFile(
++      appDill.path,
++      content: validRecordedUsesSecondResult,
++      fileName: 'recorded_uses_wasm.json',
++    );
++
++    final stdinSink = CompleterIOSink();
++    resetFontSubsetInvocation(stdinSink: stdinSink);
++
++    final File inputFont = fileSystem.file(inputPath)..writeAsBytesSync(List<int>.filled(2500, 0));
++    fileSystem.file(outputPath)
++      ..createSync(recursive: true)
++      ..writeAsBytesSync(List<int>.filled(1200, 0));
++
++    expect(
++      await iconTreeShaker.subsetFont(
++        input: inputFont,
++        outputPath: outputPath,
++        relativePath: relativePath,
++      ),
++      true,
++    );
++
++    final String stdin = stdinSink.getAndClear();
++    expect(stdin, contains('59470'));
++    expect(stdin, contains('59471'));
++    expect(stdin, contains('optional:32'));
++    expect(processManager, hasNoRemainingExpectations);
++  });
++
++  testWithoutContext(
++    'Non-constant instance of non-Flutter IconData does not fail icon tree shaking',
++    () async {
++      final Environment environment = createEnvironment(<String, String>{
++        kIconTreeShakerFlag: 'true',
++        kBuildMode: 'release',
++      });
++      final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++      final iconTreeShaker = IconTreeShaker(
++        environment,
++        fontManifestContent,
++        logger: logger,
++        processManager: processManager,
++        fileSystem: fileSystem,
++        artifacts: artifacts,
++        targetPlatform: TargetPlatform.android,
++      );
++
++      const customLibrary = Library('package:my_package/custom_icon_data.dart');
++      const customIconDataClass = Class('IconData', customLibrary);
++      const customOtherClass = Class('MyIconData', customLibrary);
++
++      final String mixedRecordings = json.encode(
++        Recordings(
++          calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++          instances: <DefinitionWithInstances, List<InstanceReference>>{
++            iconDataClass: <InstanceReference>[
++              const InstanceConstantReference(
++                instanceConstant: InstanceConstant(
++                  definition: iconDataClass,
++                  fields: <String, Constant>{
++                    'codePoint': IntConstant(59470),
++                    'fontFamily': StringConstant('MaterialIcons'),
++                  },
++                ),
++                loadingUnit: rootLoadingUnit,
++              ),
++            ],
++            customIconDataClass: <InstanceReference>[
++              const InstanceCreationReference(
++                definition: customIconDataClass,
++                loadingUnit: rootLoadingUnit,
++                positionalArguments: <MaybeConstant>[NonConstant()],
++                namedArguments: <String, MaybeConstant>{},
++              ),
++            ],
++            customOtherClass: <InstanceReference>[
++              const InstanceCreationReference(
++                definition: customOtherClass,
++                loadingUnit: rootLoadingUnit,
++                positionalArguments: <MaybeConstant>[NonConstant()],
++                namedArguments: <String, MaybeConstant>{},
++              ),
++            ],
++          },
++        ).toJson(),
++      );
++
++      writeRecordedUsesFile(appDill.path, content: mixedRecordings);
++
++      final stdinSink = CompleterIOSink();
++      resetFontSubsetInvocation(stdinSink: stdinSink);
++
++      final File inputFont = fileSystem.file(inputPath)
++        ..writeAsBytesSync(List<int>.filled(2500, 0));
++      fileSystem.file(outputPath)
++        ..createSync(recursive: true)
++        ..writeAsBytesSync(List<int>.filled(1200, 0));
++
++      final bool subsetted = await iconTreeShaker.subsetFont(
++        input: inputFont,
++        outputPath: outputPath,
++        relativePath: relativePath,
++      );
++
++      expect(subsetted, true);
++      expect(stdinSink.getAndClear(), '59470\n');
++      expect(processManager, hasNoRemainingExpectations);
++    },
++  );
++
++  testWithoutContext('Skips empty recorded uses files', () async {
++    final Environment environment = createEnvironment(<String, String>{
++      kIconTreeShakerFlag: 'true',
++      kBuildMode: 'release',
++    });
++    final File appDill = environment.buildDir.childFile('app.dill')..createSync(recursive: true);
++
++    final iconTreeShaker = IconTreeShaker(
++      environment,
++      fontManifestContent,
++      logger: logger,
++      processManager: processManager,
++      fileSystem: fileSystem,
++      artifacts: artifacts,
++      targetPlatform: TargetPlatform.web_javascript,
++    );
++
++    writeRecordedUsesFile(appDill.path, content: '', fileName: 'recorded_uses_js.json');
++    writeRecordedUsesFile(
++      appDill.path,
++      content: validRecordedUsesResult,
++      fileName: 'recorded_uses_wasm.json',
++    );
++
++    final stdinSink = CompleterIOSink();
++    resetFontSubsetInvocation(stdinSink: stdinSink);
++
++    final File inputFont = fileSystem.file(inputPath)..writeAsBytesSync(List<int>.filled(2500, 0));
++    fileSystem.file(outputPath)
++      ..createSync(recursive: true)
++      ..writeAsBytesSync(List<int>.filled(1200, 0));
++
++    expect(
++      await iconTreeShaker.subsetFont(
++        input: inputFont,
++        outputPath: outputPath,
++        relativePath: relativePath,
++      ),
++      true,
++    );
++
++    final String stdin = stdinSink.getAndClear();
++    expect(stdin, contains('59470'));
++    expect(processManager, hasNoRemainingExpectations);
++  });
+ }
+ 
+-const validConstFinderResult = '''
+-{
+-  "constantInstances": [
+-    {
+-      "codePoint": 59470,
+-      "fontFamily": "MaterialIcons",
+-      "fontPackage": null,
+-      "matchTextDirection": false
+-    }
+-  ],
+-  "nonConstantLocations": []
+-}
+-''';
+-
+-const emptyConstFinderResult = '''
+-{
+-  "constantInstances": [
+-    {
+-      "codePoint": 59470,
+-      "fontFamily": null,
+-      "fontPackage": null,
+-      "matchTextDirection": false
+-    }
+-  ],
+-  "nonConstantLocations": []
+-}
+-''';
+-
+-const constFinderResultWithInvalid = '''
+-{
+-  "constantInstances": [
+-    {
+-      "codePoint": 59470,
+-      "fontFamily": "MaterialIcons",
+-      "fontPackage": null,
+-      "matchTextDirection": false
+-    }
+-  ],
+-  "nonConstantLocations": [
+-    {
+-      "file": "file:///Path/to/hello_world/lib/file.dart",
+-      "line": 19,
+-      "column": 11
+-    }
+-  ]
+-}
+-''';
++const Library iconDataLibrary = Library('package:flutter/src/widgets/icon_data.dart');
++const Class iconDataClass = Class('IconData', iconDataLibrary);
++const LoadingUnit rootLoadingUnit = LoadingUnit('root');
++
++// Generated from: const IconData(0xe84e, fontFamily: 'MaterialIcons')
++final String validRecordedUsesResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceConstantReference(
++          instanceConstant: InstanceConstant(
++            definition: iconDataClass,
++            fields: <String, Constant>{
++              'codePoint': IntConstant(59470),
++              'fontFamily': StringConstant('MaterialIcons'),
++            },
++          ),
++          loadingUnit: rootLoadingUnit,
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: const IconData(0xe84f, fontFamily: 'MaterialIcons')
++final String validRecordedUsesSecondResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceConstantReference(
++          instanceConstant: InstanceConstant(
++            definition: iconDataClass,
++            fields: <String, Constant>{
++              'codePoint': IntConstant(59471),
++              'fontFamily': StringConstant('MaterialIcons'),
++            },
++          ),
++          loadingUnit: rootLoadingUnit,
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: IconData(0xe84e, fontFamily: 'MaterialIcons')
++final String validRecordedUsesCreationResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceCreationReference(
++          definition: iconDataClass,
++          loadingUnit: rootLoadingUnit,
++          positionalArguments: <MaybeConstant>[IntConstant(59470)],
++          namedArguments: <String, MaybeConstant>{'fontFamily': StringConstant('MaterialIcons')},
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: const IconData(0xe84e)
++final String emptyRecordedUsesResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceConstantReference(
++          instanceConstant: InstanceConstant(
++            definition: iconDataClass,
++            fields: <String, Constant>{
++              'codePoint': IntConstant(59470),
++              'fontFamily': NullConstant(),
++            },
++          ),
++          loadingUnit: rootLoadingUnit,
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: IconData(codePoint) (where codePoint is a non-const variable)
++final String recordedUsesWithInvalidResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceCreationReference(
++          definition: iconDataClass,
++          loadingUnit: rootLoadingUnit,
++          positionalArguments: <MaybeConstant>[NonConstant()],
++          namedArguments: <String, MaybeConstant>{},
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: IconData(codePoint, fontFamily: 'MaterialIcons') (where codePoint is a non-const variable)
++final String recordedUsesNonConstantCreationResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const InstanceCreationReference(
++          definition: iconDataClass,
++          loadingUnit: rootLoadingUnit,
++          positionalArguments: <MaybeConstant>[NonConstant()],
++          namedArguments: <String, MaybeConstant>{'fontFamily': StringConstant('MaterialIcons')},
++        ),
++      ],
++    },
++  ).toJson(),
++);
++
++// Generated from: const fn = IconData.new;
++final String recordedUsesTearoffResult = json.encode(
++  Recordings(
++    calls: <DefinitionWithStaticCalls, List<CallReference>>{},
++    instances: <DefinitionWithInstances, List<InstanceReference>>{
++      iconDataClass: <InstanceReference>[
++        const ConstructorTearoffReference(definition: iconDataClass, loadingUnit: rootLoadingUnit),
++      ],
++    },
++  ).toJson(),
++);
+ 
+ const validFontManifestJson = '''
+ [
+diff --git a/packages/flutter/lib/foundation.dart b/packages/flutter/lib/foundation.dart
+--- a/packages/flutter/lib/foundation.dart
++++ b/packages/flutter/lib/foundation.dart
+@@ -11,6 +11,7 @@
+ 
+ export 'package:meta/meta.dart'
+     show
++        RecordUse,
+         factory,
+         immutable,
+         internal,
+diff --git a/packages/flutter/lib/src/widgets/icon_data.dart b/packages/flutter/lib/src/widgets/icon_data.dart
+--- a/packages/flutter/lib/src/widgets/icon_data.dart
++++ b/packages/flutter/lib/src/widgets/icon_data.dart
+@@ -19,6 +19,7 @@
+ /// In release builds, the Flutter tool will tree shake out of bundled fonts
+ /// the code points (or instances of [IconData]) which are not referenced from
+ /// Dart app code. See the [staticIconProvider] annotation for more details.
++@RecordUse()
+ @immutable
+ final class IconData {
+   /// Creates icon data.
+diff --git a/packages/flutter_tools/pubspec.yaml b/packages/flutter_tools/pubspec.yaml
+--- a/packages/flutter_tools/pubspec.yaml
++++ b/packages/flutter_tools/pubspec.yaml
+@@ -58,6 +58,7 @@
+   pubspec_parse: 1.5.0
+ 
+   graphs: 2.3.2
++  record_use: 1.1.2-wip
+   hooks_runner: 1.1.1
+   hooks: 1.0.2
+   code_assets: 1.0.0
+diff --git a/packages/flutter_tools/lib/src/build_system/targets/common.dart b/packages/flutter_tools/lib/src/build_system/targets/common.dart
+--- a/packages/flutter_tools/lib/src/build_system/targets/common.dart
++++ b/packages/flutter_tools/lib/src/build_system/targets/common.dart
+@@ -156,7 +156,7 @@
+   @override
+   List<Source> get outputs => const <Source>[
+     Source.pattern('{BUILD_DIR}/${KernelSnapshot.dillName}'),
+-    // TODO(mosuem): Should output resources.json. https://github.com/flutter/flutter/issues/146263
++    Source.pattern('{BUILD_DIR}/${KernelSnapshot.recordedUsesFileName}'),
+   ];
+ 
+   static const depfile = 'kernel_snapshot_program.d';
+@@ -171,6 +171,8 @@
+   ];
+ 
+   static const dillName = 'app.dill';
++  static const recordedUsesFileName = 'recorded_uses.json';
++  static const recordedUsesEmptyContent = '{}';
+ 
+   @override
+   Future<void> build(Environment environment) async {
+@@ -204,6 +206,13 @@
+       environment.defines,
+       kExtraFrontEndOptions,
+     );
++    final File recordedUsesFile = environment.buildDir.childFile(recordedUsesFileName);
++    if (buildMode.isPrecompiled) {
++      // Both icon tree shaking and recorded-use consumers depend on this output.
++      extraFrontEndOptions.add('--recorded-uses=${recordedUsesFile.path}');
++    } else {
++      recordedUsesFile.writeAsStringSync(recordedUsesEmptyContent);
++    }
+     final List<String>? fileSystemRoots = environment.defines[kFileSystemRoots]?.split(',');
+     final String? fileSystemScheme = environment.defines[kFileSystemScheme];
+ 
+@@ -293,6 +302,9 @@
+     if (output == null || output.errorCount != 0) {
+       throw Exception();
+     }
++    if (buildMode.isPrecompiled && !recordedUsesFile.existsSync()) {
++      throw Exception('$recordedUsesFileName was not generated by the compiler.');
++    }
+   }
+ 
+   Future<void> _addFlavorToDartDefines(
+diff --git a/packages/flutter_tools/lib/src/artifacts.dart b/packages/flutter_tools/lib/src/artifacts.dart
+--- a/packages/flutter_tools/lib/src/artifacts.dart
++++ b/packages/flutter_tools/lib/src/artifacts.dart
+@@ -82,7 +82,6 @@
+ 
+   /// Tools related to subsetting or icon font files.
+   fontSubset,
+-  constFinder,
+ 
+   /// The location of file generators.
+   flutterToolsFileGenerators,
+@@ -236,8 +235,6 @@
+       return 'flutter$jitOrAot${productOrNo}_runner-0.far';
+     case Artifact.fontSubset:
+       return 'font-subset$exe';
+-    case Artifact.constFinder:
+-      return 'const_finder.dart.snapshot';
+     case Artifact.flutterToolsFileGenerators:
+       return '';
+   }
+@@ -562,7 +559,6 @@
+       case Artifact.engineDartBinary:
+       case Artifact.engineDartAotRuntime:
+       case Artifact.frontendServerSnapshotForEngineDartSdk:
+-      case Artifact.constFinder:
+       case Artifact.flutterFramework:
+       case Artifact.flutterFrameworkDsym:
+       case Artifact.flutterMacOSFramework:
+@@ -618,7 +614,6 @@
+       case Artifact.engineDartBinary:
+       case Artifact.engineDartAotRuntime:
+       case Artifact.frontendServerSnapshotForEngineDartSdk:
+-      case Artifact.constFinder:
+       case Artifact.flutterFramework:
+       case Artifact.flutterFrameworkDsym:
+       case Artifact.flutterMacOSFramework:
+@@ -670,7 +665,6 @@
+       case Artifact.engineDartBinary:
+       case Artifact.engineDartAotRuntime:
+       case Artifact.frontendServerSnapshotForEngineDartSdk:
+-      case Artifact.constFinder:
+       case Artifact.flutterMacOSFramework:
+       case Artifact.flutterMacOSFrameworkDsym:
+       case Artifact.flutterMacOSXcframework:
+@@ -722,7 +716,6 @@
+       case Artifact.fuchsiaFlutterRunner:
+         final String artifactFileName = _artifactToFileName(artifact, _platform, mode)!;
+         return _fileSystem.path.join(root, runtime, artifactFileName);
+-      case Artifact.constFinder:
+       case Artifact.flutterFramework:
+       case Artifact.flutterFrameworkDsym:
+       case Artifact.flutterMacOSFramework:
+@@ -865,7 +858,6 @@
+           _artifactToFileName(artifact, _platform),
+         );
+       case Artifact.fontSubset:
+-      case Artifact.constFinder:
+         return _cache
+             .getArtifactDirectory('engine')
+             .childDirectory(_enginePlatformDirectoryName(platform))
+@@ -1293,8 +1285,6 @@
+         );
+       case Artifact.fontSubset:
+         return _fileSystem.path.join(_hostEngineOutPath, artifactFileName);
+-      case Artifact.constFinder:
+-        return _fileSystem.path.join(_hostEngineOutPath, 'gen', artifactFileName);
+       case Artifact.linuxDesktopPath:
+       case Artifact.linuxHeaders:
+       case Artifact.windowsDesktopPath:
+@@ -1490,7 +1480,6 @@
+         case Artifact.fuchsiaKernelCompiler:
+         case Artifact.fuchsiaFlutterRunner:
+         case Artifact.fontSubset:
+-        case Artifact.constFinder:
+         case Artifact.flutterToolsFileGenerators:
+           break;
+       }
+diff --git a/engine/src/flutter/BUILD.gn b/engine/src/flutter/BUILD.gn
+--- a/engine/src/flutter/BUILD.gn
++++ b/engine/src/flutter/BUILD.gn
+@@ -146,7 +146,6 @@
+       "//flutter/build/dart/test:gen_dartcli_call",
+       "//flutter/build/dart/test:gen_executable_call",
+       "//flutter/shell/testing",
+-      "//flutter/tools/const_finder",
+       "//flutter/tools/engine_tool:tests",
+       "//flutter/tools/font_subset",
+     ]
+diff --git a/engine/src/flutter/pubspec.yaml b/engine/src/flutter/pubspec.yaml
+--- a/engine/src/flutter/pubspec.yaml
++++ b/engine/src/flutter/pubspec.yaml
+@@ -96,7 +96,6 @@
+   - tools/clang_tidy
+   - tools/clangd_check
+   - tools/compare_goldens
+-  - tools/const_finder
+   - tools/engine_tool
+   - tools/header_guard_check
+   - tools/gen_web_locale_keymap
+@@ -222,8 +221,6 @@
+     path: ./third_party/dart/pkg/js
+   json_rpc_2:
+     path: ./third_party/dart/third_party/pkg/tools/pkgs/json_rpc_2
+-  kernel:
+-    path: ./third_party/dart/pkg/kernel
+   logging:
+     path: ./third_party/dart/third_party/pkg/core/pkgs/logging
+   matcher:
+diff --git a/engine/src/flutter/testing/run_tests.py b/engine/src/flutter/testing/run_tests.py
+--- a/engine/src/flutter/testing/run_tests.py
++++ b/engine/src/flutter/testing/run_tests.py
+@@ -1069,7 +1069,6 @@
+       os.path.join('flutter', 'tools', 'api_check'),
+       os.path.join('flutter', 'tools', 'build_bucket_golden_scraper'),
+       os.path.join('flutter', 'tools', 'clang_tidy'),
+-      os.path.join('flutter', 'tools', 'const_finder'),
+       os.path.join('flutter', 'tools', 'engine_tool'),
+       os.path.join('flutter', 'tools', 'githooks'),
+       os.path.join('flutter', 'tools', 'header_guard_check'),
+diff --git a/engine/src/flutter/tools/const_finder/.gitignore b/engine/src/flutter/tools/const_finder/.gitignore
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/.gitignore
++++ /dev/null
+@@ -1,5 +0,0 @@
+-*.dill
+-
+-!test/fixtures/.dart_tool
+-!test/fixtures/.dart_tool/package_config.json
+-!test/fixtures/.packages
+diff --git a/engine/src/flutter/tools/const_finder/BUILD.gn b/engine/src/flutter/tools/const_finder/BUILD.gn
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/BUILD.gn
++++ /dev/null
+@@ -1,16 +0,0 @@
+-# Copyright 2013 The Flutter Authors. All rights reserved.
+-# Use of this source code is governed by a BSD-style license that can be
+-# found in the LICENSE file.
+-
+-import("//flutter/build/dart/rules.gni")
+-
+-application_snapshot("const_finder") {
+-  main_dart = "bin/main.dart"
+-  snapshot_kind = "kernel"
+-
+-  training_args = [ "--help" ]
+-
+-  inputs = [ "bin/main.dart" ]
+-
+-  deps = [ "//flutter/flutter_frontend_server:frontend_server" ]
+-}
+diff --git a/engine/src/flutter/tools/const_finder/README.md b/engine/src/flutter/tools/const_finder/README.md
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/README.md
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Const Finder
+-
+-This program uses package:kernel from the Dart SDK in //third_party.
+-
+-A snapshot is created via the build rules in BUILD.gn. This is then vended
+-to the Flutter tool, which uses it to find `const` creations of `IconData`
+-classes. The information from this can then be passed to the `font-subset` tool
+-to create a smaller icon font file specific to the application.
+-
+-Once [flutter/flutter#47162](https://github.com/flutter/flutter/issues/47162) is
+-resolved, this package should be moved to the flutter tool.
+diff --git a/engine/src/flutter/tools/const_finder/bin/main.dart b/engine/src/flutter/tools/const_finder/bin/main.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/bin/main.dart
++++ /dev/null
+@@ -1,114 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-import 'dart:convert';
+-import 'dart:io';
+-
+-import 'package:args/args.dart';
+-import 'package:kernel/const_finder.dart';
+-
+-void main(List<String> args) {
+-  final parser = ArgParser();
+-  parser
+-    ..addSeparator(
+-      'Finds constant instances of a specified class from the\n'
+-      'specified package, and outputs JSON like the following:',
+-    )
+-    ..addSeparator('''
+-  {
+-    "constantInstances": [
+-      {
+-        "codePoint": 59470,
+-        "fontFamily": "MaterialIcons",
+-        "fontPackage": null,
+-        "matchTextDirection": false
+-      }
+-    ],
+-    "nonConstantInstances": [
+-      {
+-        "file": "file:///Path/to/hello_world/lib/file.dart",
+-        "line": 19,
+-        "column": 11
+-      }
+-    ]
+-  }''')
+-    ..addSeparator(
+-      'Where the "constantInstances" is a list of objects containing\n'
+-      'the properties passed to the const constructor of the class, and\n'
+-      '"nonConstantInstances" is a list of source locations of non-constant\n'
+-      'creation of the specified class. Non-constant creation cannot be\n'
+-      'statically evaluated by this tool, and callers may wish to treat them\n'
+-      'as errors. The non-constant creation may include entries that are not\n'
+-      'reachable at runtime.',
+-    )
+-    ..addSeparator('Required arguments:')
+-    ..addOption(
+-      'kernel-file',
+-      valueHelp: 'path/to/main.dill',
+-      help:
+-          'The path to a kernel file to parse, which was created from the '
+-          'main-package-uri library.',
+-      mandatory: true,
+-    )
+-    ..addOption(
+-      'class-library-uri',
+-      mandatory: true,
+-      help: 'The package: URI of the class to find.',
+-      valueHelp: 'package:flutter/src/widgets/icon_data.dart',
+-    )
+-    ..addOption(
+-      'class-name',
+-      help: 'The class name for the class to find.',
+-      valueHelp: 'IconData',
+-      mandatory: true,
+-    )
+-    ..addSeparator('Optional arguments:')
+-    ..addFlag('pretty', negatable: false, help: 'Pretty print JSON output (defaults to false).')
+-    ..addFlag('help', abbr: 'h', negatable: false, help: 'Print usage and exit')
+-    ..addOption(
+-      'annotation-class-name',
+-      help:
+-          'The class name of the annotation for classes that should be '
+-          'ignored.',
+-      valueHelp: 'StaticIconProvider',
+-    )
+-    ..addOption(
+-      'annotation-class-library-uri',
+-      help:
+-          'The package: URI of the class of the annotation for classes '
+-          'that should be ignored.',
+-      valueHelp: 'package:flutter/src/material/icons.dart',
+-    );
+-
+-  final ArgResults argResults = parser.parse(args);
+-  T getArg<T>(String name) => argResults[name] as T;
+-
+-  final String? annotationClassName = getArg<String?>('annotation-class-name');
+-  final String? annotationClassLibraryUri = getArg<String?>('annotation-class-library-uri');
+-
+-  final annotationClassNameProvided = annotationClassName != null;
+-  final annotationClassLibraryUriProvided = annotationClassLibraryUri != null;
+-  if (annotationClassNameProvided != annotationClassLibraryUriProvided) {
+-    throw StateError(
+-      'If either "--annotation-class-name" or "--annotation-class-library-uri" are provided they both must be',
+-    );
+-  }
+-
+-  if (getArg<bool>('help')) {
+-    stdout.writeln(parser.usage);
+-    exit(0);
+-  }
+-
+-  final finder = ConstFinder(
+-    kernelFilePath: getArg<String>('kernel-file'),
+-    classLibraryUri: getArg<String>('class-library-uri'),
+-    className: getArg<String>('class-name'),
+-    annotationClassName: annotationClassName,
+-    annotationClassLibraryUri: annotationClassLibraryUri,
+-  );
+-
+-  final encoder = getArg<bool>('pretty') ? const JsonEncoder.withIndent('  ') : const JsonEncoder();
+-
+-  stdout.writeln(encoder.convert(finder.findInstances()));
+-}
+diff --git a/engine/src/flutter/tools/const_finder/pubspec.yaml b/engine/src/flutter/tools/const_finder/pubspec.yaml
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/pubspec.yaml
++++ /dev/null
+@@ -1,23 +0,0 @@
+-# Copyright 2013 The Flutter Authors. All rights reserved.
+-# Use of this source code is governed by a BSD-style license that can be
+-# found in the LICENSE file.
+-
+-name: const_finder
+-publish_to: none
+-
+-# Required for workspace support.
+-environment:
+-  sdk: ^3.10.0-0
+-
+-# This package is managed as part of the engine workspace.
+-resolution: workspace
+-
+-dependencies:
+-  args: any
+-  kernel: any
+-
+-dev_dependencies:
+-  collection: any
+-  engine_repo_tools: any
+-  path: any
+-  test: any
+diff --git a/engine/src/flutter/tools/const_finder/test/const_finder_test.dart b/engine/src/flutter/tools/const_finder/test/const_finder_test.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/const_finder_test.dart
++++ /dev/null
+@@ -1,332 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-import 'dart:convert';
+-import 'dart:io' as io;
+-
+-import 'package:engine_repo_tools/engine_repo_tools.dart';
+-import 'package:kernel/const_finder.dart';
+-import 'package:path/path.dart' as path;
+-import 'package:test/test.dart';
+-
+-void main() {
+-  final engine = Engine.findWithin();
+-  String? buildDir = io.Platform.environment['FLUTTER_BUILD_DIRECTORY'];
+-  buildDir ??= engine.latestOutput()?.path.path;
+-  if (buildDir == null) {
+-    fail('No build directory found. Set FLUTTER_BUILD_DIRECTORY');
+-  }
+-
+-  final String fixturesPath = path.join(
+-    engine.flutterDir.path,
+-    'tools',
+-    'const_finder',
+-    'test',
+-    'fixtures',
+-  );
+-  final String fixturesUrl = io.Platform.isWindows
+-      ? '/$fixturesPath'.replaceAll(io.Platform.pathSeparator, '/')
+-      : fixturesPath;
+-
+-  final String frontendServerSnapshot = path.join(
+-    buildDir,
+-    'gen',
+-    'frontend_server_aot.dart.snapshot',
+-  );
+-  final String flutterPatchedSdk = path.join(buildDir, 'flutter_patched_sdk');
+-  final String librariesDotJson = path.join(flutterPatchedSdk, 'lib', 'libraries.json');
+-  final String packageConfig = path.join(fixturesPath, '.dart_tool', 'package_config.json');
+-
+-  final String dart = io.Platform.resolvedExecutable;
+-  final String dartaotruntime = path.join(
+-    path.dirname(io.Platform.resolvedExecutable),
+-    'dartaotruntime',
+-  );
+-
+-  void compileAOTDill({required String sourcePath, required String dillPath}) {
+-    final io.ProcessResult result = io.Process.runSync(dartaotruntime, [
+-      frontendServerSnapshot,
+-      '--sdk-root=$flutterPatchedSdk',
+-      '--target=flutter',
+-      '--aot',
+-      '--tfa',
+-      '--packages=$packageConfig',
+-      '--output-dill=$dillPath',
+-      sourcePath,
+-    ]);
+-    printOnFailure(result.stdout.toString());
+-    printOnFailure(result.stderr.toString());
+-    if (result.exitCode != 0) {
+-      fail('Failed to compile AOT dill');
+-    }
+-    addTearDown(() => io.File(dillPath).deleteSync());
+-  }
+-
+-  void compileDart2JSDill({required String sourcePath, required String dillPath}) {
+-    final io.ProcessResult result = io.Process.runSync(dart, [
+-      'compile',
+-      'js',
+-      '--libraries-spec=$librariesDotJson',
+-      '-Ddart.vm.product=true',
+-      '-o',
+-      dillPath,
+-      '--packages=$packageConfig',
+-      '--cfe-only',
+-      sourcePath,
+-    ]);
+-    printOnFailure(result.stdout.toString());
+-    printOnFailure(result.stderr.toString());
+-    if (result.exitCode != 0) {
+-      fail('Failed to compile Dart2JS dill');
+-    }
+-    addTearDown(() => io.File(dillPath).deleteSync());
+-  }
+-
+-  test('box_frontend (aot)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'box.dart');
+-    final String dillPath = path.join(fixturesPath, 'box_frontend.dill');
+-    compileAOTDill(sourcePath: sourcePath, dillPath: dillPath);
+-    final finder = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/box.dart',
+-      className: 'Box',
+-    );
+-
+-    // Will timeout if we did things wrong.
+-    jsonEncode(finder.findInstances());
+-  });
+-
+-  test('box_web (dart2js)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'box.dart');
+-    final String dillPath = path.join(fixturesPath, 'box_web.dill');
+-    compileDart2JSDill(sourcePath: sourcePath, dillPath: dillPath);
+-    final finder = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/box.dart',
+-      className: 'Box',
+-    );
+-
+-    // Will timeout if we did things wrong.
+-    jsonEncode(finder.findInstances());
+-  });
+-
+-  test('consts_frontend (aot)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'consts.dart');
+-    final String dillPath = path.join(fixturesPath, 'consts_frontend.dill');
+-    compileAOTDill(sourcePath: sourcePath, dillPath: dillPath);
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-    ).findInstances();
+-
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': '100', 'intValue': 100, 'targetValue': null},
+-        {'stringValue': '102', 'intValue': 102, 'targetValue': null},
+-        {'stringValue': '101', 'intValue': 101},
+-        {'stringValue': '103', 'intValue': 103, 'targetValue': null},
+-        {'stringValue': '105', 'intValue': 105, 'targetValue': null},
+-        {'stringValue': '104', 'intValue': 104},
+-        {'stringValue': '106', 'intValue': 106, 'targetValue': null},
+-        {'stringValue': '108', 'intValue': 108, 'targetValue': null},
+-        {'stringValue': '107', 'intValue': 107},
+-        {'stringValue': '1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': '4', 'intValue': 4, 'targetValue': null},
+-        {'stringValue': '2', 'intValue': 2},
+-        {'stringValue': '6', 'intValue': 6, 'targetValue': null},
+-        {'stringValue': '8', 'intValue': 8, 'targetValue': null},
+-        {'stringValue': '10', 'intValue': 10, 'targetValue': null},
+-        {'stringValue': '9', 'intValue': 9},
+-        {'stringValue': '7', 'intValue': 7, 'targetValue': null},
+-        {'stringValue': '11', 'intValue': 11, 'targetValue': null},
+-        {'stringValue': '12', 'intValue': 12, 'targetValue': null},
+-        {'stringValue': 'package', 'intValue': -1, 'targetValue': null},
+-      ]),
+-    );
+-    expect(nonConstantLocations, isEmpty);
+-  });
+-
+-  test('consts_web (dart2js)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'consts.dart');
+-    final String dillPath = path.join(fixturesPath, 'consts_web.dill');
+-    compileDart2JSDill(sourcePath: sourcePath, dillPath: dillPath);
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-    ).findInstances();
+-
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': '100', 'intValue': 100, 'targetValue': null},
+-        {'stringValue': '102', 'intValue': 102, 'targetValue': null},
+-        {'stringValue': '101', 'intValue': 101},
+-        {'stringValue': '103', 'intValue': 103, 'targetValue': null},
+-        {'stringValue': '105', 'intValue': 105, 'targetValue': null},
+-        {'stringValue': '104', 'intValue': 104},
+-        {'stringValue': '106', 'intValue': 106, 'targetValue': null},
+-        {'stringValue': '108', 'intValue': 108, 'targetValue': null},
+-        {'stringValue': '107', 'intValue': 107},
+-        {'stringValue': '1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': '4', 'intValue': 4, 'targetValue': null},
+-        {'stringValue': '2', 'intValue': 2},
+-        {'stringValue': '6', 'intValue': 6, 'targetValue': null},
+-        {'stringValue': '8', 'intValue': 8, 'targetValue': null},
+-        {'stringValue': '10', 'intValue': 10, 'targetValue': null},
+-        {'stringValue': '9', 'intValue': 9},
+-        {'stringValue': '7', 'intValue': 7, 'targetValue': null},
+-        {'stringValue': '11', 'intValue': 11, 'targetValue': null},
+-        {'stringValue': '12', 'intValue': 12, 'targetValue': null},
+-        {'stringValue': 'package', 'intValue': -1, 'targetValue': null},
+-      ]),
+-    );
+-
+-    expect(nonConstantLocations, [
+-      {'file': 'file://$fixturesUrl/pkg/package.dart', 'line': 14, 'column': 18},
+-    ]);
+-  });
+-
+-  test('consts_and_non_frontend (aot)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'consts_and_non.dart');
+-    final String dillPath = path.join(fixturesPath, 'consts_and_non_frontend.dill');
+-    compileAOTDill(sourcePath: sourcePath, dillPath: dillPath);
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-    ).findInstances();
+-
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': '1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': '4', 'intValue': 4, 'targetValue': null},
+-        {'stringValue': '6', 'intValue': 6, 'targetValue': null},
+-        {'stringValue': '8', 'intValue': 8, 'targetValue': null},
+-        {'stringValue': '10', 'intValue': 10, 'targetValue': null},
+-        {'stringValue': '9', 'intValue': 9},
+-        {'stringValue': '7', 'intValue': 7, 'targetValue': null},
+-      ]),
+-    );
+-    expect(nonConstantLocations, [
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 14, 'column': 19},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 16, 'column': 19},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 16, 'column': 34},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 17, 'column': 19},
+-      {'file': 'file://$fixturesUrl/pkg/package.dart', 'line': 14, 'column': 18},
+-    ]);
+-  });
+-
+-  test('consts_and_non_web (dart2js)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'consts_and_non.dart');
+-    final String dillPath = path.join(fixturesPath, 'consts_and_non_web.dill');
+-    compileDart2JSDill(sourcePath: sourcePath, dillPath: dillPath);
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-    ).findInstances();
+-
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': '1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': '4', 'intValue': 4, 'targetValue': null},
+-        {'stringValue': '6', 'intValue': 6, 'targetValue': null},
+-        {'stringValue': '8', 'intValue': 8, 'targetValue': null},
+-        {'stringValue': '10', 'intValue': 10, 'targetValue': null},
+-        {'stringValue': '9', 'intValue': 9},
+-        {'stringValue': '7', 'intValue': 7, 'targetValue': null},
+-        {'stringValue': 'package', 'intValue': -1, 'targetValue': null},
+-      ]),
+-    );
+-
+-    expect(nonConstantLocations, [
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 14, 'column': 19},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 16, 'column': 19},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 16, 'column': 34},
+-      {'file': 'file://$fixturesUrl/lib/consts_and_non.dart', 'line': 17, 'column': 19},
+-      {'file': 'file://$fixturesUrl/pkg/package.dart', 'line': 14, 'column': 18},
+-    ]);
+-  });
+-
+-  test('static_icon_provider_frontend (aot)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'static_icon_provider.dart');
+-    final String dillPath = path.join(fixturesPath, 'static_icon_provider_frontend.dill');
+-    compileAOTDill(sourcePath: sourcePath, dillPath: dillPath);
+-    final finder = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-      annotationClassName: 'StaticIconProvider',
+-      annotationClassLibraryUri: 'package:const_finder_fixtures/static_icon_provider.dart',
+-    );
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = finder
+-        .findInstances();
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': 'used1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': 'used2', 'intValue': 2, 'targetValue': null},
+-      ]),
+-    );
+-
+-    // TODO(fujino): This should have non-constant locations from the use of
+-    // a tear-off, see https://github.com/flutter/flutter/issues/116797
+-    expect(nonConstantLocations, isEmpty);
+-  });
+-
+-  test('static_icon_provider_web (dart2js)', () {
+-    final String sourcePath = path.join(fixturesPath, 'lib', 'static_icon_provider.dart');
+-    final String dillPath = path.join(fixturesPath, 'static_icon_provider_web.dill');
+-    compileDart2JSDill(sourcePath: sourcePath, dillPath: dillPath);
+-    final finder = ConstFinder(
+-      kernelFilePath: dillPath,
+-      classLibraryUri: 'package:const_finder_fixtures/target.dart',
+-      className: 'Target',
+-      annotationClassName: 'StaticIconProvider',
+-      annotationClassLibraryUri: 'package:const_finder_fixtures/static_icon_provider.dart',
+-    );
+-
+-    final {
+-      'constantInstances': List<Object?> constantInstances,
+-      'nonConstantLocations': List<Object?> nonConstantLocations,
+-    } = finder
+-        .findInstances();
+-    expect(
+-      constantInstances,
+-      unorderedEquals([
+-        {'stringValue': 'used1', 'intValue': 1, 'targetValue': null},
+-        {'stringValue': 'used2', 'intValue': 2, 'targetValue': null},
+-      ]),
+-    );
+-
+-    // TODO(fujino): This should have non-constant locations from the use of
+-    // a tear-off, see https://github.com/flutter/flutter/issues/116797
+-    expect(nonConstantLocations, isEmpty);
+-  });
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/.dart_tool/package_config.json b/engine/src/flutter/tools/const_finder/test/fixtures/.dart_tool/package_config.json
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/.dart_tool/package_config.json
++++ /dev/null
+@@ -1,15 +0,0 @@
+-{
+-    "configVersion": 2,
+-    "packages": [
+-        {
+-            "name": "const_finder_fixtures",
+-            "rootUri": "../lib/",
+-            "languageVersion": "2.17"
+-        },
+-        {
+-            "name": "const_finder_fixtures_package",
+-            "rootUri": "../pkg/",
+-            "languageVersion": "2.17"
+-        }
+-    ]
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/.packages b/engine/src/flutter/tools/const_finder/test/fixtures/.packages
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/.packages
++++ /dev/null
+@@ -1,3 +0,0 @@
+-# Generated by pub on 2020-01-15 10:08:29.776333.
+-const_finder_fixtures:lib/
+-const_finder_fixtures_package:pkg/
+\ No newline at end of file
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/lib/box.dart b/engine/src/flutter/tools/const_finder/test/fixtures/lib/box.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/lib/box.dart
++++ /dev/null
+@@ -1,231 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-// If canonicalization uses deep structural hashing without memoizing, this
+-// will exhibit superlinear time.
+-
+-// Compare with Dart version of this test at:
+-// https://github.com/dart-lang/sdk/blob/ca3ad264a64937d5d336cd04dbf2746d1b7d8fc4/tests/language_2/canonicalize/hashing_memoize_instance_test.dart
+-
+-class Box {
+-  const Box(this.content1, this.content2);
+-  final Object? content1; // ignore: unreachable_from_main
+-  final Object? content2; // ignore: unreachable_from_main
+-}
+-
+-const Box box1_0 = Box(null, null);
+-const Box box1_1 = Box(box1_0, box1_0);
+-const Box box1_2 = Box(box1_1, box1_1);
+-const Box box1_3 = Box(box1_2, box1_2);
+-const Box box1_4 = Box(box1_3, box1_3);
+-const Box box1_5 = Box(box1_4, box1_4);
+-const Box box1_6 = Box(box1_5, box1_5);
+-const Box box1_7 = Box(box1_6, box1_6);
+-const Box box1_8 = Box(box1_7, box1_7);
+-const Box box1_9 = Box(box1_8, box1_8);
+-const Box box1_10 = Box(box1_9, box1_9);
+-const Box box1_11 = Box(box1_10, box1_10);
+-const Box box1_12 = Box(box1_11, box1_11);
+-const Box box1_13 = Box(box1_12, box1_12);
+-const Box box1_14 = Box(box1_13, box1_13);
+-const Box box1_15 = Box(box1_14, box1_14);
+-const Box box1_16 = Box(box1_15, box1_15);
+-const Box box1_17 = Box(box1_16, box1_16);
+-const Box box1_18 = Box(box1_17, box1_17);
+-const Box box1_19 = Box(box1_18, box1_18);
+-const Box box1_20 = Box(box1_19, box1_19);
+-const Box box1_21 = Box(box1_20, box1_20);
+-const Box box1_22 = Box(box1_21, box1_21);
+-const Box box1_23 = Box(box1_22, box1_22);
+-const Box box1_24 = Box(box1_23, box1_23);
+-const Box box1_25 = Box(box1_24, box1_24);
+-const Box box1_26 = Box(box1_25, box1_25);
+-const Box box1_27 = Box(box1_26, box1_26);
+-const Box box1_28 = Box(box1_27, box1_27);
+-const Box box1_29 = Box(box1_28, box1_28);
+-const Box box1_30 = Box(box1_29, box1_29);
+-const Box box1_31 = Box(box1_30, box1_30);
+-const Box box1_32 = Box(box1_31, box1_31);
+-const Box box1_33 = Box(box1_32, box1_32);
+-const Box box1_34 = Box(box1_33, box1_33);
+-const Box box1_35 = Box(box1_34, box1_34);
+-const Box box1_36 = Box(box1_35, box1_35);
+-const Box box1_37 = Box(box1_36, box1_36);
+-const Box box1_38 = Box(box1_37, box1_37);
+-const Box box1_39 = Box(box1_38, box1_38);
+-const Box box1_40 = Box(box1_39, box1_39);
+-const Box box1_41 = Box(box1_40, box1_40);
+-const Box box1_42 = Box(box1_41, box1_41);
+-const Box box1_43 = Box(box1_42, box1_42);
+-const Box box1_44 = Box(box1_43, box1_43);
+-const Box box1_45 = Box(box1_44, box1_44);
+-const Box box1_46 = Box(box1_45, box1_45);
+-const Box box1_47 = Box(box1_46, box1_46);
+-const Box box1_48 = Box(box1_47, box1_47);
+-const Box box1_49 = Box(box1_48, box1_48);
+-const Box box1_50 = Box(box1_49, box1_49);
+-const Box box1_51 = Box(box1_50, box1_50);
+-const Box box1_52 = Box(box1_51, box1_51);
+-const Box box1_53 = Box(box1_52, box1_52);
+-const Box box1_54 = Box(box1_53, box1_53);
+-const Box box1_55 = Box(box1_54, box1_54);
+-const Box box1_56 = Box(box1_55, box1_55);
+-const Box box1_57 = Box(box1_56, box1_56);
+-const Box box1_58 = Box(box1_57, box1_57);
+-const Box box1_59 = Box(box1_58, box1_58);
+-const Box box1_60 = Box(box1_59, box1_59);
+-const Box box1_61 = Box(box1_60, box1_60);
+-const Box box1_62 = Box(box1_61, box1_61);
+-const Box box1_63 = Box(box1_62, box1_62);
+-const Box box1_64 = Box(box1_63, box1_63);
+-const Box box1_65 = Box(box1_64, box1_64);
+-const Box box1_66 = Box(box1_65, box1_65);
+-const Box box1_67 = Box(box1_66, box1_66);
+-const Box box1_68 = Box(box1_67, box1_67);
+-const Box box1_69 = Box(box1_68, box1_68);
+-const Box box1_70 = Box(box1_69, box1_69);
+-const Box box1_71 = Box(box1_70, box1_70);
+-const Box box1_72 = Box(box1_71, box1_71);
+-const Box box1_73 = Box(box1_72, box1_72);
+-const Box box1_74 = Box(box1_73, box1_73);
+-const Box box1_75 = Box(box1_74, box1_74);
+-const Box box1_76 = Box(box1_75, box1_75);
+-const Box box1_77 = Box(box1_76, box1_76);
+-const Box box1_78 = Box(box1_77, box1_77);
+-const Box box1_79 = Box(box1_78, box1_78);
+-const Box box1_80 = Box(box1_79, box1_79);
+-const Box box1_81 = Box(box1_80, box1_80);
+-const Box box1_82 = Box(box1_81, box1_81);
+-const Box box1_83 = Box(box1_82, box1_82);
+-const Box box1_84 = Box(box1_83, box1_83);
+-const Box box1_85 = Box(box1_84, box1_84);
+-const Box box1_86 = Box(box1_85, box1_85);
+-const Box box1_87 = Box(box1_86, box1_86);
+-const Box box1_88 = Box(box1_87, box1_87);
+-const Box box1_89 = Box(box1_88, box1_88);
+-const Box box1_90 = Box(box1_89, box1_89);
+-const Box box1_91 = Box(box1_90, box1_90);
+-const Box box1_92 = Box(box1_91, box1_91);
+-const Box box1_93 = Box(box1_92, box1_92);
+-const Box box1_94 = Box(box1_93, box1_93);
+-const Box box1_95 = Box(box1_94, box1_94);
+-const Box box1_96 = Box(box1_95, box1_95);
+-const Box box1_97 = Box(box1_96, box1_96);
+-const Box box1_98 = Box(box1_97, box1_97);
+-const Box box1_99 = Box(box1_98, box1_98);
+-
+-const Box box2_0 = Box(null, null);
+-const Box box2_1 = Box(box2_0, box2_0);
+-const Box box2_2 = Box(box2_1, box2_1);
+-const Box box2_3 = Box(box2_2, box2_2);
+-const Box box2_4 = Box(box2_3, box2_3);
+-const Box box2_5 = Box(box2_4, box2_4);
+-const Box box2_6 = Box(box2_5, box2_5);
+-const Box box2_7 = Box(box2_6, box2_6);
+-const Box box2_8 = Box(box2_7, box2_7);
+-const Box box2_9 = Box(box2_8, box2_8);
+-const Box box2_10 = Box(box2_9, box2_9);
+-const Box box2_11 = Box(box2_10, box2_10);
+-const Box box2_12 = Box(box2_11, box2_11);
+-const Box box2_13 = Box(box2_12, box2_12);
+-const Box box2_14 = Box(box2_13, box2_13);
+-const Box box2_15 = Box(box2_14, box2_14);
+-const Box box2_16 = Box(box2_15, box2_15);
+-const Box box2_17 = Box(box2_16, box2_16);
+-const Box box2_18 = Box(box2_17, box2_17);
+-const Box box2_19 = Box(box2_18, box2_18);
+-const Box box2_20 = Box(box2_19, box2_19);
+-const Box box2_21 = Box(box2_20, box2_20);
+-const Box box2_22 = Box(box2_21, box2_21);
+-const Box box2_23 = Box(box2_22, box2_22);
+-const Box box2_24 = Box(box2_23, box2_23);
+-const Box box2_25 = Box(box2_24, box2_24);
+-const Box box2_26 = Box(box2_25, box2_25);
+-const Box box2_27 = Box(box2_26, box2_26);
+-const Box box2_28 = Box(box2_27, box2_27);
+-const Box box2_29 = Box(box2_28, box2_28);
+-const Box box2_30 = Box(box2_29, box2_29);
+-const Box box2_31 = Box(box2_30, box2_30);
+-const Box box2_32 = Box(box2_31, box2_31);
+-const Box box2_33 = Box(box2_32, box2_32);
+-const Box box2_34 = Box(box2_33, box2_33);
+-const Box box2_35 = Box(box2_34, box2_34);
+-const Box box2_36 = Box(box2_35, box2_35);
+-const Box box2_37 = Box(box2_36, box2_36);
+-const Box box2_38 = Box(box2_37, box2_37);
+-const Box box2_39 = Box(box2_38, box2_38);
+-const Box box2_40 = Box(box2_39, box2_39);
+-const Box box2_41 = Box(box2_40, box2_40);
+-const Box box2_42 = Box(box2_41, box2_41);
+-const Box box2_43 = Box(box2_42, box2_42);
+-const Box box2_44 = Box(box2_43, box2_43);
+-const Box box2_45 = Box(box2_44, box2_44);
+-const Box box2_46 = Box(box2_45, box2_45);
+-const Box box2_47 = Box(box2_46, box2_46);
+-const Box box2_48 = Box(box2_47, box2_47);
+-const Box box2_49 = Box(box2_48, box2_48);
+-const Box box2_50 = Box(box2_49, box2_49);
+-const Box box2_51 = Box(box2_50, box2_50);
+-const Box box2_52 = Box(box2_51, box2_51);
+-const Box box2_53 = Box(box2_52, box2_52);
+-const Box box2_54 = Box(box2_53, box2_53);
+-const Box box2_55 = Box(box2_54, box2_54);
+-const Box box2_56 = Box(box2_55, box2_55);
+-const Box box2_57 = Box(box2_56, box2_56);
+-const Box box2_58 = Box(box2_57, box2_57);
+-const Box box2_59 = Box(box2_58, box2_58);
+-const Box box2_60 = Box(box2_59, box2_59);
+-const Box box2_61 = Box(box2_60, box2_60);
+-const Box box2_62 = Box(box2_61, box2_61);
+-const Box box2_63 = Box(box2_62, box2_62);
+-const Box box2_64 = Box(box2_63, box2_63);
+-const Box box2_65 = Box(box2_64, box2_64);
+-const Box box2_66 = Box(box2_65, box2_65);
+-const Box box2_67 = Box(box2_66, box2_66);
+-const Box box2_68 = Box(box2_67, box2_67);
+-const Box box2_69 = Box(box2_68, box2_68);
+-const Box box2_70 = Box(box2_69, box2_69);
+-const Box box2_71 = Box(box2_70, box2_70);
+-const Box box2_72 = Box(box2_71, box2_71);
+-const Box box2_73 = Box(box2_72, box2_72);
+-const Box box2_74 = Box(box2_73, box2_73);
+-const Box box2_75 = Box(box2_74, box2_74);
+-const Box box2_76 = Box(box2_75, box2_75);
+-const Box box2_77 = Box(box2_76, box2_76);
+-const Box box2_78 = Box(box2_77, box2_77);
+-const Box box2_79 = Box(box2_78, box2_78);
+-const Box box2_80 = Box(box2_79, box2_79);
+-const Box box2_81 = Box(box2_80, box2_80);
+-const Box box2_82 = Box(box2_81, box2_81);
+-const Box box2_83 = Box(box2_82, box2_82);
+-const Box box2_84 = Box(box2_83, box2_83);
+-const Box box2_85 = Box(box2_84, box2_84);
+-const Box box2_86 = Box(box2_85, box2_85);
+-const Box box2_87 = Box(box2_86, box2_86);
+-const Box box2_88 = Box(box2_87, box2_87);
+-const Box box2_89 = Box(box2_88, box2_88);
+-const Box box2_90 = Box(box2_89, box2_89);
+-const Box box2_91 = Box(box2_90, box2_90);
+-const Box box2_92 = Box(box2_91, box2_91);
+-const Box box2_93 = Box(box2_92, box2_92);
+-const Box box2_94 = Box(box2_93, box2_93);
+-const Box box2_95 = Box(box2_94, box2_94);
+-const Box box2_96 = Box(box2_95, box2_95);
+-const Box box2_97 = Box(box2_96, box2_96);
+-const Box box2_98 = Box(box2_97, box2_97);
+-const Box box2_99 = Box(box2_98, box2_98);
+-
+-Object confuse(Box x) {
+-  try {
+-    throw x; // ignore: only_throw_errors
+-  } catch (e) {
+-    return e;
+-  }
+-}
+-
+-void main() {
+-  if (!identical(confuse(box1_99), confuse(box2_99))) {
+-    throw Exception('box1_99 !== box2_99');
+-  }
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts.dart b/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts.dart
++++ /dev/null
+@@ -1,76 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-// ignore_for_file: prefer_const_constructors, unused_local_variable
+-import 'dart:core';
+-
+-import 'package:const_finder_fixtures_package/package.dart';
+-
+-import 'target.dart';
+-
+-void main() {
+-  const target1 = Target('1', 1, null);
+-  const target2 = Target('2', 2, Target('4', 4, null));
+-  const target3 = Target('3', 3, Target('5', 5, null)); // should be tree shaken out.
+-  target1.hit();
+-  target2.hit();
+-
+-  blah(const Target('6', 6, null));
+-
+-  const ignoreMe = IgnoreMe(Target('7', 7, null)); // IgnoreMe is ignored but 7 is not.
+-  final ignoreMe2 = IgnoreMe(const Target('8', 8, null));
+-  final ignoreMe3 = IgnoreMe(const Target('9', 9, Target('10', 10, null)));
+-  print(ignoreMe);
+-  print(ignoreMe2);
+-  print(ignoreMe3);
+-
+-  createTargetInPackage();
+-
+-  final staticConstMap = StaticConstInitializer();
+-  staticConstMap.useOne(1);
+-
+-  const extendsTarget = ExtendsTarget('11', 11, null);
+-  extendsTarget.hit();
+-  const implementsTarget = ImplementsTarget('12', 12, null);
+-  implementsTarget.hit();
+-
+-  const mixedInTraget = MixedInTarget('13');
+-  mixedInTraget.hit();
+-}
+-
+-class IgnoreMe {
+-  const IgnoreMe(this.target);
+-
+-  final Target target;
+-
+-  @override
+-  String toString() => target.toString();
+-}
+-
+-class StaticConstInitializer {
+-  static const List<Target> targets = <Target>[
+-    Target('100', 100, null),
+-    Target('101', 101, Target('102', 102, null)),
+-  ];
+-
+-  static const Set<Target> targetSet = <Target>{
+-    Target('103', 103, null),
+-    Target('104', 104, Target('105', 105, null)),
+-  };
+-
+-  static const Map<int, Target> targetMap = <int, Target>{
+-    0: Target('106', 106, null),
+-    1: Target('107', 107, Target('108', 108, null)),
+-  };
+-
+-  void useOne(int index) {
+-    targets[index].hit();
+-    targetSet.skip(index).first.hit();
+-    targetMap[index]!.hit();
+-  }
+-}
+-
+-void blah(Target target) {
+-  print(target);
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts_and_non.dart b/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts_and_non.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/lib/consts_and_non.dart
++++ /dev/null
+@@ -1,44 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-// ignore_for_file: prefer_const_constructors, unused_local_variable
+-import 'dart:core';
+-
+-import 'package:const_finder_fixtures_package/package.dart';
+-
+-import 'target.dart';
+-
+-void main() {
+-  const target1 = Target('1', 1, null);
+-  final target2 = Target('2', 2, const Target('4', 4, null));
+-
+-  final target3 = Target('3', 3, Target('5', 5, null)); // should be tree shaken out.
+-  final target6 = Target('6', 6, null); // should be tree shaken out.
+-  target1.hit();
+-  target2.hit();
+-
+-  blah(const Target('6', 6, null));
+-
+-  const ignoreMe = IgnoreMe(Target('7', 7, null)); // IgnoreMe is ignored but 7 is not.
+-  final ignoreMe2 = IgnoreMe(const Target('8', 8, null));
+-  final ignoreMe3 = IgnoreMe(const Target('9', 9, Target('10', 10, null)));
+-  print(ignoreMe);
+-  print(ignoreMe2);
+-  print(ignoreMe3);
+-
+-  createNonConstTargetInPackage();
+-}
+-
+-class IgnoreMe {
+-  const IgnoreMe(this.target);
+-
+-  final Target target;
+-
+-  @override
+-  String toString() => target.toString();
+-}
+-
+-void blah(Target target) {
+-  print(target);
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/lib/static_icon_provider.dart b/engine/src/flutter/tools/const_finder/test/fixtures/lib/static_icon_provider.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/lib/static_icon_provider.dart
++++ /dev/null
+@@ -1,31 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-import 'target.dart';
+-
+-void main() {
+-  Targets.used1.hit();
+-  Targets.used2.hit();
+-  final Target nonConstUsed3 = helper(Target.new);
+-  nonConstUsed3.hit();
+-}
+-
+-Target helper(Target Function(String, int, Target?) tearOff) {
+-  return tearOff('from tear-off', 3, null);
+-}
+-
+-@staticIconProvider
+-class Targets {
+-  static const Target used1 = Target('used1', 1, null);
+-  static const Target used2 = Target('used2', 2, null);
+-  static const Target unused1 = Target('unused1', 1, null); // ignore: unreachable_from_main
+-}
+-
+-// const_finder explicitly does not retain constants appearing within a class
+-// with this annotation.
+-class StaticIconProvider {
+-  const StaticIconProvider();
+-}
+-
+-const StaticIconProvider staticIconProvider = StaticIconProvider();
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/lib/target.dart b/engine/src/flutter/tools/const_finder/test/fixtures/lib/target.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/lib/target.dart
++++ /dev/null
+@@ -1,50 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-class Target {
+-  const Target(this.stringValue, this.intValue, this.targetValue);
+-
+-  final String stringValue;
+-  final int intValue;
+-  final Target? targetValue;
+-
+-  void hit() {
+-    print('$stringValue $intValue');
+-  }
+-}
+-
+-class ExtendsTarget extends Target {
+-  const ExtendsTarget(super.stringValue, super.intValue, super.targetValue);
+-}
+-
+-class ImplementsTarget implements Target {
+-  const ImplementsTarget(this.stringValue, this.intValue, this.targetValue);
+-
+-  @override
+-  final String stringValue;
+-  @override
+-  final int intValue;
+-  @override
+-  final Target? targetValue;
+-
+-  @override
+-  void hit() {
+-    print('ImplementsTarget - $stringValue $intValue');
+-  }
+-}
+-
+-mixin MixableTarget {
+-  String get val;
+-
+-  void hit() {
+-    print(val);
+-  }
+-}
+-
+-class MixedInTarget with MixableTarget {
+-  const MixedInTarget(this.val);
+-
+-  @override
+-  final String val;
+-}
+diff --git a/engine/src/flutter/tools/const_finder/test/fixtures/pkg/package.dart b/engine/src/flutter/tools/const_finder/test/fixtures/pkg/package.dart
+deleted file mode 100644
+--- a/engine/src/flutter/tools/const_finder/test/fixtures/pkg/package.dart
++++ /dev/null
+@@ -1,16 +0,0 @@
+-// Copyright 2013 The Flutter Authors. All rights reserved.
+-// Use of this source code is governed by a BSD-style license that can be
+-// found in the LICENSE file.
+-
+-// ignore_for_file: prefer_const_constructors
+-import 'package:const_finder_fixtures/target.dart';
+-
+-void createTargetInPackage() {
+-  const target = Target('package', -1, null);
+-  target.hit();
+-}
+-
+-void createNonConstTargetInPackage() {
+-  final target = Target('package_non', -2, null);
+-  target.hit();
+-}
+diff --git a/engine/src/flutter/tools/font_subset/BUILD.gn b/engine/src/flutter/tools/font_subset/BUILD.gn
+--- a/engine/src/flutter/tools/font_subset/BUILD.gn
++++ b/engine/src/flutter/tools/font_subset/BUILD.gn
+@@ -54,16 +54,9 @@
+       source = "$root_build_dir/$font_subset_bin"
+       destination = font_subset_bin
+     },
+-    {
+-      source = "$root_gen_dir/const_finder.dart.snapshot"
+-      destination = "const_finder.dart.snapshot"
+-    },
+   ]
+ 
+-  deps = [
+-    ":_font-subset",
+-    "//flutter/tools/const_finder",
+-  ]
++  deps = [ ":_font-subset" ]
+   if (is_mac) {
+     deps += [ ":font_entitlement_config" ]
+     files += [
+diff --git a/engine/src/flutter/tools/pub_get_offline.py b/engine/src/flutter/tools/pub_get_offline.py
+--- a/engine/src/flutter/tools/pub_get_offline.py
++++ b/engine/src/flutter/tools/pub_get_offline.py
+@@ -39,7 +39,6 @@
+     os.path.join(ENGINE_DIR, 'tools', 'clang_tidy'),
+     os.path.join(ENGINE_DIR, 'tools', 'clangd_check'),
+     os.path.join(ENGINE_DIR, 'tools', 'compare_goldens'),
+-    os.path.join(ENGINE_DIR, 'tools', 'const_finder'),
+     os.path.join(ENGINE_DIR, 'tools', 'engine_tool'),
+     os.path.join(ENGINE_DIR, 'tools', 'gen_web_locale_keymap'),
+     os.path.join(ENGINE_DIR, 'tools', 'githooks'),
+diff --git a/packages/flutter_tools/test/general.shard/build_system/targets/common_test.dart b/packages/flutter_tools/test/general.shard/build_system/targets/common_test.dart
+--- a/packages/flutter_tools/test/general.shard/build_system/targets/common_test.dart
++++ b/packages/flutter_tools/test/general.shard/build_system/targets/common_test.dart
+@@ -4,6 +4,7 @@
+ 
+ import 'package:file/memory.dart';
+ import 'package:flutter_tools/src/artifacts.dart';
++import 'package:flutter_tools/src/base/config.dart';
+ import 'package:flutter_tools/src/base/file_system.dart';
+ import 'package:flutter_tools/src/base/logger.dart';
+ import 'package:flutter_tools/src/base/platform.dart';
+@@ -111,6 +112,7 @@
+           '--depfile',
+           '$build/kernel_snapshot_program.d',
+           '--verbosity=error',
++          '--recorded-uses=$build/recorded_uses.json',
+           'file:///lib/main.dart',
+         ],
+         exitCode: 1,
+@@ -153,13 +155,70 @@
+           '--depfile',
+           '$build/kernel_snapshot_program.d',
+           '--verbosity=error',
++          '--recorded-uses=$build/recorded_uses.json',
+           'file:///lib/main.dart',
+         ],
+         stdout: 'result $kBoundaryKey\n$kBoundaryKey\n$kBoundaryKey $build/app.dill 0\n',
++        onRun: (_) {
++          fileSystem.file('$build/recorded_uses.json').createSync();
++        },
+       ),
+     ]);
+ 
+     await const KernelSnapshot().build(androidEnvironment);
++
++    expect(processManager, hasNoRemainingExpectations);
++  });
++
++  testWithoutContext('KernelSnapshot rejects AOT success without recorded uses output', () async {
++    fileSystem.file('.dart_tool/package_config.json')
++      ..createSync(recursive: true)
++      ..writeAsStringSync('{"configVersion": 2, "packages":[]}');
++    final String build = androidEnvironment.buildDir.path;
++    final String flutterPatchedSdkPath = artifacts.getArtifactPath(
++      Artifact.flutterPatchedSdkPath,
++      platform: TargetPlatform.android_arm,
++      mode: BuildMode.profile,
++    );
++    processManager.addCommands(<FakeCommand>[
++      FakeCommand(
++        command: <String>[
++          artifacts.getArtifactPath(Artifact.engineDartAotRuntime),
++          artifacts.getArtifactPath(Artifact.frontendServerSnapshotForEngineDartSdk),
++          '--sdk-root',
++          '$flutterPatchedSdkPath/',
++          '--target=flutter',
++          '--no-print-incremental-dependencies',
++          ...buildModeOptions(BuildMode.profile, <String>[]),
++          '--track-widget-creation',
++          '--aot',
++          '--tfa',
++          '--target-os',
++          'android',
++          '--packages',
++          '/.dart_tool/package_config.json',
++          '--output-dill',
++          '$build/app.dill',
++          '--depfile',
++          '$build/kernel_snapshot_program.d',
++          '--verbosity=error',
++          '--recorded-uses=$build/recorded_uses.json',
++          'file:///lib/main.dart',
++        ],
++        stdout: 'result $kBoundaryKey\n$kBoundaryKey\n$kBoundaryKey $build/app.dill 0\n',
++      ),
++    ]);
++
++    await expectLater(
++      const KernelSnapshot().build(androidEnvironment),
++      throwsA(
++        isA<Exception>().having(
++          (error) => error.toString(),
++          'message',
++          contains('recorded_uses.json was not generated'),
++        ),
++      ),
++    );
+ 
+     expect(processManager, hasNoRemainingExpectations);
+   });
+@@ -198,9 +257,13 @@
+             '--depfile',
+             '$build/kernel_snapshot_program.d',
+             '--verbosity=error',
++            '--recorded-uses=$build/recorded_uses.json',
+             'file:///lib/main.dart',
+           ],
+           stdout: 'result $kBoundaryKey\n$kBoundaryKey\n$kBoundaryKey $build/app.dill 0\n',
++          onRun: (_) {
++            fileSystem.file('$build/recorded_uses.json').createSync();
++          },
+         ),
+       ]);
+ 
+@@ -242,9 +305,13 @@
+           '--depfile',
+           '$build/kernel_snapshot_program.d',
+           '--verbosity=error',
++          '--recorded-uses=$build/recorded_uses.json',
+           'file:///lib/main.dart',
+         ],
+         stdout: 'result $kBoundaryKey\n$kBoundaryKey\n$kBoundaryKey $build/app.dill 0\n',
++        onRun: (_) {
++          fileSystem.file('$build/recorded_uses.json').createSync();
++        },
+       ),
+     ]);
+ 
+@@ -290,9 +357,13 @@
+           '--verbosity=error',
+           'foo',
+           'bar',
++          '--recorded-uses=$build/recorded_uses.json',
+           'file:///lib/main.dart',
+         ],
+         stdout: 'result $kBoundaryKey\n$kBoundaryKey\n$kBoundaryKey $build/app.dill 0\n',
++        onRun: (_) {
++          fileSystem.file('$build/recorded_uses.json').createSync();
++        },
+       ),
+     ]);
+ 
+@@ -494,6 +565,7 @@
+       expect(processManager, hasNoRemainingExpectations);
+     },
+     overrides: <Type, Generator>{
++      Config: () => Config.test(directory: fileSystem.currentDirectory),
+       XcodeProjectInterpreter: () =>
+           FakeXcodeProjectInterpreter(schemes: <String>['Runner', 'chocolate']),
+     },
+@@ -551,6 +623,7 @@
+       expect(processManager, hasNoRemainingExpectations);
+     },
+     overrides: <Type, Generator>{
++      Config: () => Config.test(directory: fileSystem.currentDirectory),
+       XcodeProjectInterpreter: () =>
+           FakeXcodeProjectInterpreter(schemes: <String>['Runner', 'chocolate']),
+     },
+@@ -628,6 +701,7 @@
+       fileSystem: fileSystem,
+       logger: logger,
+     );
++    testEnvironment.buildDir.createSync(recursive: true);
+     final String build = testEnvironment.buildDir.path;
+     final String flutterPatchedSdkPath = artifacts.getArtifactPath(
+       Artifact.flutterPatchedSdkPath,

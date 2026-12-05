@@ -1,0 +1,45 @@
+--- a/pkg/dart2wasm/lib/generate_wasm.dart
++++ b/pkg/dart2wasm/lib/generate_wasm.dart
+@@ -17,6 +17,7 @@
+ Future<int> generateWasm(
+   WasmCompilerOptions options, {
+   PrintError errorPrinter = print,
++  CompilerPhaseInputOutputManager? ioManager,
+ }) async {
+   options.validate();
+   final translatorOptions = options.translatorOptions;
+@@ -77,7 +78,7 @@
+   final fileSystem = StandardFileSystem.instance;
+   CompilationResult result = await compile(
+     options,
+-    CompilerPhaseInputOutputManager(fileSystem, options),
++    ioManager ?? CompilerPhaseInputOutputManager(fileSystem, options),
+     (message) {
+       if (!options.dryRun) printDiagnosticMessage(message, errorPrinter);
+     },
+--- a/pkg/dart2wasm/lib/io_util.dart
++++ b/pkg/dart2wasm/lib/io_util.dart
+@@ -22,8 +22,13 @@
+ class CompilerPhaseInputOutputManager {
+   final FileSystem fileSystem;
+   final WasmCompilerOptions options;
+-
+-  CompilerPhaseInputOutputManager(FileSystem fileSystem, this.options)
++  final Future<ProcessResult> Function(String, List<String>)? processRunner;
++
++  CompilerPhaseInputOutputManager(
++    FileSystem fileSystem,
++    this.options, {
++    this.processRunner,
++  })
+     : fileSystem = options.multiRootScheme != null
+           ? MultiRootFileSystem(
+               options.multiRootScheme!,
+@@ -220,6 +225,7 @@
+     String executable,
+     List<String> args,
+   ) async {
++    if (processRunner != null) return await processRunner!(executable, args);
+     return await Process.run(executable, args);
+   }
+ 

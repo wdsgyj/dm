@@ -1,0 +1,155 @@
+diff --git a/packages/flutter_tools/lib/src/dart/analysis.dart b/packages/flutter_tools/lib/src/dart/analysis.dart
+--- a/packages/flutter_tools/lib/src/dart/analysis.dart
++++ b/packages/flutter_tools/lib/src/dart/analysis.dart
+@@ -154,7 +154,12 @@
+   Future<int?>? _onExit;
+ 
+   void _writeMessage({required String message}) {
+-    _process?.stdin.write('Content-Length: ${message.length}\r\n\r\n$message');
++    // LSP Content-Length counts UTF-8 bytes, not UTF-16 code units.
++    final List<int> messageBytes = utf8.encode(message);
++    _process?.stdin.add(<int>[
++      ...ascii.encode('Content-Length: ${messageBytes.length}\r\n\r\n'),
++      ...messageBytes,
++    ]);
+   }
+ 
+   Future<Map<String, Object?>?> sendRequest(String method, Map<String, Object?> params) async {
+diff --git a/packages/flutter_tools/test/general.shard/dart/analysis_test.dart b/packages/flutter_tools/test/general.shard/dart/analysis_test.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/flutter_tools/test/general.shard/dart/analysis_test.dart
+@@ -0,0 +1,133 @@
++// Copyright 2026 The Flutter Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'dart:async';
++import 'dart:convert';
++
++import 'package:file/memory.dart';
++import 'package:flutter_tools/src/base/io.dart';
++import 'package:flutter_tools/src/base/logger.dart';
++import 'package:flutter_tools/src/base/platform.dart';
++import 'package:flutter_tools/src/base/terminal.dart';
++import 'package:flutter_tools/src/dart/analysis.dart';
++
++import '../../src/common.dart';
++import '../../src/fake_process_manager.dart';
++
++void main() {
++  for (final directory in <String>['/workspace/app', '/工作区/应用', '/workspace/应用😀']) {
++    testWithoutContext('LSP messages use UTF-8 byte lengths for $directory', () async {
++      final input = StreamController<List<int>>();
++      final received = <int>[];
++      final subscription = input.stream.listen(received.addAll);
++      final exited = Completer<void>();
++      final process = _LspProcess(stdin: IOSink(input.sink), exited: exited);
++      final processManager = FakeProcessManager.list(<FakeCommand>[
++        FakeCommand(
++          command: const <String>[
++            '/sdk/bin/dart',
++            'language-server',
++            '--dart-sdk',
++            '/sdk',
++            '--disable-server-feature-completion',
++            '--disable-server-feature-search',
++            '--suppress-analytics',
++          ],
++          process: process,
++        ),
++      ]);
++      final platform = FakePlatform();
++      final server = AnalysisServer(
++        '/sdk',
++        <String>[directory],
++        fileSystem: MemoryFileSystem.test(),
++        platform: platform,
++        processManager: processManager,
++        logger: BufferLogger.test(),
++        terminal: AnsiTerminal(platform: platform, stdio: Stdio()),
++        suppressAnalytics: true,
++      );
++      addTearDown(() async {
++        await server.dispose();
++        exited.complete();
++        await process.exitCode;
++        await process.stdin.done;
++        await process.output.close();
++        await subscription.cancel();
++      });
++
++      final started = server.start();
++      process.send(<String, Object?>{'jsonrpc': '2.0', 'id': 1, 'result': <String, Object?>{}});
++      await started;
++
++      final request = server.sendRequest('fm/probe', <String, Object?>{'text': '中文😀'});
++      process.send(<String, Object?>{'jsonrpc': '2.0', 'id': 2, 'result': <String, Object?>{}});
++      process.send(<String, Object?>{
++        'jsonrpc': '2.0',
++        'id': '进度😀',
++        'method': 'window/workDoneProgress/create',
++        'params': <String, Object?>{'token': 'analyze'},
++      });
++      await request;
++      // Let the incoming server request produce its outgoing response as well.
++      await Future<void>.delayed(Duration.zero);
++      await process.stdin.flush();
++
++      final messages = _decodePackets(received);
++      expect(messages, hasLength(4));
++      expect(messages[0]['method'], 'initialize');
++      final params = messages[0]['params']! as Map<String, Object?>;
++      expect(params['workspaceFolders'], <Object?>[
++        <String, Object?>{'name': directory, 'uri': Uri.directory(directory).toString()},
++      ]);
++      expect(messages[1]['method'], 'initialized');
++      expect(messages[2]['method'], 'fm/probe');
++      expect(messages[2]['params'], <String, Object?>{'text': '中文😀'});
++      expect(messages[3], <String, Object?>{'jsonrpc': '2.0', 'id': '进度😀', 'result': null});
++      expect(processManager, hasNoRemainingExpectations);
++    });
++  }
++}
++
++// Decode the actual bytes written to stdin using the length declared on the wire.
++// A character count instead of a byte count truncates JSON or corrupts the next header.
++List<Map<String, Object?>> _decodePackets(List<int> bytes) {
++  final messages = <Map<String, Object?>>[];
++  var offset = 0;
++  while (offset < bytes.length) {
++    final int headerEnd = _headerEnd(bytes, offset);
++    expect(headerEnd, greaterThanOrEqualTo(offset));
++    final String header = ascii.decode(bytes.sublist(offset, headerEnd));
++    final int length = int.parse(header.substring('Content-Length: '.length));
++    final int bodyStart = headerEnd + 4;
++    expect(bodyStart + length, lessThanOrEqualTo(bytes.length));
++    final String body = utf8.decode(bytes.sublist(bodyStart, bodyStart + length));
++    messages.add(jsonDecode(body) as Map<String, Object?>);
++    offset = bodyStart + length;
++  }
++  return messages;
++}
++
++int _headerEnd(List<int> bytes, int offset) {
++  for (var i = offset; i + 3 < bytes.length; i++) {
++    if (bytes[i] == 13 && bytes[i + 1] == 10 && bytes[i + 2] == 13 && bytes[i + 3] == 10) {
++      return i;
++    }
++  }
++  return -1;
++}
++
++class _LspProcess extends FakeProcess {
++  _LspProcess({required super.stdin, required Completer<void> exited}) : super(completer: exited);
++
++  final output = StreamController<List<int>>();
++
++  @override
++  Stream<List<int>> get stdout => output.stream;
++
++  void send(Map<String, Object?> message) {
++    final List<int> bytes = utf8.encode(jsonEncode(message));
++    output.add(<int>[...ascii.encode('Content-Length: ${bytes.length}\r\n\r\n'), ...bytes]);
++  }
++}

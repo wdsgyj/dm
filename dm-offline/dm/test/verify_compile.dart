@@ -58,6 +58,8 @@ Future<void> main(List<String> arguments) async {
     saveJson(p.join(out.path, 'verification.json'), {
       'complete': false,
       'dm_sha256': dmHash,
+      'baseline_kind': 'artifact-execution',
+      'baseline': 'Artifact execution and current SDK capability; upstream source comparisons are separate suites',
       'checks': checks,
     });
     if (!passed) fail('Compile check failed: $args (exit $code)\n$text');
@@ -211,10 +213,13 @@ Future<void> main(List<String> arguments) async {
     '',
     '中文',
   ], contains: 'VALUE=jit ARGS=[--training, , 中文]');
+  await run(['dart', 'run', jit], contains: 'VALUE=jit');
+  // Nonproduct upstream AppJIT restores the trained isolate's assertions;
+  // it does not require re-specifying this flag merely to load the snapshot.
   await run(
-    ['dart', 'run', jit],
+    ['dart', 'run', jit, 'assert'],
     expected: 255,
-    contains: 'Snapshot not compatible',
+    contains: 'Failed assertion',
   );
   await run(
     ['dart', 'run', '--enable-asserts', jit, 'assert'],
@@ -279,8 +284,17 @@ Future<void> main(List<String> arguments) async {
     'compile',
     'aot-snapshot',
     '--enable-asserts',
+    '-o',
+    p.join(out.path, 'assertions.aot'),
     source.path,
-  ], expected: 64);
+  ]);
+  await run(
+    ['dartaotruntime', p.join(out.path, 'assertions.aot'), 'assert'],
+    expected: 255,
+    contains: 'Failed assertion',
+  );
+  // Current linked backend inventory, not an upstream target prohibition.
+  // verify_native_targets compares upstream parsing and reports this gap.
   await run([
     'dart',
     'compile',
@@ -391,6 +405,8 @@ Future<void> main(List<String> arguments) async {
   saveJson(p.join(out.path, 'verification.json'), {
     'complete': true,
     'dm_sha256': dmHash,
+    'baseline_kind': 'artifact-execution',
+    'baseline': 'Artifact execution and current SDK capability; upstream source comparisons are separate suites',
     'checks': checks,
   });
   print('DM_COMPILE_PASS ${checks.length} checks');

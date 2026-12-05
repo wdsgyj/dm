@@ -1,0 +1,488 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "flutter",
+      "version": "3.44.9",
+      "revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "tree": "3c1f69f4a5ad7bb7ae8968a95ddfa8f827dee36f",
+      "archive": "sources/flutter-3.44.9.git.tar.gz",
+      "sha256": "148b5ee6d5422026f1d86adcea9b1dae1b4ec4f9d0cf4bb8eca2635f4848f6ec",
+      "bytes": 36134122,
+      "format": "single-commit-shallow-git",
+      "provenance": {
+        "reference_kit_revision": "078c11dc2ea482617697762f4db34c45ab411db4",
+        "reference_archive_sha256": "4cff9beec978fde172e45b8a469dca7b41bbd46355131fcc8ad212844b565f58",
+        "tag_verified_against_archived_git_objects": true,
+        "independent_network_verification": false,
+        "legacy_custom_patch_applied": false
+      }
+    },
+    {
+      "id": "flutter-dependencies",
+      "archive": "sources/flutter-dependencies.tar.gz",
+      "format": "committed-worktrees",
+      "sha256": "090cc6f6d373fae44e953bf1a0f51c24d1be6a07fd59986ff0b4fad40224ad49",
+      "bytes": 320893456,
+      "repositories": [
+        {
+          "path": "engine/src/flutter/third_party/angle",
+          "revision": "84027aca9b71c9ba335bd000dad1107b8810a511",
+          "tree": "8b69d076a93989248717d1a1da22fd37a60c1ec7",
+          "url": "https://flutter.googlesource.com/third_party/angle",
+          "files": 3781,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/benchmark",
+          "revision": "431abd149fd76a072f821913c0340137cc755f36",
+          "tree": "a5eaf728abe8bc1c5499a22813ad4bdd1cc1f6a4",
+          "url": "https://chromium.googlesource.com/external/github.com/google/benchmark",
+          "files": 164,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/brotli",
+          "revision": "350100a5bb9d9671aca85213b2ec7a70a361b0cd",
+          "tree": "6e6a1d6cf61df2d6a55ca5e09b4aea9e357e02cf",
+          "url": "https://skia.googlesource.com/external/github.com/google/brotli.git",
+          "files": 138,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/depot_tools",
+          "revision": "580b4ff3f5cd0dcaa2eacda28cefe0f45320e8f7",
+          "tree": "5e87aca1e90c08f99996c7fe834b644d0fd9f3d9",
+          "url": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+          "files": 694,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/expat",
+          "revision": "8e49998f003d693213b538ef765814c7d21abada",
+          "tree": "51469682e52c0fd9edb4895bf1ad6d8fd29c207e",
+          "url": "https://chromium.googlesource.com/external/github.com/libexpat/libexpat.git",
+          "files": 208,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/flatbuffers",
+          "revision": "067bfdbde9b10c1beb5d6b02d67ae9db8b96f736",
+          "tree": "e52f06e573b61bf4cdca07eb6038a50cb25f50c1",
+          "url": "https://chromium.googlesource.com/external/github.com/google/flatbuffers",
+          "files": 1877,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/freetype2",
+          "revision": "be4bcb57914154fc1b9e2900bf8e4b516057e2b8",
+          "tree": "14e30757bc8c56010d041419e519eef27a3b1164",
+          "url": "https://flutter.googlesource.com/third_party/freetype2",
+          "files": 748,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/glfw",
+          "revision": "9352d8fe93cd443be18157abe81f16500549aec0",
+          "tree": "9e6a13e7778782664aa92f2c4b18c41afcbb478b",
+          "url": "https://flutter.googlesource.com/third_party/glfw",
+          "files": 163,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/googletest",
+          "revision": "e9907112b47255d50b4d343e7e2160bce8dc85d1",
+          "tree": "1092924cc29962f5d5d2cfadd3decc9585b3cbb9",
+          "url": "https://chromium.googlesource.com/external/github.com/google/googletest",
+          "files": 251,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/gtest-parallel",
+          "revision": "38191e2733d7cbaeaef6a3f1a942ddeb38a2ad14",
+          "tree": "b68c3ba4b825727ed5f40a6287a2387a2cf2a474",
+          "url": "https://chromium.googlesource.com/external/github.com/google/gtest-parallel",
+          "files": 8,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/imgui",
+          "revision": "2a1b69f05748ad909f03acf4533447cac1331611",
+          "tree": "d568cd6e9741c1e774f8a9522ad645ae2aa941ac",
+          "url": "https://flutter.googlesource.com/third_party/imgui.git",
+          "files": 268,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/inja",
+          "revision": "88bd6112575a80d004e551c98cf956f88ff4d445",
+          "tree": "ffaca3a424c6255dfe5354b8528f543088de7f59",
+          "url": "https://flutter.googlesource.com/third_party/inja",
+          "files": 100,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/json",
+          "revision": "17d9eacd248f58b73f4d1be518ef649fe2295642",
+          "tree": "1b9ec6360c6628cc01f3cb94881d3fb4f4642b37",
+          "url": "https://flutter.googlesource.com/third_party/json.git",
+          "files": 1076,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/libjpeg-turbo/src",
+          "revision": "0fb821f3b2e570b2783a94ccd9a2fb1f4916ae9f",
+          "tree": "e528866185e25da8d5b69117836620b57be92468",
+          "url": "https://flutter.googlesource.com/third_party/libjpeg-turbo",
+          "files": 245,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/libpng",
+          "revision": "b6004397d2ab98f0250376d9b357337b7f422d13",
+          "tree": "8da61e3956bcbbeddd35c43e8482ee09b0a1a17c",
+          "url": "https://flutter.googlesource.com/third_party/libpng",
+          "files": 608,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/libtess2",
+          "revision": "725e5e08ec8751477565f1d603fd7eb9058c277c",
+          "tree": "49a88f6fd1c7eeeba8b68841a7b34d46ab62c9d0",
+          "url": "https://flutter.googlesource.com/third_party/libtess2",
+          "files": 25,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/libwebp",
+          "revision": "ca332209cb5567c9b249c86788cb2dbf8847e760",
+          "tree": "93dc1be8fb89ebf29437fada999ff489333a6cd9",
+          "url": "https://chromium.googlesource.com/webm/libwebp.git",
+          "files": 325,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/ocmock",
+          "revision": "c4ec0e3a7a9f56cfdbd0aa01f4f97bb4b75c5ef8",
+          "tree": "71553691c2d86308242ac093c80fa12a117d12f9",
+          "url": "https://flutter.googlesource.com/third_party/ocmock",
+          "files": 253,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/archive",
+          "revision": "f1d164f8f5d8aea0be620a9b1e8d300b75a29388",
+          "tree": "b943e290eb90eba1116063e24e1439828b8c2b60",
+          "url": "https://chromium.googlesource.com/external/github.com/brendan-duncan/archive.git",
+          "files": 157,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/equatable",
+          "revision": "2117551ff3054f8edb1a58f63ffe1832a8d25623",
+          "tree": "95a75d5b5ca3eb282f7c8a4020315d376e93ec4c",
+          "url": "https://flutter.googlesource.com/third_party/equatable.git",
+          "files": 29,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/flutter_packages",
+          "revision": "25454e63851fe7933f04d025606e68c1eac4fe0f",
+          "tree": "18dacd025554761554f0bc0d13d9cd6ed79f50ac",
+          "url": "https://flutter.googlesource.com/mirrors/packages",
+          "files": 2252,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/gcloud",
+          "revision": "a5276b85c4714378e84b1fb478b8feeeb686ac26",
+          "tree": "41fb2edb7fdefbb0ddfe4f1675aea5a48521f06f",
+          "url": "https://flutter.googlesource.com/third_party/gcloud.git",
+          "files": 52,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/googleapis",
+          "revision": "526011f56d98eab183cc6075ee1392e8303e43e2",
+          "tree": "8d96a4f878152e1ee6eab4fbce1025370ef9ee19",
+          "url": "https://flutter.googlesource.com/third_party/googleapis.dart.git",
+          "files": 1069,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pkg/process_runner",
+          "revision": "f24c69efdcaf109168f23d381fa281453d2bc9b1",
+          "tree": "5b2058c0b5768320a6dee89a81d80ad86f995c28",
+          "url": "https://flutter.googlesource.com/third_party/process_runner.git",
+          "files": 22,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/pyyaml",
+          "revision": "03c67afd452cdff45b41bfe65e19a2fb5b80a0e8",
+          "tree": "bad922db4a07375fbd9a66ed0da29c1a70590bb5",
+          "url": "https://flutter.googlesource.com/third_party/pyyaml.git",
+          "files": 641,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/rapidjson",
+          "revision": "47253cab97e9cfe99dbd6b90836fc11589d7d802",
+          "tree": "4c0b965651e11cae2aa9029fd35062ceefeb27fa",
+          "url": "https://flutter.googlesource.com/third_party/rapidjson",
+          "files": 179,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/re2",
+          "revision": "c84a140c93352cdabbfb547c531be34515b12228",
+          "tree": "aac1c2111623d62bd280fb5ac62662c96d8e4716",
+          "url": "https://chromium.googlesource.com/external/github.com/google/re2",
+          "files": 135,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/shaderc",
+          "revision": "d15277d6bc180f6a0b8b601f0cab2bbcaac9b4d5",
+          "tree": "d7dfa503a80743db02fff647bd74951a9fdc50c6",
+          "url": "https://chromium.googlesource.com/external/github.com/google/shaderc",
+          "files": 215,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/skia",
+          "revision": "e9ed4fc9f1544c58d8a9347c1fc9471d8dd7c465",
+          "tree": "7e37a46c66bb041ee44f9753487e9582f03b7fca",
+          "url": "https://skia.googlesource.com/skia.git",
+          "files": 12126,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/sqlite",
+          "revision": "0f61bd2023ba94423b4e4c8cfb1a23de1fe6a21c",
+          "tree": "f03b081210229f15d07d3ca739b482aa0c230eb2",
+          "url": "https://flutter.googlesource.com/third_party/sqlite",
+          "files": 10,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/swiftshader",
+          "revision": "794b0cfce1d828d187637e6d932bae484fbe0976",
+          "tree": "15b1aab4bcd0d10d5eb4a5c4be903bda34295aeb",
+          "url": "https://swiftshader.googlesource.com/SwiftShader.git",
+          "files": 14383,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps",
+          "revision": "a9e2ca3b57aba86a22a2df1b84bf12f8cc98806e",
+          "tree": "85df6ea11c60a54e01c39a600592b2d06742b1d8",
+          "url": "https://chromium.googlesource.com/vulkan-deps",
+          "files": 29,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/glslang/src",
+          "revision": "a57276bf558f5cf94d3a9854ebdf5a2236849a5a",
+          "tree": "cfec6b90899c2a0c0df59c9aded51669db1a1cac",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/glslang",
+          "files": 3131,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/lunarg-vulkantools/src",
+          "revision": "b9afdd8c070500c375e95acf33c79f0420d59b17",
+          "tree": "cf192af748d73a850ad510cf0f71641286822314",
+          "url": "https://chromium.googlesource.com/external/github.com/LunarG/VulkanTools",
+          "files": 467,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/spirv-cross/src",
+          "revision": "b8fcf307f1f347089e3c46eb4451d27f32ebc8d3",
+          "tree": "5ebe6c14e72f2d401c56421f7b2a73e8c691ee0d",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross",
+          "files": 4343,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/spirv-headers/src",
+          "revision": "01e0577914a75a2569c846778c2f93aa8e6feddd",
+          "tree": "548efae7cfe35455fa16ee55b00b5a4c2521fa1b",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers",
+          "files": 113,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/spirv-tools/src",
+          "revision": "19042c8921f35f7bec56b9e5c96c5f5691588ca8",
+          "tree": "114a5ac91b13eacad043d7cbfd1dad1e920fd36d",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools",
+          "files": 1737,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/vulkan-headers/src",
+          "revision": "a4f8ada9f4f97c45b8c89c57997be9cebaae65d2",
+          "tree": "0397766d920b4f6de2c122d211d9df4d5dd3d990",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers",
+          "files": 88,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/vulkan-loader/src",
+          "revision": "f703f919c30c5b67958d35d40a4297cb3823ed78",
+          "tree": "48b00c213a8a2b091aac5dc67afbaa6b74e668f4",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Loader",
+          "files": 278,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/vulkan-tools/src",
+          "revision": "d643b80d6ba8c191bc289fdda52867c3bb3c190b",
+          "tree": "16ba6986daec11eb46214bbaff1feb1ae716bba8",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools",
+          "files": 130,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/vulkan-utility-libraries/src",
+          "revision": "4322db5906e67b57ec9c327e6afe3d98ed893df7",
+          "tree": "782dad70805d8d61113e7384716402f47b0a2328",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries",
+          "files": 83,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan-deps/vulkan-validation-layers/src",
+          "revision": "951aec1ecf22dc84a99a5c8bec9223c5810cc3e1",
+          "tree": "adca3669bdfca4a76bbc6a0dfe420f4f9eec606e",
+          "url": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-ValidationLayers",
+          "files": 868,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/vulkan_memory_allocator",
+          "revision": "c788c52156f3ef7bc7ab769cb03c110a53ac8fcb",
+          "tree": "4b14549c2263bf116eff1665f24fc661db47c61a",
+          "url": "https://chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
+          "files": 260,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/wuffs",
+          "revision": "600cd96cf47788ee3a74b40a6028b035c9fd6a61",
+          "tree": "d22283179b3bd0b66c202eeea5c4351f119e798c",
+          "url": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git",
+          "files": 11,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/flutter/third_party/yapf",
+          "revision": "212c5b5ad8e172d2d914ae454c121c89cccbcb35",
+          "tree": "83e2495162b8881df19f48f25bf78900ce4bb369",
+          "url": "https://flutter.googlesource.com/third_party/yapf",
+          "files": 88,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        },
+        {
+          "path": "engine/src/third_party/abseil-cpp",
+          "revision": "564023aa53767b5f60b3a556f0a025b7b7e8241e",
+          "tree": "9ea1bd538cbe12b608315ee773cba4c48b4da02e",
+          "url": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp",
+          "files": 1594,
+          "tree_identity": "archived-index-and-Git-objects; original-commit-object-not-required"
+        }
+      ],
+      "omitted_reference_repositories": [
+        "flutter",
+        "flutter/engine/src/flutter/prebuilts/emsdk",
+        "flutter/engine/src/flutter/third_party/boringssl/src",
+        "flutter/engine/src/flutter/third_party/cpu_features/src",
+        "flutter/engine/src/flutter/third_party/dart",
+        "flutter/engine/src/flutter/third_party/dart/third_party/binaryen/src",
+        "flutter/engine/src/flutter/third_party/dart/third_party/perfetto/src",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/ai",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/core",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dart_style",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/dartdoc",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/ecosystem",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/http",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/i18n",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/leak_tracker",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/native",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/protobuf",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/pub",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/shelf",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/sync_http",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tar",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/test",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/tools",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/vector_math",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/web",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webdev",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webdriver",
+        "flutter/engine/src/flutter/third_party/dart/third_party/pkg/webkit_inspection_protocol",
+        "flutter/engine/src/flutter/third_party/icu",
+        "flutter/engine/src/flutter/third_party/libcxx",
+        "flutter/engine/src/flutter/third_party/libcxxabi",
+        "flutter/engine/src/flutter/third_party/llvm_libc",
+        "flutter/engine/src/flutter/third_party/pkg/io",
+        "flutter/engine/src/flutter/third_party/pkg/node_preamble",
+        "flutter/engine/src/flutter/third_party/pkg/process",
+        "flutter/engine/src/flutter/third_party/pkg/vector_math",
+        "flutter/engine/src/flutter/third_party/zlib",
+        "devtools"
+      ],
+      "reference_archive_sha256": "4cff9beec978fde172e45b8a469dca7b41bbd46355131fcc8ad212844b565f58",
+      "legacy_custom_patch_applied": false,
+      "dm_providers_excluded": [
+        "engine/src/flutter/third_party/boringssl/src",
+        "engine/src/flutter/third_party/cpu_features/src",
+        "engine/src/flutter/third_party/icu",
+        "engine/src/flutter/third_party/libcxx",
+        "engine/src/flutter/third_party/libcxxabi",
+        "engine/src/flutter/third_party/llvm_libc",
+        "engine/src/flutter/third_party/pkg/io",
+        "engine/src/flutter/third_party/pkg/node_preamble",
+        "engine/src/flutter/third_party/pkg/process",
+        "engine/src/flutter/third_party/pkg/vector_math",
+        "engine/src/flutter/third_party/zlib"
+      ]
+    },
+    {
+      "id": "harfbuzz",
+      "archive": "sources/harfbuzz.tar.gz",
+      "format": "committed-worktrees",
+      "revision": "6f4c5cec306d31e6822303f5ba248a14293d588e",
+      "tree": "d693c8a4cc6b3ef7f9b0704eb1c9a7a1af0041c5",
+      "path": "engine/src/flutter/third_party/harfbuzz",
+      "url": "https://flutter.googlesource.com/third_party/harfbuzz",
+      "sha256": "8e2cd01c4c4529e86e1d6f70427ea050effb6faad0016fe2c4e0d859d18e65ae",
+      "bytes": 37189617,
+      "reference_archive_sha256": "4cff9beec978fde172e45b8a469dca7b41bbd46355131fcc8ad212844b565f58",
+      "legacy_custom_patch_applied": false,
+      "baseline_revision": "49844c32a7a3f6be371355a1213c952a3f4a44e7",
+      "selection": "reference-kit-fixed-version; user-authorized; no-network"
+    },
+    {
+      "id": "flutter-tools-pub",
+      "archive": "sources/flutter-tools-pub.tar.gz",
+      "sha256": "755139564f9030046de7aa4850dd90d6a082401193aa35a7a7f8a979c05a03ea",
+      "bytes": 2820617,
+      "files": 1868,
+      "format": "locked-pub-packages",
+      "packages_lock_sha256": "eef7d931815c1db98a86720885abf6ea04e240eb3549131769d5090859514fc9"
+    },
+    {
+      "id": "flutter-app-pub",
+      "archive": "sources/flutter-app-pub.tar.gz",
+      "sha256": "48e2989c0e7083b53633c8abca9938396b15bd6129daaa4e3def65858a6f4ac6",
+      "bytes": 2991404,
+      "format": "locked-app-pub-packages",
+      "packages_lock": "app-packages.lock.json",
+      "packages_lock_sha256": "43d5f54cd637778e6f7480184d2d13ed5a3270cca9dc952e1f9375076899d384",
+      "native_rebuild_required": false
+    }
+  ]
+}

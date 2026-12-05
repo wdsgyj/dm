@@ -49,7 +49,10 @@ Future<void> main(List<String> arguments) async {
     checks.add({'command': command, 'cwd': cwd, 'exit_code': code,
       'expected': expected, 'passed': passed, 'log': log});
     saveJson(p.join(out, 'verification.json'), {
-      'complete': false, 'dm_sha256': hashFile(dm), 'checks': checks,
+      'complete': false, 'dm_sha256': hashFile(dm),
+      'baseline_kind': 'artifact-execution',
+      'baseline': 'Artifact/install execution and current SDK capability; upstream source comparisons are separate suites',
+      'checks': checks,
     });
     if (!passed) fail('CLI bundle check failed ($code, expected $expected): $command\n$output');
     return output;
@@ -70,6 +73,10 @@ import 'dart:io';
 Future<void> main(List<String> args) async {
   await Future<void>.delayed(const Duration(milliseconds: 1));
   print('$name $version: \$args');
+  var assertions = false;
+  assert(assertions = true);
+  if (args.contains('assert-status')) print('ASSERTIONS=\$assertions');
+  if (args.contains('assert')) assert(false, 'BUNDLE_ASSERTION');
   if (args.contains('failure')) exitCode = 17;
   if (args.contains('throw')) throw StateError('BUNDLE_EXPECTED_ERROR');
 }
@@ -119,8 +126,14 @@ Future<void> main(List<String> args) async {
   if (!File('$androidBinary.sym').existsSync()) fail('Missing Android native debug symbols');
   await run(['build', 'cli', '-o', project], cwd: project, expected: 128,
     contains: 'refuses to delete your project');
-  await run(['build', 'cli', '--enable-asserts', '-o', custom], cwd: project,
-    expected: 64, contains: 'assertions are disabled');
+  await run(['build', 'cli', '--enable-asserts', '-o', custom], cwd: project);
+  await command([p.join(custom, 'bundle/bin/main'), 'assert-status'], contains: 'ASSERTIONS=true');
+  await command([p.join(custom, 'bundle/bin/main'), 'assert'], expected: 255, contains: 'BUNDLE_ASSERTION');
+  await run(['build', 'cli', '-o', custom], cwd: project);
+  await command([p.join(custom, 'bundle/bin/main'), 'assert-status'], contains: 'ASSERTIONS=false');
+  await command([p.join(custom, 'bundle/bin/main'), 'assert']);
+  // This SDK lacks a Linux glibc runtime. This is a resource capability
+  // assertion; verify_native_targets owns the upstream target comparison.
   await run(['build', 'cli', '--target-os=linux', '-o', custom], cwd: project,
     expected: 128, contains: 'Unsupported target');
   await run(['build', 'cli', '--target=missing.dart'], cwd: project, expected: 255);
@@ -131,11 +144,11 @@ Future<void> main(List<String> args) async {
 
   final hook = File(p.join(project, 'hook/build.dart'))..parent.createSync();
   final marker = p.join(out, 'hook-executed');
-  hook.writeAsStringSync("import 'dart:io'; void main() { File(${jsonEncode(marker)}).writeAsStringSync('BAD'); }\n");
+  hook.writeAsStringSync("import 'dart:io'; void main() { File(${jsonEncode(marker)}).writeAsStringSync('ran'); throw StateError('BUNDLE_HOOK_FAILURE'); }\n");
   await run(['build', 'cli', '--target=bin/main.dart', '-o', custom], cwd: project,
-    expected: 255, contains: 'Native Assets hooks');
-  await run(['install', project], expected: 255, contains: 'Native Assets hooks');
-  if (File(marker).existsSync()) fail('Native asset hook executed');
+    expected: 255, contains: 'BUNDLE_HOOK_FAILURE');
+  await run(['install', project], expected: 255, contains: 'BUNDLE_HOOK_FAILURE');
+  if (!File(marker).existsSync()) fail('Native asset hook did not execute');
   hook.deleteSync();
 
   await run(['install', project], contains: 'Installed:');
@@ -208,7 +221,10 @@ Future<void> main(List<String> args) async {
   } finally { await server.close(force: true); }
   await run(['installed', '--all'], contains: 'No Dart CLI tools installed');
   saveJson(p.join(out, 'verification.json'), {
-    'complete': true, 'dm_sha256': hashFile(dm), 'checks': checks,
+    'complete': true, 'dm_sha256': hashFile(dm),
+    'baseline_kind': 'artifact-execution',
+    'baseline': 'Artifact/install execution and current SDK capability; upstream source comparisons are separate suites',
+    'checks': checks,
   });
   print('DM_CLI_BUNDLES_PASS ${checks.length} checks');
 }

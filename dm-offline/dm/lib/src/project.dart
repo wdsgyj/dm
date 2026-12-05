@@ -3,6 +3,11 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 import 'util.dart';
 
+// Only original-tool adapters import this factory. The exported Project API
+// keeps its hook policy and does not expose a caller-selectable bypass.
+Project sourceProjectForOriginalTool(String input, {String? packageConfig}) =>
+    Project._source(input, packageConfig: packageConfig, checkHooks: false);
+
 class Project {
   final String root;
   late final Map pubspec;
@@ -44,7 +49,9 @@ class Project {
     }
   }
   /// API-only source/Kernel builds need no pubspec or executables declaration.
-  Project.source(String input, {String? packageConfig}) : root = File(input).absolute.parent.path {
+  Project.source(String input, {String? packageConfig})
+    : this._source(input, packageConfig: packageConfig);
+  Project._source(String input, {String? packageConfig, bool checkHooks = true}) : root = File(input).absolute.parent.path {
     if (!File(input).existsSync()) fail('Input does not exist: $input');
     name = artifactFilename(p.basenameWithoutExtension(input));
     pubspec = const {};
@@ -60,7 +67,7 @@ class Project {
     }
     packages = config ?? '';
     packageRoots = {};
-    if (config != null) {
+    if (checkHooks && config != null) {
       final uri = File(config).uri;
       for (final e in readJson(config)['packages'] as List) {
         final packageRoot = uri.resolve(e['rootUri']).toFilePath();

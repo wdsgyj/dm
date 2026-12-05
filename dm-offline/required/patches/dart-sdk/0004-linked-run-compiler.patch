@@ -93,22 +93,15 @@
            sdk.frontendServerAotSnapshot,
 --- a/pkg/frontend_server/lib/src/resident_frontend_server.dart
 +++ b/pkg/frontend_server/lib/src/resident_frontend_server.dart
-@@ -399,6 +399,9 @@
+@@ -393,7 +393,10 @@
+   static final String _shutdownJsonResponse = jsonEncode(<String, Object>{
+     _shutdownString: true,
+   });
+-  static final Uri _sdkBinariesUri = computePlatformBinariesLocation();
++  // Linked hosts may relocate SDK discovery without changing compile policy.
++  static Uri? embeddedSdkRoot;
++  static final Uri _sdkBinariesUri =
++      embeddedSdkRoot?.resolve('lib/_internal/') ?? computePlatformBinariesLocation();
+   static final Uri _sdkUri = _sdkBinariesUri.resolve('../../');
+   static final Uri _platformKernelUri = _sdkBinariesUri.resolve(
      'vm_platform.dill',
-   );
-   static final Map<String, ResidentCompiler> compilers = {};
-+  // A linked host can select its platform and runtime compilation policy.
-+  static List<String> Function(List<String>)? embeddedOptions;
-+
- 
-   /// Returns a [ResidentCompiler] that has been configured with
-   /// [compileOptions] and prepared to compile the [canonicalizedLibraryPath]
-@@ -843,7 +846,7 @@
-       }
-     }
- 
--    return argParser.parse(optionsAsList);
-+    return argParser.parse(embeddedOptions?.call(optionsAsList) ?? optionsAsList);
-   }
- 
-   /// Encodes the [message] in JSON to be sent over the socket.

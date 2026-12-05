@@ -1,0 +1,1069 @@
+{
+  "schema": 1,
+  "source": "legacy docs/MERGED_UPSTREAM_PATCHES.zh-CN.md",
+  "declared_historical_count": 212,
+  "parsed_rows": 212,
+  "warning": "historical records include duplicates and fixes already in baseline; do not count as 212 required ports",
+  "rows": [
+    {
+      "number": 1,
+      "reference_row": "| 1 | [#184789](https://github.com/flutter/flutter/pull/184789) | [ea46f69492e9](https://github.com/flutter/flutter/commit/ea46f69492e9a4c16b9f0169121d5063d501c722) | [Android] Allow sensitive content to gracefully fail when unregistering host before registering | 保留（见 2026-11-27 注销顺序复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 2,
+      "reference_row": "| 2 | [#184057](https://github.com/flutter/flutter/pull/184057) | [bf18e3958a05](https://github.com/flutter/flutter/commit/bf18e3958a05cd8cc098d4bfcbe9163d596cf3af) | [flutter_tools] Fix arm64e incorrectly matching arm64 in regex check | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 3,
+      "reference_row": "| 3 | [#184249](https://github.com/flutter/flutter/pull/184249) | [2f461fe90711](https://github.com/flutter/flutter/commit/2f461fe9071178be5773650e04785272d364e857) | Fix icon tree shaking when building for desktop | 保留（见 2026-11-27 参数与裁剪复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 4,
+      "reference_row": "| 4 | [#184294](https://github.com/flutter/flutter/pull/184294) | [dd2d7194cadd](https://github.com/flutter/flutter/commit/dd2d7194cadde03f751fc835f8ad401c947451a0) | Hold startup lock until after `pub get` to prevent races | 保留（见 2026-11-26 启动锁复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 5,
+      "reference_row": "| 5 | [#185323](https://github.com/flutter/flutter/pull/185323) | [b6a55f7cf287](https://github.com/flutter/flutter/commit/b6a55f7cf287fca5e01884c91f289697afbb17f9) | Fix Table crash when a cell child paints below the row bottom | 保留（见 2026-11-27 表格语义边界复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 6,
+      "reference_row": "| 6 | [#185293](https://github.com/flutter/flutter/pull/185293) | [9407190fbcd0](https://github.com/flutter/flutter/commit/9407190fbcd0b6a35ab25bb0905db494f2bea0d7) | Fix `SemanticsObject` crash when bridge is nullptr | 专项进行中（原生正例通过，旧版运行反例待补） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 7,
+      "reference_row": "| 7 | [#185812](https://github.com/flutter/flutter/pull/185812) | [b9aed0506a61](https://github.com/flutter/flutter/commit/b9aed0506a6142fc99362d4d15fc54b85c5ae839) | fix: prevent null crash in debugTogglePlatform when vmService is null | 保留（见 2026-11-27 平台切换复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 8,
+      "reference_row": "| 8 | [#186389](https://github.com/flutter/flutter/pull/186389) | [31f6edd8f6de](https://github.com/flutter/flutter/commit/31f6edd8f6de699464e62bb816d4f20ab03826f1) | Fix AnimatedList.separated assert when removing last item mid-removal… | 保留（见 2026-11-27 列表与延迟挂载复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 9,
+      "reference_row": "| 9 | [#185793](https://github.com/flutter/flutter/pull/185793) | [f9af233f48fc](https://github.com/flutter/flutter/commit/f9af233f48fc143a55911c9729430e60b2106752) | Fix owner-mismatch crash for OverlayPortal inside a deferred-mount parent (e.g. Table) | 保留（见 2026-11-27 列表与延迟挂载复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 10,
+      "reference_row": "| 10 | [#185826](https://github.com/flutter/flutter/pull/185826) | [86b97230b17c](https://github.com/flutter/flutter/commit/86b97230b17c2fd37cf9e615f1f32650e1541d75) | Fix `InteractiveViewer` memory leak from undisposed `CurvedAnimation`s | 保留（见 2026-11-27 交互动画监听器复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 11,
+      "reference_row": "| 11 | [#185875](https://github.com/flutter/flutter/pull/185875) | [0b0a1537fabe](https://github.com/flutter/flutter/commit/0b0a1537fabe7f5b1fc0bc52895dfb902eff94d3) | Prevent Cubic transform from looping on out-of-range input | 保留（见 2026-11-27 曲线边界复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 12,
+      "reference_row": "| 12 | [#187876](https://github.com/flutter/flutter/pull/187876) | [ca6bf8d3ec8e](https://github.com/flutter/flutter/commit/ca6bf8d3ec8e8d1129041a11c4303cbbb73f6ec7) | [Android] Adding 30-second timeouts to adb stopApp and uninstallApp | 保留（见 2026-11-27 ADB 超时复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 13,
+      "reference_row": "| 13 | [#187250](https://github.com/flutter/flutter/pull/187250) | [e33caa2fec85](https://github.com/flutter/flutter/commit/e33caa2fec856eb8c9313e5103cc361890dfa492) | Correct backoff retry time cap unit and add regression tests | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 14,
+      "reference_row": "| 14 | [#187949](https://github.com/flutter/flutter/pull/187949) | [24771efd7923](https://github.com/flutter/flutter/commit/24771efd79239a736dcdda2eecfd1ecffcdd7545) | In the APNG decoder, validate the chunk data length before calling GetChunkSize to avoid potential overflow in the chunk size calculation | 保留（专项源码及定向测试已复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 15,
+      "reference_row": "| 15 | [#187878](https://github.com/flutter/flutter/pull/187878) | [f68aaca9b061](https://github.com/flutter/flutter/commit/f68aaca9b06119e09f62909cfda27e17f53fdffe) | Add FlatBuffers Verifier checks to Impeller asset loading | 保留（独立 Engine 专项，见下文） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 16,
+      "reference_row": "| 16 | [#186250](https://github.com/flutter/flutter/pull/186250) | [846e51151cfe](https://github.com/flutter/flutter/commit/846e51151cfe843c627c4e06d1eca7f6a6104ad0) | Prevent downgrading `project.pbxproj` when greater version number | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 17,
+      "reference_row": "| 17 | [#187661](https://github.com/flutter/flutter/pull/187661) | [53dfad282d49](https://github.com/flutter/flutter/commit/53dfad282d49a008a727ea135023d1bd2fe0d9fc) | [flutter_tools] Enforce that package-declared asset paths stay within the package | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 18,
+      "reference_row": "| 18 | [#187881](https://github.com/flutter/flutter/pull/187881) | [fcd45023422d](https://github.com/flutter/flutter/commit/fcd45023422dc4389bd18c762d9355a59d8a6ec5) | [widgets/raw_menu_anchor.dart] Remove listener from isScrollingNotifier on dispose. | 保留（见 2026-11-27 菜单滚动监听复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 19,
+      "reference_row": "| 19 | [#188473](https://github.com/flutter/flutter/pull/188473) | [2f39350e46d4](https://github.com/flutter/flutter/commit/2f39350e46d41dab7ab4131167a00486702ccaaa) | Fix date localization missing ZERODIGIT in Arabic(ar) | 保留（见 2026-11-27 阿拉伯日期复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 20,
+      "reference_row": "| 20 | [#186840](https://github.com/flutter/flutter/pull/186840) | [d2370a79e560](https://github.com/flutter/flutter/commit/d2370a79e5605278c9eabcfc5e4221d91c47833b) | Avoid detached platform view placeholder callbacks | 保留（见 2026-11-27 平台占位回调复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 21,
+      "reference_row": "| 21 | [#188752](https://github.com/flutter/flutter/pull/188752) | [43b94a8ee0b8](https://github.com/flutter/flutter/commit/43b94a8ee0b81137ee209944d97d15827e78cd03) | In AndroidImageGenerator, check that the destination pixel buffer has sufficient capacity for the decoded data | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 22,
+      "reference_row": "| 22 | [#188385](https://github.com/flutter/flutter/pull/188385) | [0d141e305245](https://github.com/flutter/flutter/commit/0d141e30524530f4070c636c8b451cbc3e7bce35) | [flutter_tools] Fix crash in flutter create when pubspec.yaml is empty | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 23,
+      "reference_row": "| 23 | [#187196](https://github.com/flutter/flutter/pull/187196) | [d5f3a807d7e4](https://github.com/flutter/flutter/commit/d5f3a807d7e45ac91a11b705f53b5b6081dafe43) | Resolve issue  Catch am start failures with 'Error type' and prevent hang | 保留（见 2026-11-27 Android 启动复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 24,
+      "reference_row": "| 24 | [#188921](https://github.com/flutter/flutter/pull/188921) | [3969c9efd18d](https://github.com/flutter/flutter/commit/3969c9efd18df2e08484afd3947d16f38b14b155) | [flutter_tools] Throw DaemonException if app fails to start early | 保留（见 2026-11-27 daemon 启动复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 25,
+      "reference_row": "| 25 | [#187353](https://github.com/flutter/flutter/pull/187353) | [5c6367c2abbf](https://github.com/flutter/flutter/commit/5c6367c2abbf943f128fb3ebf9d637d821f21a07) | Fix RenderSliverPadding setter assertion | 保留并强化回归（见 2026-11-27 setter 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 26,
+      "reference_row": "| 26 | [#190435](https://github.com/flutter/flutter/pull/190435) | [075b1ec94907](https://github.com/flutter/flutter/commit/075b1ec949072588953dd7b023ac023ec706534c) | [cp-beta] [macOS] Resume app lifecycle on becomeActive to avoid frozen UI after occlusion | 保留（方法对照及真实 Profile/Release Engine 窗口专项完成；完整 UI 待测，见下文） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 27,
+      "reference_row": "| 27 | [#191279](https://github.com/flutter/flutter/pull/191279) | [3faa26f717f5](https://github.com/flutter/flutter/commit/3faa26f717f58657db667d6dfb5ea4f27e99bbd4) | [stable] [flutter_tools] Fix PathNotFoundException during native assets cleanup | 保留（见 2026-11-27 清理复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 28,
+      "reference_row": "| 28 | [#191294](https://github.com/flutter/flutter/pull/191294) | [9ee1431fc4ab](https://github.com/flutter/flutter/commit/9ee1431fc4ab0dbdc726698915c385c5160ce156) | [stable] [flutter_tools] Validate plugin class/package identifiers to prevent GeneratedPluginRegistrant injection | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 29,
+      "reference_row": "| 29 | [#191282](https://github.com/flutter/flutter/pull/191282) | [0f0c037954b1](https://github.com/flutter/flutter/commit/0f0c037954b10f2ed3c83ad742952a06bdd61516) | [stable] [flutter_tools] Fix deadlock in debug adapters when process exits early | 保留（见 2026-11-27 DAP 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 30,
+      "reference_row": "| 30 | [#191607](https://github.com/flutter/flutter/pull/191607) | [b3bc05887f29](https://github.com/flutter/flutter/commit/b3bc05887f29529997920ee1678284b9e9710c15) | [stable] [flutter_tools] Handle HttpException during VM service connection | 保留（见 2026-11-27 连接/流错误复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 31,
+      "reference_row": "| 31 | [#191605](https://github.com/flutter/flutter/pull/191605) | [bb693d7e2fa7](https://github.com/flutter/flutter/commit/bb693d7e2fa76fe27bb880a5e745f229fb585905) | [stable] [flutter_tools] Fix crash in symbolize command on stream error | 保留（见 2026-11-27 连接/流错误复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 32,
+      "reference_row": "| 32 | [#191903](https://github.com/flutter/flutter/pull/191903) | [ad4b29ad6eb0](https://github.com/flutter/flutter/commit/ad4b29ad6eb09fbfc827fa7defe115aedbe1e347) | [CP-stable]Denylists b-series powervr from vulkan | 保留（见 2026-11-27 PowerVR 策略专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 33,
+      "reference_row": "| 33 | [#192419](https://github.com/flutter/flutter/pull/192419) | [9584c6713b32](https://github.com/flutter/flutter/commit/9584c6713b324636289d067944a46fd6b49df14b) | [CP-stable][flutter_tools] Safely handle non-JSON messages in test stream parsers | 保留（见 2026-11-27 JSON 流复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 34,
+      "reference_row": "| 34 | [#193420](https://github.com/flutter/flutter/pull/193420) | [deb287481e3c](https://github.com/flutter/flutter/commit/deb287481e3ce9468f3434937ced4240a70539ca) | [stable] [iOS] Preserve semantics parents after reparenting (#189686) + Fix OverlayPortal semantics bounds corruption (#192139) | 专项进行中（原始模拟器 Engine 父节点正例通过，反例及 bounds 待补） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 35,
+      "reference_row": "| 35 | [#194578](https://github.com/flutter/flutter/pull/194578) | [aa08f09bfcf8](https://github.com/flutter/flutter/commit/aa08f09bfcf80c5022d39911ede25b82c4505ea7) | [stable] [flutter_tools] Safely handle broken symlinks and existing files during plugin symlink creation | 保留（见 2026-11-27 符号链接复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 36,
+      "reference_row": "| 36 | [#194740](https://github.com/flutter/flutter/pull/194740) | [abe8675b6959](https://github.com/flutter/flutter/commit/abe8675b69595dbb1ff5e852c3d5036268d11d88) | [stable] [flutter_tools] Guard against null vmService and uiIsolate in debugDumpFocusTree and debugDumpLayerTree | 保留（见 2026-11-27 调试空值复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 37,
+      "reference_row": "| 37 | [#194959](https://github.com/flutter/flutter/pull/194959) | [b3804a35bf62](https://github.com/flutter/flutter/commit/b3804a35bf6205e0d0054bad19d349938fabdf7c) | [stable] [flutter_tools] Fix StateError in testCompilerBuildNativeAssets when package root does not match projectUri | 保留（见 2026-11-27 测试包根复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 38,
+      "reference_row": "| 38 | [#184788](https://github.com/flutter/flutter/pull/184788) | [bf9f14bbb1aa](https://github.com/flutter/flutter/commit/bf9f14bbb1aac8505de940bf56a9c9e6b15fe00e) | `SelectableRegion` can dismiss context menu with keyboard shortcuts | 保留（见 2026-11-27 选择菜单/空白起点复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 39,
+      "reference_row": "| 39 | [#179690](https://github.com/flutter/flutter/pull/179690) | [14c590754b53](https://github.com/flutter/flutter/commit/14c590754b5333e1b27c4ff265d1d8178ec4f173) | Fix SliverResizingHeader semantic focus | 保留（见 2026-11-27 Sliver 语义/约束复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 40,
+      "reference_row": "| 40 | [#185159](https://github.com/flutter/flutter/pull/185159) | [5c5000eff188](https://github.com/flutter/flutter/commit/5c5000eff1887d32207b631af75547de92310f2b) | Validate itemExtent with geometry in RenderSliverFixedExtentBoxAdaptor | 保留（见 2026-11-27 Sliver 语义/约束复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 41,
+      "reference_row": "| 41 | [#184332](https://github.com/flutter/flutter/pull/184332) | [7f07a47886f4](https://github.com/flutter/flutter/commit/7f07a47886f4af02ef307b8f6eb7d5636b73c080) | Fix _scheduleSystemFontsUpdate assertion during non-idle scheduler phase | 保留（见 2026-11-27 字体调度/Ticker 销毁复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 42,
+      "reference_row": "| 42 | [#185054](https://github.com/flutter/flutter/pull/185054) | [beb2ad17004a](https://github.com/flutter/flutter/commit/beb2ad17004a1b118ff2bd09f55cee23198f6652) | Fix: text selection context menu should reappear after a non-fling scroll on Android and iOS | 保留（见 2026-11-27 无语义短滚动菜单专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 43,
+      "reference_row": "| 43 | [#184884](https://github.com/flutter/flutter/pull/184884) | [3955e2b1535a](https://github.com/flutter/flutter/commit/3955e2b1535a03eae96a5cf7d1c2f99d47a619f9) | Replace IndexedStack visibility children with _VisibilityScope + ExcludeFocus | 保留（见 2026-11-27 IndexedStack/图片克隆复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 44,
+      "reference_row": "| 44 | [#184420](https://github.com/flutter/flutter/pull/184420) | [7220acad30ba](https://github.com/flutter/flutter/commit/7220acad30ba9293234e9d44f79f8d446739d5fd) | Fix SelectableRegion crash when the selection starts in a scrollable child but does not select anything initially | 保留（见 2026-11-27 选择菜单/空白起点复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 45,
+      "reference_row": "| 45 | [#185254](https://github.com/flutter/flutter/pull/185254) | [7a00ba7ac8fd](https://github.com/flutter/flutter/commit/7a00ba7ac8fdf921002f76112022e5528d4d636d) | Fix ImageInfo.isCloneOf tests by moving async work to setUp | 保留（见 2026-11-27 IndexedStack/图片克隆复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 46,
+      "reference_row": "| 46 | [#184423](https://github.com/flutter/flutter/pull/184423) | [1b3937df0a45](https://github.com/flutter/flutter/commit/1b3937df0a458fa12758e4504319036be9565af7) | Fix selecting backwards when involving widget spans | 保留（见 2026-11-27 反向选择/菜单层级复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 47,
+      "reference_row": "| 47 | [#182663](https://github.com/flutter/flutter/pull/182663) | [b2fb12f14372](https://github.com/flutter/flutter/commit/b2fb12f1437219e4f2eeaba32a69dfbeb0307fbc) | Fix SelectionArea handles overlapping context menu on Android | 保留（见 2026-11-27 反向选择/菜单层级复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 48,
+      "reference_row": "| 48 | [#184627](https://github.com/flutter/flutter/pull/184627) | [7ff3059c5bf8](https://github.com/flutter/flutter/commit/7ff3059c5bf8516fc6d01e4d521b712655e84b09) | Fix debugNeedsPaint/Layout/CompositedLayerUpdate crashing in release mode | 保留（见 2026-11-27 非 Debug getter 专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 49,
+      "reference_row": "| 49 | [#185248](https://github.com/flutter/flutter/pull/185248) | [143c87d31c87](https://github.com/flutter/flutter/commit/143c87d31c87e28f841ac9bd87a1b760c6d58b7b) | Update TickerMode.getValuesNotifier to handle initialization during State.dispose | 保留（见 2026-11-27 字体调度/Ticker 销毁复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 50,
+      "reference_row": "| 50 | [#183745](https://github.com/flutter/flutter/pull/183745) | [b8ed448283dc](https://github.com/flutter/flutter/commit/b8ed448283dc61fd533c8b871c65b3e9b76619da) | Update merge semantics logic to merge sibling nodes | 保留（见 2026-11-27 语义合并/动作复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 51,
+      "reference_row": "| 51 | [#185707](https://github.com/flutter/flutter/pull/185707) | [e46d8eb730e4](https://github.com/flutter/flutter/commit/e46d8eb730e44f2f083dd5b92bca1eb1b0d7483b) | [a11y] Mark SemanticsNode dirty when customSemanticsActions change | 保留（见 2026-11-27 语义合并/动作复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 52,
+      "reference_row": "| 52 | [#184628](https://github.com/flutter/flutter/pull/184628) | [82319a1f7a58](https://github.com/flutter/flutter/commit/82319a1f7a5837b9db1bb92f9f29dde9d9d1f058) | Fix MergeSemantics resolving wrong handler for custom actions | 保留（见 2026-11-27 语义合并/动作复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 53,
+      "reference_row": "| 53 | [#185543](https://github.com/flutter/flutter/pull/185543) | [a270a23a644f](https://github.com/flutter/flutter/commit/a270a23a644f6b45e31a115222ffb68c426c27c4) | Exclude the RawAutocomplete options overlay from the ambient focus traversal tree | 保留（见 2026-11-27 自动补全/语义焦点复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 54,
+      "reference_row": "| 54 | [#186206](https://github.com/flutter/flutter/pull/186206) | [146e6ae4394e](https://github.com/flutter/flutter/commit/146e6ae4394e866a8f37aa9c1be98998a4ebf1c8) | Update semantics accessibility block to also block keyboard focusability | 保留（见 2026-11-27 自动补全/语义焦点复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 55,
+      "reference_row": "| 55 | [#184990](https://github.com/flutter/flutter/pull/184990) | [f74781f62134](https://github.com/flutter/flutter/commit/f74781f6213447540225edae307acb48bbaaaf34) | Fix SelectableText crash with inline lambda contextMenuBuilder | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 56,
+      "reference_row": "| 56 | [#186116](https://github.com/flutter/flutter/pull/186116) | [987d8c5977eb](https://github.com/flutter/flutter/commit/987d8c5977eb339bc59fb13bb11d41366a9e06b4) | Fix nested Text.rich semantics order | 保留（见 2026-11-27 文本语义/选择绘制复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 57,
+      "reference_row": "| 57 | [#183628](https://github.com/flutter/flutter/pull/183628) | [1ceffd11a471](https://github.com/flutter/flutter/commit/1ceffd11a4714c13566358ba4a7b72b7915805bb) | Fix selection highlight artifacts for faded selectable text | 保留（见 2026-11-27 文本语义/选择绘制复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 58,
+      "reference_row": "| 58 | [#186541](https://github.com/flutter/flutter/pull/186541) | [f46f3fe476f3](https://github.com/flutter/flutter/commit/f46f3fe476f3c3de53a1173ed66b6b4e5c073e02) | Make EdgeDraggingAutoScroller respect ScrollPhysics | 保留（见 2026-11-27 滚动物理/密码拼写复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 59,
+      "reference_row": "| 59 | [#186118](https://github.com/flutter/flutter/pull/186118) | [3c96406cc4d7](https://github.com/flutter/flutter/commit/3c96406cc4d79a256c0d504d62754242bb810c1d) | Detached traversal child should update its traversal parent | 保留（见 2026-11-27 遍历脱离/命中树复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 60,
+      "reference_row": "| 60 | [#186329](https://github.com/flutter/flutter/pull/186329) | [1d139c19c8f8](https://github.com/flutter/flutter/commit/1d139c19c8f83e4eb6ff2ca6cf312ae651377eb2) | Disable spell check for obscured text | 保留（见 2026-11-27 滚动物理/密码拼写复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 61,
+      "reference_row": "| 61 | [#186596](https://github.com/flutter/flutter/pull/186596) | [32fab508d406](https://github.com/flutter/flutter/commit/32fab508d406af144971d15ebe7bce667261c060) | Fixes bug when changing accessibilityFocusBlockType doesn't update ch… | 保留（见 2026-11-27 自动补全/语义焦点复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 62,
+      "reference_row": "| 62 | [#186564](https://github.com/flutter/flutter/pull/186564) | [becfd1a4e7f4](https://github.com/flutter/flutter/commit/becfd1a4e7f4e4740803950b53e86aa9d9e894c9) | Add/remove overlay child RenderObject from the tree in `attach`/`detach` | 保留（见 2026-11-27 OverlayPortal 挂载时机复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 63,
+      "reference_row": "| 63 | [#186826](https://github.com/flutter/flutter/pull/186826) | [c7f49fe0fd7d](https://github.com/flutter/flutter/commit/c7f49fe0fd7d372dc4e06e58267b5a3846119d46) | Fix mismatch between hit-test tree and traversal tree | 保留（见 2026-11-27 遍历脱离/命中树复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 64,
+      "reference_row": "| 64 | [#186571](https://github.com/flutter/flutter/pull/186571) | [40135be7cc70](https://github.com/flutter/flutter/commit/40135be7cc7038ad20a3dc35877ca237f175f6b9) | Improve error message for type mismatch in Navigator.pop and maybePop. | 保留（见 2026-11-27 路由诊断/关闭回调复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 65,
+      "reference_row": "| 65 | [#187368](https://github.com/flutter/flutter/pull/187368) | [b79192e735bb](https://github.com/flutter/flutter/commit/b79192e735bb13bfcb20f982689e9792d5c485cf) | Fix ShapeDecoration.lerp crash when interpolating between gradient and color | 保留（见 2026-11-27 装饰/形状插值复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 66,
+      "reference_row": "| 66 | [#187282](https://github.com/flutter/flutter/pull/187282) | [8bdce07b84e1](https://github.com/flutter/flutter/commit/8bdce07b84e169cd46bb5027c6604a4c60084250) | Make shape border lerp symmetric | 保留（见 2026-11-27 装饰/形状插值复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 67,
+      "reference_row": "| 67 | [#186784](https://github.com/flutter/flutter/pull/186784) | [d3bf7f7a721b](https://github.com/flutter/flutter/commit/d3bf7f7a721b64253d97ff3bdfafb97e598cb168) | Scope widget inspector overlay to the selected widget's modal route | 保留（见 2026-11-27 Inspector 路由候选专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 68,
+      "reference_row": "| 68 | [#186376](https://github.com/flutter/flutter/pull/186376) | [a6667aa1a953](https://github.com/flutter/flutter/commit/a6667aa1a9531880cfbe3f7b21549a4d9dffeda5) | [widgets/raw_menu_anchor.dart] Call onCloseRequested on closed menus | 保留（见 2026-11-27 路由诊断/关闭回调复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 69,
+      "reference_row": "| 69 | [#186705](https://github.com/flutter/flutter/pull/186705) | [a658b9e5f9be](https://github.com/flutter/flutter/commit/a658b9e5f9beee26f9221103d375b0d1ef8eb38c) | Fixes navigator may not report correct canhandlepop when propagate in… | 保留（见 2026-11-27 返回通知/滚动状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 70,
+      "reference_row": "| 70 | [#186841](https://github.com/flutter/flutter/pull/186841) | [9ec7cd53b978](https://github.com/flutter/flutter/commit/9ec7cd53b978dc41c5f5b80e3ab94e0e8cb6a5b2) | Respect disallowed stretch on fling end | 保留（见 2026-11-27 返回通知/滚动状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 71,
+      "reference_row": "| 71 | [#180883](https://github.com/flutter/flutter/pull/180883) | [f7689c75128b](https://github.com/flutter/flutter/commit/f7689c75128b3c8d496b42761d68bcbe84dd9891) | Fix some type checks in the `Actions` widget | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 72,
+      "reference_row": "| 72 | [#187963](https://github.com/flutter/flutter/pull/187963) | [566678f240e5](https://github.com/flutter/flutter/commit/566678f240e5b6104fdc8ed3ca7285e6edcf5b77) | [framework] Keep scrollable semantics role stable | 保留（见 2026-11-27 返回通知/滚动状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 73,
+      "reference_row": "| 73 | [#188672](https://github.com/flutter/flutter/pull/188672) | [228df7e82104](https://github.com/flutter/flutter/commit/228df7e82104877a79abdddbc066c05d57b6045c) | Fix TextSelectionOverlay crash when layout is degenerate | 保留（见 2026-11-27 退化文本布局复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 74,
+      "reference_row": "| 74 | [#192203](https://github.com/flutter/flutter/pull/192203) | [75a5dd9882b6](https://github.com/flutter/flutter/commit/75a5dd9882b60eefa655821f5901f128c0519ba8) | [CP-stable]Fix Actions.handler to forward the intent type to maybeFind | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 75,
+      "reference_row": "| 75 | [#184528](https://github.com/flutter/flutter/pull/184528) | [2e3b7c0e4d61](https://github.com/flutter/flutter/commit/2e3b7c0e4d61e7a27a5aad1311067b12a7e35485) | [flutter_tools] Cache pubspec reads and share PackageGraph/PackageConfig across workspace packages during pub get post-processing | 保留（见 2026-11-27 workspace 插件缓存专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 76,
+      "reference_row": "| 76 | [#183398](https://github.com/flutter/flutter/pull/183398) | [6bd9f8f23914](https://github.com/flutter/flutter/commit/6bd9f8f23914f525b0cc6acd5b7636d17758a8f1) | Allow Xcode build configuration to not contain flavor name | 保留（见 2026-11-27 flavor 配置回退复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 77,
+      "reference_row": "| 77 | [#183466](https://github.com/flutter/flutter/pull/183466) | [1ca490e5e0d9](https://github.com/flutter/flutter/commit/1ca490e5e0d913c810954bcec7a95641b8723b91) | Adds missing `await`s on forgotten cases | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 78,
+      "reference_row": "| 78 | [#184335](https://github.com/flutter/flutter/pull/184335) | [0ebbc3f02146](https://github.com/flutter/flutter/commit/0ebbc3f02146ae6af63f7816b9bd5268353c89b7) | Allow period characters in iOS and macOS framework names | 保留（见 2026-11-27 原生库名称复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 79,
+      "reference_row": "| 79 | [#184546](https://github.com/flutter/flutter/pull/184546) | [a28da9a7182f](https://github.com/flutter/flutter/commit/a28da9a7182fca9241117bc460b5547a51cacd39) | Improve the error if the tool cannot find the locally built engine | 保留（见 2026-11-27 本地 Engine/多架构复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 80,
+      "reference_row": "| 80 | [#185546](https://github.com/flutter/flutter/pull/185546) | [fbefc8b0e2b8](https://github.com/flutter/flutter/commit/fbefc8b0e2b8800f13e7d28e3cf407eab39e9f63) | tool: Skip cached engine artifacts with local engine | 保留（见 2026-11-27 本地 Engine/多架构复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 81,
+      "reference_row": "| 81 | [#185640](https://github.com/flutter/flutter/pull/185640) | [aad90a002a79](https://github.com/flutter/flutter/commit/aad90a002a790c65846da0119afb7a91aaeaaf4a) | [code_assets] Fix multi architecture framework naming | 保留（见 2026-11-27 本地 Engine/多架构复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 82,
+      "reference_row": "| 82 | [#185692](https://github.com/flutter/flutter/pull/185692) | [f4867205f865](https://github.com/flutter/flutter/commit/f4867205f86537800282bbb25ee2f2314988a744) | Fix `--enable-hcpp` flag being ignored in release | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 83,
+      "reference_row": "| 83 | [#185646](https://github.com/flutter/flutter/pull/185646) | [b997b95ff1bd](https://github.com/flutter/flutter/commit/b997b95ff1bd0e66f5c0fab1efc44d87356d7241) | Move try/catch to processFileLines_ | 保留（见 2026-11-27 迁移/日志/代理设备复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 84,
+      "reference_row": "| 84 | [#185739](https://github.com/flutter/flutter/pull/185739) | [64c3de0fb335](https://github.com/flutter/flutter/commit/64c3de0fb335916eb623e932287b98c594a53056) | [hooks] Fix pass-through dependencies | 保留（见 2026-11-27 hooks 透传复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 85,
+      "reference_row": "| 85 | [#185769](https://github.com/flutter/flutter/pull/185769) | [3ca8471ce0de](https://github.com/flutter/flutter/commit/3ca8471ce0de05e4c12fc6b30472c4e6fcc36a2d) | Fix App binary path for SwiftPM Add2App on macOS | 保留（见 2026-11-27 SwiftPM 路径/缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 86,
+      "reference_row": "| 86 | [#184819](https://github.com/flutter/flutter/pull/184819) | [d14fdc45d1bf](https://github.com/flutter/flutter/commit/d14fdc45d1bffaca518d30a68bbda5f32af958d4) | Make the welcome message output to stderr if --machine | 保留（见 2026-11-27 机器输出/日志过滤复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 87,
+      "reference_row": "| 87 | [#184685](https://github.com/flutter/flutter/pull/184685) | [fa1b141f40ae](https://github.com/flutter/flutter/commit/fa1b141f40ae5a2a36c0583d85ff21700e8ec09e) | Fix flutter_tools crashing on invalid UTF-8 in log output (fixes #184646) | 保留（见 2026-11-27 迁移/日志/代理设备复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 88,
+      "reference_row": "| 88 | [#186001](https://github.com/flutter/flutter/pull/186001) | [e209bda61adb](https://github.com/flutter/flutter/commit/e209bda61adba4e7cb8b302cba01a656c70b603f) | Skip xattr removal for Swift package cache | 保留（见 2026-11-27 SwiftPM 路径/缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 89,
+      "reference_row": "| 89 | [#186151](https://github.com/flutter/flutter/pull/186151) | [4b864f7be374](https://github.com/flutter/flutter/commit/4b864f7be374373e799e613a9e799864a495cb6b) | Make logger a public getter in mixin to fix crash | 保留（见 2026-11-27 迁移/日志/代理设备复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 90,
+      "reference_row": "| 90 | [#186273](https://github.com/flutter/flutter/pull/186273) | [3ee0842a4aa4](https://github.com/flutter/flutter/commit/3ee0842a4aa4df2442c98c754a1c67cba98f9d33) | Use Xcode's LLDB | 保留（见 2026-11-27 LLDB/证书展示复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 91,
+      "reference_row": "| 91 | [#185984](https://github.com/flutter/flutter/pull/185984) | [927c1a624c6c](https://github.com/flutter/flutter/commit/927c1a624c6c790162e0c7172139c96a3983d250) | Show SwiftPM warnings right before iOS/macOS build | 修改（移除基线已有校验的重复调用，见 2026-11-27 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 92,
+      "reference_row": "| 92 | [#185903](https://github.com/flutter/flutter/pull/185903) | [770e338d19d1](https://github.com/flutter/flutter/commit/770e338d19d186a21ecfff8fda3b809d249c665a) | Make DeepLinkJsonFromManifestTask Gradle task build cacheable | 保留（见 2026-11-27 深链任务缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 93,
+      "reference_row": "| 93 | [#185715](https://github.com/flutter/flutter/pull/185715) | [4d019c4cce42](https://github.com/flutter/flutter/commit/4d019c4cce4212a1b2a3fed6c03253b4e59be237) | [Tool] Support glob patterns when parsing workspaces in FlutterProject | 保留（见 2026-11-27 workspace/scheme 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 94,
+      "reference_row": "| 94 | [#184731](https://github.com/flutter/flutter/pull/184731) | [2650dc522c8a](https://github.com/flutter/flutter/commit/2650dc522c8a7253f42243768e96325b37e4be14) | [flutter_tools] Migrate detectLowCompileSdkVersionOrNdkVersion to AGP task | 保留并修正非 Android 输入（CFX-FIX-008，见 2026-11-27 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 95,
+      "reference_row": "| 95 | [#186079](https://github.com/flutter/flutter/pull/186079) | [02ea5dae4628](https://github.com/flutter/flutter/commit/02ea5dae46286494b95975da0a8571e9f880bb3a) | [flutter_tool] filter out MotionEvent-JNI warning spam from logcat (#174783) | 保留（见 2026-11-27 机器输出/日志过滤复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 96,
+      "reference_row": "| 96 | [#184665](https://github.com/flutter/flutter/pull/184665) | [a76d1f0907dd](https://github.com/flutter/flutter/commit/a76d1f0907dd6af33ee8c6b35f860d3f01cf551f) | Display the team ID and name when selecting a signing certificate | 保留（见 2026-11-27 LLDB/证书展示复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 97,
+      "reference_row": "| 97 | [#186432](https://github.com/flutter/flutter/pull/186432) | [b436693f2329](https://github.com/flutter/flutter/commit/b436693f23291fc69dae608ce491f273a1afabe2) | [ Widget Preview ] Fix inspector split resize focus loss over WebViews | 保留（见 2026-11-27 iframe 指针与分隔条专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 98,
+      "reference_row": "| 98 | [#186468](https://github.com/flutter/flutter/pull/186468) | [bf6210ab0db7](https://github.com/flutter/flutter/commit/bf6210ab0db77014878a1284226a0c22a8393a3d) | Move prefetchSwiftPackages to be per platform | 基线已具备（不计新增补丁，见 2026-11-27 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 99,
+      "reference_row": "| 99 | [#186006](https://github.com/flutter/flutter/pull/186006) | [cc7a86dc5d51](https://github.com/flutter/flutter/commit/cc7a86dc5d5162f0148828f4ce24445dba20e886) | Filter out SwiftPM schemes when fetching schemes | 保留（见 2026-11-27 workspace/scheme 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 100,
+      "reference_row": "| 100 | [#186701](https://github.com/flutter/flutter/pull/186701) | [340101a67307](https://github.com/flutter/flutter/commit/340101a67307acb6cd9a0a08d56001d9ffb499e9) | Fix hooks inputs outputs rebuilt | 保留并补齐依赖（源码/离线已同步，最终 SDK 待验） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 101,
+      "reference_row": "| 101 | [#186952](https://github.com/flutter/flutter/pull/186952) | [610419e4e1c7](https://github.com/flutter/flutter/commit/610419e4e1c701fc8383aa36ae8d65dad12c8103) | [Tool] Handle DTD connection failures gracefully in widget-preview | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 102,
+      "reference_row": "| 102 | [#186595](https://github.com/flutter/flutter/pull/186595) | [3ac51d8ee896](https://github.com/flutter/flutter/commit/3ac51d8ee8960cac3fe806b4bb1c38684df055a1) | [flutter_tools] Fix version cache poisoning from git environment variables | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 103,
+      "reference_row": "| 103 | [#186501](https://github.com/flutter/flutter/pull/186501) | [8c72e735dc7f](https://github.com/flutter/flutter/commit/8c72e735dc7f95d4ca59b3fd6a0fd12247d130b5) | Handle simctl process exceptions during discovery | 保留并补回遗漏（源码/测试/离线已同步，最终 SDK 待验） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 104,
+      "reference_row": "| 104 | [#187097](https://github.com/flutter/flutter/pull/187097) | [65b2374f45c4](https://github.com/flutter/flutter/commit/65b2374f45c48350041be12cbd94bee8fd8eb9c6) | Use resolved implementation plugins with SwiftPM | 基线已具备（不计新增补丁，见 2026-11-27 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 105,
+      "reference_row": "| 105 | [#186902](https://github.com/flutter/flutter/pull/186902) | [21c65665fc53](https://github.com/flutter/flutter/commit/21c65665fc5354fe1afe1f5cc49fe1b83140edfa) | [web, tool] Support recompiling shaders and unify asset processing (2nd try) | 保留（见 2026-11-27 资源转换依赖与 Web 同步复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 106,
+      "reference_row": "| 106 | [#184726](https://github.com/flutter/flutter/pull/184726) | [5cc01fee78b1](https://github.com/flutter/flutter/commit/5cc01fee78b1aa700e783a29cf420382d0c58781) | Eager failure when building and no XCode build settings | 保留（见 2026-11-27 构建诊断、设备选择与进程环境复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 107,
+      "reference_row": "| 107 | [#186184](https://github.com/flutter/flutter/pull/186184) | [bb8f4f362b4e](https://github.com/flutter/flutter/commit/bb8f4f362b4e14732f5f51bf930a679fdfa59edc) | Allow selecting multi-digit device options | 保留（见 2026-11-27 构建诊断、设备选择与进程环境复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 108,
+      "reference_row": "| 108 | [#186780](https://github.com/flutter/flutter/pull/186780) | [2d69fbc724eb](https://github.com/flutter/flutter/commit/2d69fbc724ebe12a3cf9f077394988798ec00706) | [flutter tool] propagate analytics env to sub-tools | 保留（见 2026-11-27 构建诊断、设备选择与进程环境复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 109,
+      "reference_row": "| 109 | [#187127](https://github.com/flutter/flutter/pull/187127) | [a2b9c7c8680f](https://github.com/flutter/flutter/commit/a2b9c7c8680f9fda1d6a77720b910aae4694e775) | fix: resolve issue #177379 by using lazy buildDirectory.dir() API in build.gradle template | 保留（见 2026-11-27 延迟组件目录 Provider 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 110,
+      "reference_row": "| 110 | [#187488](https://github.com/flutter/flutter/pull/187488) | [1e492c7f4210](https://github.com/flutter/flutter/commit/1e492c7f4210d75811a66e0fbe71e813f8cfb729) | fix(tool): initialize asset isModified state on startup to prevent 2x hot restart slowdown | 保留（见 2026-11-27 资源状态与 Kernel 缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 111,
+      "reference_row": "| 111 | [#187653](https://github.com/flutter/flutter/pull/187653) | [945a9dbe55ba](https://github.com/flutter/flutter/commit/945a9dbe55ba0b22137cd7daa93d94f26189c4a2) | [flutter_tools] Fix `flutter create` crash with SDK packages in bin/cache/pkg | 保留（见 2026-11-27 SDK 包路径、版本缓存与摘要复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 112,
+      "reference_row": "| 112 | [#187400](https://github.com/flutter/flutter/pull/187400) | [16b4d6b2388f](https://github.com/flutter/flutter/commit/16b4d6b2388fbee05c9dfdcbed030535e6e6d083) | [flutter_tools] Fix version cache git fallback performance regression | 保留（见 2026-11-27 SDK 包路径、版本缓存与摘要复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 113,
+      "reference_row": "| 113 | [#187184](https://github.com/flutter/flutter/pull/187184) | [a49a6744b635](https://github.com/flutter/flutter/commit/a49a6744b6354dad779a5e85d028b1097ea53397) | Optimize SHA hash calculation of generated APK | 保留（见 2026-11-27 SDK 包路径、版本缓存与摘要复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 114,
+      "reference_row": "| 114 | [#186031](https://github.com/flutter/flutter/pull/186031) | [e1e42652202b](https://github.com/flutter/flutter/commit/e1e42652202b428d9e9eaa91fe00d5952587e7ca) | [flutter_tools] Add doctor validator warning for multiple adb installations | 保留（补软链接回归，见 2026-11-27 ADB 诊断复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 115,
+      "reference_row": "| 115 | [#187727](https://github.com/flutter/flutter/pull/187727) | [3c38ccb4f4b0](https://github.com/flutter/flutter/commit/3c38ccb4f4b0f5e3eeff0fea3446613d30e5e62b) | Compare isModifiedAfter against the given time | 保留（见 2026-11-27 资源状态与 Kernel 缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 116,
+      "reference_row": "| 116 | [#187950](https://github.com/flutter/flutter/pull/187950) | [3cce25a9ad53](https://github.com/flutter/flutter/commit/3cce25a9ad538e8f4b755f84d49ba08dd9bb4d7f) | [gen_l10n] Exclude inherited keys from untranslated-messages-file | 保留（见 2026-11-27 本地化继承与纯 Dart 工程复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 117,
+      "reference_row": "| 117 | [#187200](https://github.com/flutter/flutter/pull/187200) | [6469c0f30ab7](https://github.com/flutter/flutter/commit/6469c0f30ab7fb1ce375828c6e98918eca38026e) | Fail gracefully on Android AVD lock errors during startup | 保留（见 2026-11-27 Android 启动与 manifest 回退复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 118,
+      "reference_row": "| 118 | [#187197](https://github.com/flutter/flutter/pull/187197) | [b75433a7601b](https://github.com/flutter/flutter/commit/b75433a7601b389d44475a2a64d89b350ed509f0) | Fall back to source AndroidManifest.xml if AAPT fails or returns garbage | 保留（见 2026-11-27 Android 启动与 manifest 回退复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 119,
+      "reference_row": "| 119 | [#186304](https://github.com/flutter/flutter/pull/186304) | [b10d0f1ac615](https://github.com/flutter/flutter/commit/b10d0f1ac615617aa0302d6b44a4086af1d30a5e) | Skip platform-specific plugin registration if no platforms enabled | 保留（见 2026-11-27 本地化继承与纯 Dart 工程复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 120,
+      "reference_row": "| 120 | [#187206](https://github.com/flutter/flutter/pull/187206) | [c9aaf4d22c2b](https://github.com/flutter/flutter/commit/c9aaf4d22c2b6c154f78731cdbd3b4c00a994661) | Skip prefetch SwiftPM dependencies if the project hasn't been migrated to SwiftPM yet | 保留（见 2026-11-27 SwiftPM 迁移保护复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 121,
+      "reference_row": "| 121 | [#187253](https://github.com/flutter/flutter/pull/187253) | [182e72f59a97](https://github.com/flutter/flutter/commit/182e72f59a975c2199b5879d1efba77065c856b7) | Isolate compiled dill caches by TargetModel | 保留（见 2026-11-27 资源状态与 Kernel 缓存复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 122,
+      "reference_row": "| 122 | [#187941](https://github.com/flutter/flutter/pull/187941) | [bed459016322](https://github.com/flutter/flutter/commit/bed459016322a756e7a13e0717e3aad3d95103de) | [Tool] Fix widget-preview crash by waiting for analysis server | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 123,
+      "reference_row": "| 123 | [#186521](https://github.com/flutter/flutter/pull/186521) | [27a8567bc109](https://github.com/flutter/flutter/commit/27a8567bc109e289e40ba4468369d963d790caa4) | Filter macOS LogStore xcodebuild noise | 修改（限定 IDELogStore 信息块，见 2026-11-27 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 124,
+      "reference_row": "| 124 | [#187125](https://github.com/flutter/flutter/pull/187125) | [2d44d22abbda](https://github.com/flutter/flutter/commit/2d44d22abbda72411306b9bf417022c3f87e50de) | Don't attach LLDB debugger for profile mode on iOS | 保留（见 2026-11-27 Apple 启动与模拟器入口复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 125,
+      "reference_row": "| 125 | [#187742](https://github.com/flutter/flutter/pull/187742) | [dfbca72adad7](https://github.com/flutter/flutter/commit/dfbca72adad7b504ab1cdc76905ea21262d058f7) | Implement version code overrides for split ABIs | 保留（见 2026-11-27 ABI 拆包版本覆盖复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 126,
+      "reference_row": "| 126 | [#188556](https://github.com/flutter/flutter/pull/188556) | [ac6f8e696dc0](https://github.com/flutter/flutter/commit/ac6f8e696dc06dcb6f576015bfd7a3fc3ac4f643) | Tool: Provide guided migration logs when iOS app crashes due to missi… | 保留（见 2026-11-27 Apple 生命周期与部署版本诊断复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 127,
+      "reference_row": "| 127 | [#188453](https://github.com/flutter/flutter/pull/188453) | [7f03d2679415](https://github.com/flutter/flutter/commit/7f03d2679415521a5efe48c997cf0d0fca3eb1fa) | [Tool] Tolerate malformed UTF-8 in process streaming decoders | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 128,
+      "reference_row": "| 128 | [#188387](https://github.com/flutter/flutter/pull/188387) | [e08edd0311af](https://github.com/flutter/flutter/commit/e08edd0311af5df7356f7d66c2497521d077a454) | Properly await Dart Development Service shutdown with timeout | 保留（补强超时回归，见 2026-11-27 DDS 关闭复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 129,
+      "reference_row": "| 129 | [#187910](https://github.com/flutter/flutter/pull/187910) | [0fc362f7d067](https://github.com/flutter/flutter/commit/0fc362f7d067701035f4b4d7abd36823ed703887) | [flutter_tools] Use DeviceHub.app for iOS simulator path on Xcode 27+ | 保留（见 2026-11-27 Apple 启动与模拟器入口复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 130,
+      "reference_row": "| 130 | [#188736](https://github.com/flutter/flutter/pull/188736) | [56d056db3a30](https://github.com/flutter/flutter/commit/56d056db3a3055854ec3531ebfc9d63078255c63) | Provide guided migration logs when iOS app crashes on simulator | 保留（见 2026-11-27 Apple 生命周期与部署版本诊断复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 131,
+      "reference_row": "| 131 | [#187248](https://github.com/flutter/flutter/pull/187248) | [ced2729a1ab6](https://github.com/flutter/flutter/commit/ced2729a1ab624760fe804806f9c8f05ac9c13cf) | Handle 'no permissions' adb device state | 保留（见 2026-11-26 复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 132,
+      "reference_row": "| 132 | [#188794](https://github.com/flutter/flutter/pull/188794) | [2a25458e4430](https://github.com/flutter/flutter/commit/2a25458e44307a815ca344b32fa663af86d3d005) | [Tool] Run re-entrant upgrade in original CWD | 保留（补强回归，见 2026-11-27 Gradle 失败诊断与升级目录复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 133,
+      "reference_row": "| 133 | [#188808](https://github.com/flutter/flutter/pull/188808) | [02bb9dde2f8b](https://github.com/flutter/flutter/commit/02bb9dde2f8bd4f7861e3d97ae275c205ef7b5b6) | [flutter_tools] Track asset transformer dependencies for hot reload (Reland #187947) | 保留（见 2026-11-27 资源转换依赖与 Web 同步复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 134,
+      "reference_row": "| 134 | [#188812](https://github.com/flutter/flutter/pull/188812) | [8d2cde3270a9](https://github.com/flutter/flutter/commit/8d2cde3270a9fb9f5fcb7533b51e60344d3043e2) | [flutter_tools] Provide guided message when iOS/macOS build fails due to low minimum version | 保留（见 2026-11-27 Apple 生命周期与部署版本诊断复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 135,
+      "reference_row": "| 135 | [#188454](https://github.com/flutter/flutter/pull/188454) | [ebacc138558f](https://github.com/flutter/flutter/commit/ebacc138558f1a7d70eee734fdbbb0307c8697e8) | [Tool] Fix null check operator crash in currentPackageConfig | 保留（见 2026-11-27 配置发现、机器模式与编码复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 136,
+      "reference_row": "| 136 | [#185127](https://github.com/flutter/flutter/pull/185127) | [60ca8231b785](https://github.com/flutter/flutter/commit/60ca8231b785e770a2d95963d020da8cb392ca33) | Add javaHeapSpaceHandler to handle Gradle build failures due to Java … | 保留（补强回归，见 2026-11-27 Gradle 失败诊断与升级目录复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 137,
+      "reference_row": "| 137 | [#186337](https://github.com/flutter/flutter/pull/186337) | [29be2798df87](https://github.com/flutter/flutter/commit/29be2798df87211d6752ea49a4da7520285f31e9) | [flutter_tools] Provision Android NDK in the main Gradle invocation | 保留（见 2026-11-27 NDK 主构建供应专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 138,
+      "reference_row": "| 138 | [#188267](https://github.com/flutter/flutter/pull/188267) | [3fc5f07964c7](https://github.com/flutter/flutter/commit/3fc5f07964c76be1ff2ee291bfd61cd652ffe139) | [flutter_tools] Prevent interactive device selection in machine mode | 保留（见 2026-11-27 配置发现、机器模式与编码复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 139,
+      "reference_row": "| 139 | [#187945](https://github.com/flutter/flutter/pull/187945) | [9977864c6189](https://github.com/flutter/flutter/commit/9977864c61894bc8c21fe21a6bff99b5a3902461) | [flutter_tools] Watch transitive #include headers for FragmentProgram hot reload | 保留（见 2026-11-27 shader include 依赖复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 140,
+      "reference_row": "| 140 | [#188976](https://github.com/flutter/flutter/pull/188976) | [be4b9548c614](https://github.com/flutter/flutter/commit/be4b9548c614e554a234872198536e2ec0b76f46) | [flutter_tools] Don't crash on non-UTF-8 plugin pubspec.yaml | 保留（见 2026-11-27 配置发现、机器模式与编码复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 141,
+      "reference_row": "| 141 | [#190364](https://github.com/flutter/flutter/pull/190364) | [0e98c1f72caa](https://github.com/flutter/flutter/commit/0e98c1f72caa0777cdc1f99a673418009f1a4fde) | [CP-beta] Add java/gradle check when gradle crashes (#189997) | 保留（补强回归，见 2026-11-27 Gradle 失败诊断与升级目录复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 142,
+      "reference_row": "| 142 | [#190852](https://github.com/flutter/flutter/pull/190852) | [aea95001281c](https://github.com/flutter/flutter/commit/aea95001281cea52dde0e84a388c11bb342b772e) | [CP-beta]Override deployment target in CocoaPod dependencies when they're less than Xcode's minimum | 保留（见 2026-11-27 Pods 最低版本与 SwiftPM 并发复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 143,
+      "reference_row": "| 143 | [#191120](https://github.com/flutter/flutter/pull/191120) | [e5b61cdb733d](https://github.com/flutter/flutter/commit/e5b61cdb733df6bbfe11ad2ff598b6da9bcaaacb) | [CP-stable][Tool] Fix SwiftPM race condition during parallel Xcode builds | 保留（见 2026-11-27 Pods 最低版本与 SwiftPM 并发复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 144,
+      "reference_row": "| 144 | [#191270](https://github.com/flutter/flutter/pull/191270) | [361201b5e5ec](https://github.com/flutter/flutter/commit/361201b5e5ec8a6e2e1fb0fdf8c4416fcba41878) | [stable] Skip platform tooling regeneration for non-Flutter pub workspace packages | 保留（见 2026-11-27 非 Flutter workspace 工具生成复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 145,
+      "reference_row": "| 145 | [#191289](https://github.com/flutter/flutter/pull/191289) | [a2694b05f8c7](https://github.com/flutter/flutter/commit/a2694b05f8c7b9d98a054813c1b456a019019af0) | [stable] [flutter_tools] Fix hot reload for workspace member packages in lib/ (#190284) | 保留（见 2026-11-27 workspace URI 与 ADB 状态解析复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 146,
+      "reference_row": "| 146 | [#191296](https://github.com/flutter/flutter/pull/191296) | [1926f756f469](https://github.com/flutter/flutter/commit/1926f756f46956d19ef29898613c7c21db7e7e01) | [stable] fix(tool): parse ADB device lists by connection state | 保留（见 2026-11-27 workspace URI 与 ADB 状态解析复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 147,
+      "reference_row": "| 147 | [#191514](https://github.com/flutter/flutter/pull/191514) | [8184829ee62f](https://github.com/flutter/flutter/commit/8184829ee62f61d02721575aa2607133be1dc9d9) | [CP-stable]Always update swift package dependencies | 保留（见 2026-11-27 SwiftPM 更新参数与 add-to-app 环境复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 148,
+      "reference_row": "| 148 | [#191582](https://github.com/flutter/flutter/pull/191582) | [d989ccaf0fde](https://github.com/flutter/flutter/commit/d989ccaf0fdef7805413790aa20af9016f9dcf39) | [CP-stable]Remove Xcode environment when building swift tools in Xcode pre-action | 保留（见 2026-11-27 SwiftPM 更新参数与 add-to-app 环境复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 149,
+      "reference_row": "| 149 | [#191324](https://github.com/flutter/flutter/pull/191324) | [f4670bed5d65](https://github.com/flutter/flutter/commit/f4670bed5d65a412211de7201f71d669faa5236f) | [stable] [flutter_tools] Gracefully handle ping timeouts for custom devices | 保留（见 2026-11-27 设备超时、Xcode 缺失与许可状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 150,
+      "reference_row": "| 150 | [#191602](https://github.com/flutter/flutter/pull/191602) | [78c8547f1da6](https://github.com/flutter/flutter/commit/78c8547f1da669037db588c383cd78c865346b71) | [stable] fix: forward --build-name and --build-number to desktop version.json | 保留（见 2026-11-27 版本参数与 iOS 符号调试复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 151,
+      "reference_row": "| 151 | [#191902](https://github.com/flutter/flutter/pull/191902) | [115c53d68fdc](https://github.com/flutter/flutter/commit/115c53d68fdc6a2340282d633b6b7547134ff757) | [stable] [flutter_tools] Handle missing Xcode gracefully in getInfo and buildMacOS | 保留（见 2026-11-27 设备超时、Xcode 缺失与许可状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 152,
+      "reference_row": "| 152 | [#192133](https://github.com/flutter/flutter/pull/192133) | [383b33256837](https://github.com/flutter/flutter/commit/383b332568379c4e9b2db369f2029346182c95de) | [CP-stable]Fix Android license detection for cmdline-tools 23.0+ | 保留（见 2026-11-27 设备超时、Xcode 缺失与许可状态复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 153,
+      "reference_row": "| 153 | [#192301](https://github.com/flutter/flutter/pull/192301) | [c41a03331d8b](https://github.com/flutter/flutter/commit/c41a03331d8bdf1378e8036757c8ed8fe925f041) | [CP-stable] Prepare and warn when missing iOS Device Support Symbols | 保留（见 2026-11-27 版本参数与 iOS 符号调试复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 154,
+      "reference_row": "| 154 | [#192810](https://github.com/flutter/flutter/pull/192810) | [d3c78d8b3952](https://github.com/flutter/flutter/commit/d3c78d8b39528ec2611ba46b9a006b9619666a18) | [CP-stable]On iOS 27+ devices, manually process lldb stops | 保留（见 2026-11-27 版本参数与 iOS 符号调试复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 155,
+      "reference_row": "| 155 | [#192255](https://github.com/flutter/flutter/pull/192255) | [64d4f6282c84](https://github.com/flutter/flutter/commit/64d4f6282c843261b0a56c97ff70192e5af5d45b) | [stable] [Widget Preview] Isolate PageStorage scope in widget preview group expansion tile | 保留（见 2026-11-27 Preview 分组存储边界复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 156,
+      "reference_row": "| 156 | [#192295](https://github.com/flutter/flutter/pull/192295) | [0a12baff2032](https://github.com/flutter/flutter/commit/0a12baff2032432f0406a3914f707f7eed57f99b) | [stable] [flutter_tools] Roll package:dds to 5.4.0 | 保留（本地依赖适配，见 2026-11-27 DDS 启动错误流复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 157,
+      "reference_row": "| 157 | [#184603](https://github.com/flutter/flutter/pull/184603) | [47b50322f64a](https://github.com/flutter/flutter/commit/47b50322f64ad8bf5f720e85fa1b23d8176ba827) | UberSDFContent refactoring and handle stroke miter limit for stroked rects | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 158,
+      "reference_row": "| 158 | [#182295](https://github.com/flutter/flutter/pull/182295) | [5ce705189829](https://github.com/flutter/flutter/commit/5ce705189829202734cf547288ba3c3031483953) | [macOS] Add move timer runloop mode to common modes | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 159,
+      "reference_row": "| 159 | [#177473](https://github.com/flutter/flutter/pull/177473) | [dc1c2c700ddd](https://github.com/flutter/flutter/commit/dc1c2c700ddd174692647959ed6366ca398a5fb2) | [Impeller] Commands that don't specify their own viewports get the viewport of the render pass. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 160,
+      "reference_row": "| 160 | [#184913](https://github.com/flutter/flutter/pull/184913) | [67dec4430000](https://github.com/flutter/flutter/commit/67dec4430000fb69cc5b8ab8c998f9c2bcc588da) | [Impeller] Fix morphology filter asymmetric dilation/erosion | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 161,
+      "reference_row": "| 161 | [#184999](https://github.com/flutter/flutter/pull/184999) | [6a98710c43d7](https://github.com/flutter/flutter/commit/6a98710c43d7071a5f7347e5d2766f56aa6b28ae) | Adds sdf rrects (and fixes opacity + color source) | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 162,
+      "reference_row": "| 162 | [#184984](https://github.com/flutter/flutter/pull/184984) | [4a26bed69800](https://github.com/flutter/flutter/commit/4a26bed69800fad5ba12b657f5b7afe0e882b70a) | Change uber SDF to get pixel size (for AA) using euclidean distance rather than manhattan distance. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 163,
+      "reference_row": "| 163 | [#185126](https://github.com/flutter/flutter/pull/185126) | [7266dd5540f0](https://github.com/flutter/flutter/commit/7266dd5540f0b2b120753c1d8e45266f1eafd203) | [ios][pv] Reland platform view hitTest approach (again) | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 164,
+      "reference_row": "| 164 | [#185433](https://github.com/flutter/flutter/pull/185433) | [129b97454736](https://github.com/flutter/flutter/commit/129b97454736ac7808285265b69b11db149676f6) | Unify SemanticUpdateBuilder API for web and non-web | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 165,
+      "reference_row": "| 165 | [#185122](https://github.com/flutter/flutter/pull/185122) | [488f00278513](https://github.com/flutter/flutter/commit/488f00278513020a64adbb42c5d95b782324843b) | Impeller: Recreate Vulkan transients on surface size change | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 166,
+      "reference_row": "| 166 | [#184895](https://github.com/flutter/flutter/pull/184895) | [5bf85a66bdb5](https://github.com/flutter/flutter/commit/5bf85a66bdb50ec8cecbdf64d5da3568af6f33ab) | Handle hairline strokes in UberSDF | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 167,
+      "reference_row": "| 167 | [#185305](https://github.com/flutter/flutter/pull/185305) | [1b3faac6ff37](https://github.com/flutter/flutter/commit/1b3faac6ff378d8b808aa42e7d769ecc5c78da9f) | [a11y] Add CONTENT_CHANGE_TYPE_EXPANDED support on android. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 168,
+      "reference_row": "| 168 | [#184889](https://github.com/flutter/flutter/pull/184889) | [5bbd8cb06ab1](https://github.com/flutter/flutter/commit/5bbd8cb06ab13dce7f3679d258edf5ea9ea59bae) | Don't use UberSDF for paint with incompatible blend modes | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 169,
+      "reference_row": "| 169 | [#185565](https://github.com/flutter/flutter/pull/185565) | [b457aa44c48e](https://github.com/flutter/flutter/commit/b457aa44c48e2a6336a7a6b77b350cb3996ca433) | Fix sdfs being enabled for MacOS regardless of FLTEnableSDFs value | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 170,
+      "reference_row": "| 170 | [#185656](https://github.com/flutter/flutter/pull/185656) | [d9742ebc1050](https://github.com/flutter/flutter/commit/d9742ebc105085cfc969be0d0cd870100f9d42ec) | Fixes Impeller Frame capture scope for macOS. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 171,
+      "reference_row": "| 171 | [#185125](https://github.com/flutter/flutter/pull/185125) | [88c9eeee6fcb](https://github.com/flutter/flutter/commit/88c9eeee6fcbcd0ad3dabe9ebfd441dedc05f862) | Make exceptions thrown by JNI calls to Image.getHardwareBuffer non-fatal | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 172,
+      "reference_row": "| 172 | [#185763](https://github.com/flutter/flutter/pull/185763) | [2c9accd37637](https://github.com/flutter/flutter/commit/2c9accd37637f939b5e333665b14f6259ac3bed2) | [Impeller] Port a recent Vulkan swapchain fence waiting fix to the AHB version of the swapchain | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 173,
+      "reference_row": "| 173 | [#185777](https://github.com/flutter/flutter/pull/185777) | [eb62d0126288](https://github.com/flutter/flutter/commit/eb62d01262882d2dd1cf1e28ffb5e54a48f97931) | Ensure that vulkan_interface.h gets included before vk_mem_alloc.h | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 174,
+      "reference_row": "| 174 | [#185857](https://github.com/flutter/flutter/pull/185857) | [70fae08617ca](https://github.com/flutter/flutter/commit/70fae08617cae0e9dcb121a1718585b4f0cd0b80) | [Impeller] Always use RGBA8888 format in the Skia bitmap used to draw a color glyph atlas | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 175,
+      "reference_row": "| 175 | [#185760](https://github.com/flutter/flutter/pull/185760) | [cb4d82a12f3a](https://github.com/flutter/flutter/commit/cb4d82a12f3a535b23a2247f2fe5aafb81281295) | Makes it so ubersdf contents can be collapsed to clear colors. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 176,
+      "reference_row": "| 176 | [#186074](https://github.com/flutter/flutter/pull/186074) | [3da669fae703](https://github.com/flutter/flutter/commit/3da669fae7033e0357514bca59fa3d0277ecbae3) | Fix inconsistent macOS text stroke weights by supporting light/dark glyph separation in glyph atlas | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 177,
+      "reference_row": "| 177 | [#185391](https://github.com/flutter/flutter/pull/185391) | [26600b69014b](https://github.com/flutter/flutter/commit/26600b69014b42762ff104a11dcbd045a179ccbb) | Visit missing children which are removed in `childrenInHitTestOrder` | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 178,
+      "reference_row": "| 178 | [#185886](https://github.com/flutter/flutter/pull/185886) | [3621426accc8](https://github.com/flutter/flutter/commit/3621426accc8f74790732d9f5da98a27a01f8504) | [Impeller] Vulkan: don't drop user-supplied viewport X, Y, and depth range | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 179,
+      "reference_row": "| 179 | [#186341](https://github.com/flutter/flutter/pull/186341) | [037b9163ec0b](https://github.com/flutter/flutter/commit/037b9163ec0bb2333cd1255d543327185612fca6) | [ImpellerC] Write a depfile when --shader-bundle is in use | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 180,
+      "reference_row": "| 180 | [#186298](https://github.com/flutter/flutter/pull/186298) | [adcd0062cbce](https://github.com/flutter/flutter/commit/adcd0062cbce8b7be17d0bba61c3383bcd698dbe) | [Android] Propagate --enable-flutter-gpu Intent extra to engine args | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 181,
+      "reference_row": "| 181 | [#186302](https://github.com/flutter/flutter/pull/186302) | [2fe6ec53c2c9](https://github.com/flutter/flutter/commit/2fe6ec53c2c929f03a59d930b6685e678eb99d55) | [Impeller] GLES: lazily allocate texture mip levels on first per-level write | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 182,
+      "reference_row": "| 182 | [#186405](https://github.com/flutter/flutter/pull/186405) | [3efbfedaa325](https://github.com/flutter/flutter/commit/3efbfedaa325d004485fa6cb5e50b9221704c75b) | Bumped required mediatek vender sdk version. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 183,
+      "reference_row": "| 183 | [#186332](https://github.com/flutter/flutter/pull/186332) | [3e4e8b379e1d](https://github.com/flutter/flutter/commit/3e4e8b379e1dfedb1fd05673cb1f9509ce980d08) | [Impeller] Namespace user-supplied shaders to prevent entrypoint collisions | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 184,
+      "reference_row": "| 184 | [#186394](https://github.com/flutter/flutter/pull/186394) | [b70baffe8baf](https://github.com/flutter/flutter/commit/b70baffe8baf2fa8c54d4c0fab562e455044ac48) | [Impeller] Canonicalize uniform block instance names for the GL backends | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 185,
+      "reference_row": "| 185 | [#186457](https://github.com/flutter/flutter/pull/186457) | [54e3e36182d5](https://github.com/flutter/flutter/commit/54e3e36182d52649760b5d2d0579ca5ce259ab07) | [ios] Correct handling for CADisplayLink paused-to-unpaused transitions | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 186,
+      "reference_row": "| 186 | [#184905](https://github.com/flutter/flutter/pull/184905) | [2cec2a19984e](https://github.com/flutter/flutter/commit/2cec2a19984e15249eb5b613aaaf396d1f6201cf) | Fix some issues in the integration between EmbedderExternalViewEmbedder and Impeller | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 187,
+      "reference_row": "| 187 | [#186749](https://github.com/flutter/flutter/pull/186749) | [248564189540](https://github.com/flutter/flutter/commit/24856418954028fca93a09e028ec5a10aa63c7c3) | Saves a DeviceHolderVK with the CommandPoolVK | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 188,
+      "reference_row": "| 188 | [#184630](https://github.com/flutter/flutter/pull/184630) | [8ad7de9c41e4](https://github.com/flutter/flutter/commit/8ad7de9c41e4b36f3921b9e495af875c7c2e1fe4) | Fix AccessibilityBridge startup crash on vendor-modified Android | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 189,
+      "reference_row": "| 189 | [#187216](https://github.com/flutter/flutter/pull/187216) | [d742b87b7836](https://github.com/flutter/flutter/commit/d742b87b7836a95a5db57d8e81bc534b25e92558) | [Impeller] Ensure that the TextureGLES destructor cleans up all objects that it holds including the sync fence | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 190,
+      "reference_row": "| 190 | [#186509](https://github.com/flutter/flutter/pull/186509) | [3f22e03d0960](https://github.com/flutter/flutter/commit/3f22e03d096056023a42edb277830148cede1105) | Read FLTEnableWideGamut from Dart bundle | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 191,
+      "reference_row": "| 191 | [#187293](https://github.com/flutter/flutter/pull/187293) | [1365d5baa19f](https://github.com/flutter/flutter/commit/1365d5baa19f2f6550d69e784f701c68fb633267) | [Impeller] Fix GLES command submission status before context is current | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 192,
+      "reference_row": "| 192 | [#187460](https://github.com/flutter/flutter/pull/187460) | [308ba65eaead](https://github.com/flutter/flutter/commit/308ba65eaeaddcfe65cec22e570096344ad71492) | [Impeller] Fix positioning of text shadow masks | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 193,
+      "reference_row": "| 193 | [#187522](https://github.com/flutter/flutter/pull/187522) | [c774165c705e](https://github.com/flutter/flutter/commit/c774165c705eeffa151a2f93544a579cfe10fbf4) | Fix unintentionally joined path contours | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 194,
+      "reference_row": "| 194 | [#187545](https://github.com/flutter/flutter/pull/187545) | [4f74b5a791ac](https://github.com/flutter/flutter/commit/4f74b5a791acd79c188ccf0e02e9b108ee5d6556) | [Impeller] Increase the precision of the IPSampleWithTileModeOES coords parameter to match the input coordinates in the tiled_texture_fill_external shader | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 195,
+      "reference_row": "| 195 | [#187477](https://github.com/flutter/flutter/pull/187477) | [145475453cbe](https://github.com/flutter/flutter/commit/145475453cbe3bf25a6687c49eee3e4c691524c9) | [Impeller] Wait for the Vulkan device to become idle before destroying Vulkan objects in the AHBSwapchainImplVK destructor | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 196,
+      "reference_row": "| 196 | [#187404](https://github.com/flutter/flutter/pull/187404) | [53a82b603b95](https://github.com/flutter/flutter/commit/53a82b603b9588db9e944197bbc810e4d8a8e3a8) | clears out the android context after the frame on mediatek devices | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 197,
+      "reference_row": "| 197 | [#187586](https://github.com/flutter/flutter/pull/187586) | [5177105e8c20](https://github.com/flutter/flutter/commit/5177105e8c20203c3860583727ac833255cc1357) | [Impeller] Retry uncompressed when fixed-rate compression is exhausted | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 198,
+      "reference_row": "| 198 | [#186916](https://github.com/flutter/flutter/pull/186916) | [8c17c5e0677a](https://github.com/flutter/flutter/commit/8c17c5e0677a5c923a9f606d8963e2e0350e6ec2) | iOS a11y sets header trait based on heading level | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 199,
+      "reference_row": "| 199 | [#187218](https://github.com/flutter/flutter/pull/187218) | [b4bfa3e73ec6](https://github.com/flutter/flutter/commit/b4bfa3e73ec68e8150701a148a185230bc2b7487) | Fix std::vector out-of-bounds access in Flutter Android JNI and Delegate | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 200,
+      "reference_row": "| 200 | [#187932](https://github.com/flutter/flutter/pull/187932) | [08ae8c677317](https://github.com/flutter/flutter/commit/08ae8c677317572a4682cc8c61d51795d432f9f2) | [Impeller] Fix dirty-range race in DeviceBufferGLES uploads | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 201,
+      "reference_row": "| 201 | [#187987](https://github.com/flutter/flutter/pull/187987) | [25339374e824](https://github.com/flutter/flutter/commit/25339374e824fff59a301c3f0397790051c62e98) | [ios] Filter UIScene events to those relating to Flutter VC scene | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 202,
+      "reference_row": "| 202 | [#185424](https://github.com/flutter/flutter/pull/185424) | [121dbb62c823](https://github.com/flutter/flutter/commit/121dbb62c8234044331444af136c0c8acc15af83) | [pv]skip non-tappable web view workaround on ios 26.4 | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 203,
+      "reference_row": "| 203 | [#187761](https://github.com/flutter/flutter/pull/187761) | [d135f1e569d2](https://github.com/flutter/flutter/commit/d135f1e569d2638c88a20054e147a0bcd9b4c6ac) | [Impeller] Move queue submission into a callback that is invoked by FenceWaiterVK::AddFence only if it can accept the fence | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 204,
+      "reference_row": "| 204 | [#188252](https://github.com/flutter/flutter/pull/188252) | [744a6e3a42b0](https://github.com/flutter/flutter/commit/744a6e3a42b06d9a54d59c686cd50912d682c5c4) | Verify shader bundle FlatBuffer before access in flutter_gpu ShaderLibrary | 保留（专项源码及定向测试已复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 205,
+      "reference_row": "| 205 | [#188715](https://github.com/flutter/flutter/pull/188715) | [cd3155204a57](https://github.com/flutter/flutter/commit/cd3155204a57621b066128b20a3107c12c33e5ad) | [Flutter GPU] Honor the enable argument in RenderPass.setDepthWriteEnable | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 206,
+      "reference_row": "| 206 | [#188742](https://github.com/flutter/flutter/pull/188742) | [bcc6cd85916d](https://github.com/flutter/flutter/commit/bcc6cd85916d9736537b8f9988f21fe8f0f4b6a4) | [Impeller] Fix potential overflow when allocating buffers at the next power of two size | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 207,
+      "reference_row": "| 207 | [#189517](https://github.com/flutter/flutter/pull/189517) | [eda1209aa61f](https://github.com/flutter/flutter/commit/eda1209aa61f7f83805cb803905c0faf2daa3185) | [CP-beta]UberSDF rect handling for thin (line-like) rectangles | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 208,
+      "reference_row": "| 208 | [#189529](https://github.com/flutter/flutter/pull/189529) | [e216f0f66e0f](https://github.com/flutter/flutter/commit/e216f0f66e0faea8a81119ddb958446447ee70c6) | [CP-beta]UberSDF thin roundrect handling | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 209,
+      "reference_row": "| 209 | [#189537](https://github.com/flutter/flutter/pull/189537) | [afb9cec7cd85](https://github.com/flutter/flutter/commit/afb9cec7cd8502e27242656f9a9d219f172a79bf) | [CP-beta]Implement UberSDF lines to replace LineContents-based AA lines | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 210,
+      "reference_row": "| 210 | [#189885](https://github.com/flutter/flutter/pull/189885) | [4937835717b8](https://github.com/flutter/flutter/commit/4937835717b86706ec5298e3b195f12287899007) | [CP-Beta] Fix `Rect::ExpandToMinTransformedSize` to return the input rectangle when no expansion is needed, and remove 1-pixel roundrect to rect simplification | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 211,
+      "reference_row": "| 211 | [#191222](https://github.com/flutter/flutter/pull/191222) | [a3eae14f9f63](https://github.com/flutter/flutter/commit/a3eae14f9f631d292c3aecf8f0b1ab09e9c77e95) | [CP-stable]Makes sure impeller context's are plumbed through to LayerTree::Flatten. | 待专项复核 |",
+      "fm_status": "not-selected-not-revalidated"
+    },
+    {
+      "number": 212,
+      "reference_row": "| 212 | [#191452](https://github.com/flutter/flutter/pull/191452) | [e57eab8cba62](https://github.com/flutter/flutter/commit/e57eab8cba627dc463251ae979d35ee54f4b88a4) | [CP-stable]Rolls libpng to 1.6.58 | 保留（独立依赖补丁，见 2026-11-27 palette 同步专项复核） |",
+      "fm_status": "not-selected-not-revalidated"
+    }
+  ]
+}

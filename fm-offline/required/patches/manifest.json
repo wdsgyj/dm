@@ -1,0 +1,703 @@
+{
+  "schema": 1,
+  "patches": [
+    {
+      "file": "0001-authoritative-dart-dependencies.patch",
+      "sha256": "e47a29463834006b9b42847c55980191fea3768156accc20213a46554691c202",
+      "kind": "dependency-versions-and-paths",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "files": {
+        "DEPS": {
+          "before_sha256": "be6d3100a688fd107f1c9cff4edd571ac1ac06537c4684264a04c4e406e652b0",
+          "after_sha256": "095358ecf79dab0763ae3273fd6fdb499c672b546bdb8286a3a10465bba75833"
+        }
+      }
+    },
+    {
+      "file": "0002-reference-harfbuzz-version.patch",
+      "sha256": "1ba021483472fc9eb3f6611232783a9fa5f1955d154a305683d8b7c979893b51",
+      "kind": "reference-fixed-dependency-version",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "files": {
+        "DEPS": {
+          "before_sha256": "095358ecf79dab0763ae3273fd6fdb499c672b546bdb8286a3a10465bba75833",
+          "after_sha256": "e2b6a5aa641daef1bc35eaadcc343683b6cb0ef4299ed3a47bfa0bb7449f9877"
+        }
+      },
+      "reason": "User selected reference kit fixed versions for Flutter-only dependencies; dm remains authoritative for shared dependencies"
+    },
+    {
+      "file": "0003-local-python-build-scripts.patch",
+      "sha256": "c1aaa7adb2370684e9586e039453c45ef807276b3dd856577a4541e59bac6971",
+      "kind": "build-script-interpreter",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "files": {
+        "engine/src/.gn": {
+          "before_sha256": "c28904f2e75b0857c10acb5d4981f798e00fe2b3a2ffc7406b8b47346069ba75",
+          "after_sha256": "ccceab7985629e866b11e1e919c4acbfee265f9bf9e0c0492116da1963892dab"
+        }
+      },
+      "reason": "Run declared local Python directly instead of global depot_tools vpython and its network bootstrap"
+    },
+    {
+      "file": "0004-declared-apple-toolchain.patch",
+      "sha256": "279ed194379cc3e84436f816f0bdacef62d00bb1ce2cc227e7cdd041b3740821",
+      "kind": "host-toolchain-path",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "files": {
+        "engine/src/build/toolchain/mac/BUILD.gn": {
+          "before_sha256": "07fb726ca0b645717a126c13c41d7de45bcbd4838889c8ee00bd55730dd142fa",
+          "after_sha256": "8a71b7f66a8d8c5849f3700c22b3b1928901704408cea4c4054e10ea0b0f0399"
+        }
+      },
+      "reason": "Reference LLVM23 ld64.lld cannot parse installed Xcode27 SDK arm64e.x1 TAPI targets; Apple builds use declared matching Xcode compiler/linker, Android keeps fixed reference LLVM"
+    },
+    {
+      "file": "0005-dart-isolate-group-snapshots.patch",
+      "sha256": "ef686eb60d1de35934a53b8f48e0d9d3c4971ee0b3c2364f0e8068dcf3d46e98",
+      "kind": "approved-dart-embedding-api-migration",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "upstream_commit": "0d806c9be54b1d4d917cdd13e933ed3fcc917b89",
+      "upstream_pr": "https://github.com/flutter/flutter/pull/187013",
+      "scope": "Android/iOS and shared Engine/build paths; no Fuchsia product or unrelated upstream changes",
+      "authorization": "User approved Flutter-side upstream VM snapshot migration and unchanged dm runtime after REVIEW-001 discussion",
+      "files": {
+        "engine/src/build/compiled_action.gni": {
+          "before_sha256": "a22e2a1e0bee31393cba031915262c5507dafb38d935ed0bbe985355fd980554",
+          "after_sha256": "0b5997f3ae65368f90f7f8393ee99dafbabbf4d58b7c8d5231afd5c9664fe868"
+        },
+        "engine/src/flutter/build/dart/internal/flutter_snapshot.gni": {
+          "before_sha256": "2a1ac64dabb577dcba593552a25f8e9038115560f845152887365e558a4d3363",
+          "after_sha256": "8658f863b1c0d7d4b3823f722bd8d4f0dbad66128c9d21243539034d57dbf4ac"
+        },
+        "engine/src/flutter/common/exported_symbols.sym": {
+          "before_sha256": "cabef2dbf09bd37d4fdcfa18c250bc88f7bf506b38f75db31d4fb057dfeb8620",
+          "after_sha256": "0fbb4f13c8b1efefff56d94792521e9d8d41466b083eee92f967aef2e89d2b6b"
+        },
+        "engine/src/flutter/common/exported_symbols_mac.sym": {
+          "before_sha256": "87eb1ec92f5c6650e1a84418e013a2671252da207b5b4ff36e5eb2ec73319602",
+          "after_sha256": "2d3d5c938b3b5695efa2a74b7683ea8432d7d2b9c78beef5360b78f1affe2a1a"
+        },
+        "engine/src/flutter/common/exported_test_symbols.sym": {
+          "before_sha256": "04c48d20d6a0b48f4dd351aed4600a977c99f38bad4f8ff7b01cad1813082c99",
+          "after_sha256": "7a27351ab9266ac17acc61a4d8a22d2d1cc8b9f026747f95cde7a6bb8d4c7f4b"
+        },
+        "engine/src/flutter/common/exported_test_symbols_mac.sym": {
+          "before_sha256": "92c4fc8b03166da0e3c9253cfdd958effb3d33118e861a940bc459ecec6586ea",
+          "after_sha256": "8a998e7308daedc935631c29125a54ce1534adcf5f08dee5eb05bb99c347b3c1"
+        },
+        "engine/src/flutter/lib/snapshot/BUILD.gn": {
+          "before_sha256": "8f674a3d3ef07599a5da3d88a47e514439be1ef24875c95569777aed1348bd5b",
+          "after_sha256": "d2694f9c2dc43204695a30212468853a7769dc22d98fba61a4c129de2801115a"
+        },
+        "engine/src/flutter/lib/snapshot/snapshot.h": {
+          "before_sha256": "d804c5ed418b7b5bc79fc00ac504e2a5ed5c2f72dde22ed08378ab1d6369c071",
+          "after_sha256": "5ec539b11b02c05b73ccfeb552454bbd0a8ace8abb202a0f65f1bf0114233ce5"
+        },
+        "engine/src/flutter/runtime/dart_snapshot.cc": {
+          "before_sha256": "c4f47d412cc23f35d9b2210997b5640adab7bdef2ede0d1d843591ca3016e91d",
+          "after_sha256": "93c2792f4a85058ec60c801a57fc54061dd4412f2497d96b4dd3b08e3405442d"
+        },
+        "engine/src/flutter/runtime/dart_vm.cc": {
+          "before_sha256": "6a068b9981af8ae1b6aec8b30ae2a82069c497efba20bcbc9d7ff297529962f8",
+          "after_sha256": "44189d76e6b81e21f252c7a25a7ac2cf4a8f3c56b011efd34a7153ec73e317e9"
+        },
+        "engine/src/flutter/shell/platform/embedder/embedder.cc": {
+          "before_sha256": "8aa474fdaa20c13d0a2c10630ce463325b243407ba6b9f7c64592c79519c945a",
+          "after_sha256": "c9d3a80a174befe8e930a8f3c46da9c774f01c34c115329db7d469404cdb4f74"
+        },
+        "engine/src/flutter/shell/platform/embedder/embedder_exports.lst": {
+          "before_sha256": "05d1164a679b3a6647f9b90adbaad341edb5b95b501cb5febde47fb3c2d3418b",
+          "after_sha256": "715332cb30f14fa7d72f8efb1b7d2420219bb2771de43ae18263497c2ded58d2"
+        },
+        "engine/src/flutter/testing/elf_loader.cc": {
+          "before_sha256": "aff48096f7dfaeb4de289a5e79d7789d6521da58213941773734714b1fb8fafc",
+          "after_sha256": "86db8061441bd94c404940f36d9b56dbf5e045520a4a9bbb8d422170086b7f48"
+        }
+      },
+      "elf_api_note": "Flutter upstream used transitional Dart_LoadELF2; locked Dart 3.14 uses Dart_LoadELF with the new two-output signature"
+    },
+    {
+      "file": "0006-dm-runtime-and-integrated-snapshot-tools.patch",
+      "sha256": "f5cdd9b506d41a4cb9522a545039c44ea9a1e96de18037834d84cbe44cc9c660",
+      "kind": "dm-runtime-link-and-integrated-gen-snapshot-build-paths",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Replace target Engine VM with unchanged verified dm static archive; use dm native CLI target dispatch for snapshot generation instead of building separate gen_snapshot executables",
+      "files": {
+        "engine/src/build/compiled_action.gni": {
+          "before_sha256": "0b5997f3ae65368f90f7f8393ee99dafbabbf4d58b7c8d5231afd5c9664fe868",
+          "after_sha256": "36361f517e747975ba9b463fbaa918a2509f72ad64912e87d68fe5a33ee90a59"
+        },
+        "engine/src/flutter/lib/snapshot/BUILD.gn": {
+          "before_sha256": "d2694f9c2dc43204695a30212468853a7769dc22d98fba61a4c129de2801115a",
+          "after_sha256": "162092f728815b8ec4bd2652f8187412ffd149195d2b162d6623380ec8aa204a"
+        },
+        "engine/src/flutter/runtime/BUILD.gn": {
+          "before_sha256": "501a5ca55043c7246f90993f69d0fadd51133bf8115dbecaa94a46b06f8299d8",
+          "after_sha256": "067e82ad0df0496b2b813d33ab89e759e9601d780fff4e6db1cbfcefa48ab192"
+        }
+      }
+    },
+    {
+      "file": "0007-dm-snapshot-packaging-path.patch",
+      "sha256": "1e8abac49f7a7453388424f35c4261d6787982c01078d759bdda436cfb3a9993",
+      "kind": "build-packaging-path",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Keep the original universal gen_snapshot artifact paths while staging the macOS arm64 dm CLI wrapper; do not build or lipo standalone snapshot tools",
+      "files": {
+        "engine/src/flutter/lib/snapshot/BUILD.gn": {
+          "before_sha256": "162092f728815b8ec4bd2652f8187412ffd149195d2b162d6623380ec8aa204a",
+          "after_sha256": "8f31e8e0c6ed7b5b453fe59bc1073503d73c80e4cd278eb699d6998664664196"
+        }
+      }
+    },
+    {
+      "file": "0008-published-dm-sdk-provider.patch",
+      "sha256": "d16e76027175590fb791b1b6a72fdabae162e054fb1d40823397c483109635fa",
+      "kind": "prebuilt-SDK-build-path",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Use the verified published dm SDK for all official prebuilt SDK paths; avoid rebuilding a host Dart SDK or downloading prebuilts",
+      "files": {
+        "engine/src/flutter/common/config.gni": {
+          "before_sha256": "bf52be8310c7aedd79b2b925b569df2ff01532cee4e0cc4cd673bd72278fe9a5",
+          "after_sha256": "86b8909bbe1bb24aa0c7e5ffe0f785e290a20f537a8b02b23129fddb7d8fe401"
+        }
+      }
+    },
+    {
+      "file": "0009-dart-copy-tree-template.patch",
+      "sha256": "f9c0c79ade5f6f93a47af860a55e04a3e6fc0c8344db0e22672e0ab2562fd73d",
+      "kind": "build-template-API",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "New Dart build helper exposes copy_tree instead of removed copy_trees; preserve official prebuilt SDK copy target and layout",
+      "files": {
+        "engine/src/flutter/build/dart/BUILD.gn": {
+          "before_sha256": "faca3952c4b608c30e891be31fbbb9fb8d0db8952d60643161aedf9522cf8517",
+          "after_sha256": "8b2644f4dc8aeaad331d61d726bc79a7bc004f8215fa168f4fec25b087c9c577"
+        }
+      }
+    },
+    {
+      "file": "0010-canonical-frontend-provider-path.patch",
+      "sha256": "f6314961bbd1e0edc57f760ba77b9040bb8d5fe7a4d28b15504d7a25a5bae857",
+      "kind": "prebuilt-service-packaging-path",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Stage a canonical symlink to the published frontend dispatcher; normal copying loses the SDK identity required by dm service dispatch",
+      "files": {
+        "engine/src/flutter/flutter_frontend_server/BUILD.gn": {
+          "before_sha256": "da0679123e3730fa42ea0aa47342f6664fdc1999327023ed9fbb02e7117e926c",
+          "after_sha256": "a66533cc2efbda8105e6fc08a748270bb956a43a131ab7448947699007b9fca3"
+        }
+      }
+    },
+    {
+      "file": "0011-single-cxx-runtime-provider.patch",
+      "sha256": "a895b18aa8ee16ba702b75ccd2214fd5133e9cbdf5bab2bda4359ca77c784a13",
+      "kind": "shared-C++-dependency-link-path",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Published Android/iOS dm runtime archives already contain pinned libc++/ABI; omit duplicate default Engine C++ objects and use the same single provider",
+      "files": {
+        "engine/src/flutter/common/config.gni": {
+          "before_sha256": "86b8909bbe1bb24aa0c7e5ffe0f785e290a20f537a8b02b23129fddb7d8fe401",
+          "after_sha256": "aabd4a91bdaa8066dd046995d64d2a1103b6b581f76c44d8f3f31173e4613342"
+        },
+        "engine/src/flutter/shell/platform/android/BUILD.gn": {
+          "before_sha256": "45eabe7eccc3ead7f5d993bb0cf1298b8d343f8a53797d37df4b0ec96a0ed00e",
+          "after_sha256": "bb0a2d368172bf4809dd97085c6480b972832d7c2e4c600926e74ecee415e8fd"
+        },
+        "engine/src/flutter/shell/platform/darwin/ios/BUILD.gn": {
+          "before_sha256": "03466fc6d11955f89b2820d86db8e2d5caa884f06fe13bfc22001b6318f29716",
+          "after_sha256": "58ad07161c76aa425028066736ebf532686b82d2388095b1741774fefe163b00"
+        }
+      }
+    },
+    {
+      "file": "0012-single-boringssl-provider.patch",
+      "sha256": "14234ef4643625f8b666adeb6057ebe198da19e4368df6f9df86b83493a68d5b",
+      "kind": "shared-dependency-link-provider",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Target dm runtime already bundles the authoritative BoringSSL implementation. Keep target public headers, omit duplicate Engine implementation objects; preserve host builds.",
+      "files": {
+        "engine/src/flutter/third_party/boringssl/BUILD.gn": {
+          "before_sha256": "fb26101c37863a1fc6318027a013f56a42275cfbe5292f77b6143be10dd446be",
+          "after_sha256": "acde4d27537834a5dd0043290601a643f2d0567cf8e60cc30ed10b21da9cf659"
+        }
+      }
+    },
+    {
+      "file": "0013-dm-android-unwind-link.patch",
+      "sha256": "294ac3ceffd990713a44cfd178f2b2aad48be9677c3f46f32ace25cb0262b4f7",
+      "kind": "prebuilt-runtime-link-dependency",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "dm Android bundled libc++abi uses exception unwind APIs; match dm standalone linker requirement using pinned NDK libunwind. Resolve the arm64 archive explicitly from the pinned NDK 28 clang19 resource directory; Flutter uses -nostdlib.",
+      "files": {
+        "engine/src/flutter/runtime/BUILD.gn": {
+          "before_sha256": "067e82ad0df0496b2b813d33ab89e759e9601d780fff4e6db1cbfcefa48ab192",
+          "after_sha256": "da27627567ba587a20ea681d9a07f7fa91e6529b372baca490a556a8f15952f3"
+        }
+      }
+    },
+    {
+      "file": "0014-python-shlex-quote.patch",
+      "sha256": "ff0ac96ec07ceda2ae2e872c44e838484b78852835e241ca4ca77e5b3935e494",
+      "kind": "build-script-python-stdlib-compatibility",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "reason": "Python >=3.13 removed pipes; shlex.quote is the identical shell-quoting API used only to render build errors. Preserve Java compile behavior.",
+      "files": {
+        "engine/src/build/android/gyp/util/build_utils.py": {
+          "before_sha256": "479315cc7b255d8e7c4f9591a9cce52fb84eef1c755f2633911f8dfca3688037",
+          "after_sha256": "ea30fe101218aaad451e1371c6c92b4ca7f3ad37f3a87bbf47f6976bcba82930"
+        }
+      }
+    },
+    {
+      "file": "0015-tools-network-interface-address.patch",
+      "sha256": "fd08b1c556307bb13ab585f333c3628fd1efc2684b374e617aef136db2dd30fc",
+      "kind": "approved-flutter-tools-upstream-compatibility-backport",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User approved backporting the three REVIEW-003 compatibility changes individually, following upstream Flutter",
+      "files": {
+        "packages/flutter_tools/lib/src/base/io.dart": {
+          "before_sha256": "1086c83171c38bd38e76b6dfe210a41e62c97631d4576ef60e92dec39868da19",
+          "after_sha256": "c09c72d4011ac94499bed9efb1ae42748e057eabb7822f96c94970aecd502bc5"
+        }
+      },
+      "upstream_commit": "625275cfae17b27c9049b0740a9ef67d626b3b1c",
+      "upstream_pr": "https://github.com/flutter/flutter/pull/186131",
+      "scope": "Only the relevant Flutter Tools API compatibility hunks; no unrelated Dart roll changes"
+    },
+    {
+      "file": "0016-tools-devtools-directory.patch",
+      "sha256": "1512e451a97a2528ac6293ac78bfd5441d613944699e9abe02e77041531874dd",
+      "kind": "approved-flutter-tools-upstream-compatibility-backport",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User approved backporting the three REVIEW-003 compatibility changes individually, following upstream Flutter",
+      "files": {
+        "packages/flutter_tools/lib/src/widget_preview/persistent_preferences.dart": {
+          "before_sha256": "d18b76f3a7609712bf1eeba68fb3beee78f683787021181a03cc70323202f2d3",
+          "after_sha256": "5ff3d4d670a43b0a9d9a463564a70e2b082fec815a857e402968c0f65e1a95c6"
+        }
+      },
+      "upstream_commit": "24debf8bbfc44134b71dca9739abda02e5e73b93",
+      "upstream_pr": "https://github.com/flutter/flutter/pull/190360",
+      "scope": "Only the relevant Flutter Tools API compatibility hunks; no unrelated Dart roll changes"
+    },
+    {
+      "file": "0017-tools-native-assets-manifest.patch",
+      "sha256": "1528bf5c6ad6669ffc08523b35d53c63d773ad3d4b3a3c7969d88375d78c3456",
+      "kind": "approved-flutter-tools-upstream-compatibility-backport",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User approved backporting the three REVIEW-003 compatibility changes individually, following upstream Flutter",
+      "files": {
+        "packages/flutter_tools/lib/src/commands/darwin_add_to_app.dart": {
+          "before_sha256": "f84670ef2165ad270ae2a300fe5dc9caeb7d6d6bde6612f5e4355b7ed62a8828",
+          "after_sha256": "f172d785d4417fd6a378e2fb28e029e74c59529241fc75f344cfa4bf93bdd7f1"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/android/native_assets.dart": {
+          "before_sha256": "697c38c236bdc8a6aa0560fe5ee0b59f60cab238069b5521db52acbf4af74c90",
+          "after_sha256": "c10ee10747df5af64cfe5370a41597f0a5aa6e1df194853155417da8e5d438b1"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/dart_hook_result.dart": {
+          "before_sha256": "9c939cf6d55351bfde7aaa81aa85491932c0173c8573ee316ed7619dc763fda3",
+          "after_sha256": "aa91d9527811a50e760b1e3233bb78a663e662f7edd7cc91d3659e65f0557ccc"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/ios/native_assets.dart": {
+          "before_sha256": "d80071d547b303c9b87c2c746d86ccae5cdb8b0a2cd54a78dbadff7377ddbf6d",
+          "after_sha256": "76b7cb58ae5e128fe612ddae53117cd67e033928f737407f09f46853e1f9418e"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets.dart": {
+          "before_sha256": "197de2e6aabb6ec2098659927d90a862139257ff01037a5e6ec34412a63fb57c",
+          "after_sha256": "3d8378951d619666aa95802f54032b7b98a769f7b4e67b2ec2ec277ae7c7f4b1"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets_host.dart": {
+          "before_sha256": "25887312912515a7568e9e5cb72db8749ffd385676d2f86ccee08e3d4690f531",
+          "after_sha256": "f96e44ff1ae79adb5cb013c32cd102bc1397fd3a72bc5340cf0076087315a4a9"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/native_assets.dart": {
+          "before_sha256": "65bbf263c8fe0e33506c59bd0fd7b38da5a4c72775d0d0d2c91a19bac0bd9095",
+          "after_sha256": "77835ac1873f99fc12fad1ea9a3dcfabb6e4e7a924dc732c4e3d7a725f81002d"
+        },
+        "packages/flutter_tools/lib/src/isolated/native_assets/native_assets_manifest.dart": {
+          "before_sha256": null,
+          "after_sha256": "225dd04f3630090f21c0b830a260a050b3c96f51c268a3cc95f3c574ba38b93b"
+        },
+        "packages/flutter_tools/test/general.shard/isolated/ios/native_assets_test.dart": {
+          "before_sha256": "2b0f41af391d24c4e11f3f9146b68109d6d44d73a61cd3c8e34627e52f274b88",
+          "after_sha256": "3a5bedc7c0f9fd93ab8a957ce74a487a3f52b9385e48c3123425d9996e49ac0c"
+        },
+        "packages/flutter_tools/test/general.shard/isolated/macos/native_assets_host_test.dart": {
+          "before_sha256": "90fb134b256dcf68e769dfbf328d595e3199c3b23b0517de4595f4c3a94b2429",
+          "after_sha256": "aee2757e9eabdfe2afc881fcc76425ab917ca5f580c30b496619b46b9f5ec7e2"
+        },
+        "packages/flutter_tools/test/general.shard/isolated/native_assets_manifest_test.dart": {
+          "before_sha256": null,
+          "after_sha256": "69eb88858c45c0add937c84cb27b23bd72d7d6f9cdf38cc122897a2d67e08d83"
+        }
+      },
+      "upstream_commit": "c4d32e497dda8d49eca70900166223359c2a1807",
+      "upstream_pr": "https://github.com/flutter/flutter/pull/192800",
+      "additional_upstream_commits": [
+        "e003841b2d6c6e740f51e5a6ba6402acb1a5ff78"
+      ],
+      "scope": "Native Assets manifest types and associated tests, adapted to 3.44.9 AndroidArch/DarwinArch and existing combined hook flow; remove unused OSArchitectures following #191163; exclude newer hook scheduling and unrelated cleanup",
+      "format_note": "Preserve Engine NativeAssetsManifest.json version 1.0.0; Flutter-owned types, no dartdev internal API dependency",
+      "prerequisite_note": "Include the frameworkInstallName helper used by the upstream manifest change; its @rpath value agrees with the existing 3.44.9 iOS install_name_tool invocation."
+    },
+    {
+      "file": "0018-record-use-icon-tree-shaking.patch",
+      "sha256": "18617c95f2b5f53cdd6a501ed385f8f7378966fd5e3bb9e9a619318576c6da60",
+      "kind": "approved-flutter-tools-upstream-compatibility-backport",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User approved attempting the REVIEW-004 const_finder record_use backport",
+      "upstream_pr": "https://github.com/flutter/flutter/pull/190225",
+      "upstream_commit": "88b41031482918e316ca513c4647cdd3c3d39208",
+      "additional_upstream_commits": [
+        "df6f47da657ad4a469b82f5ef0692d52521bc156",
+        "b33c101a402e7e3b25d23c1e292ffa758fe258b8"
+      ],
+      "scope": "IconData annotation/export, native KernelSnapshot recorded uses, icon parser/tests and obsolete const_finder removal; no Web build pipeline or cache mode policy changes",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only framework/Tools Dart and obsolete const_finder build/test registration changed; retained native font-subset, impellerc and sky_engine inputs are unchanged",
+      "record_use_provider": "dm pinned 1.1.2-wip",
+      "files": {
+        "packages/flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart": {
+          "before_sha256": "57d400b7045f843350422142059f7bcc3bec4fae21561248ab3d69c99fefa3fa",
+          "after_sha256": "f02ced0873490b631ae780772bdb98d3225fbc78166552ae6222d68d9ec507f5"
+        },
+        "packages/flutter_tools/test/general.shard/build_system/targets/icon_tree_shaker_test.dart": {
+          "before_sha256": "c036ff1149353d67db25120f6664525c5e7bcc32d18136d88a6a3f3d2e262cb0",
+          "after_sha256": "42ff90c3cb5421f1c2f1ac2277e56ce1ffdf28d97b90b36ac939606fb7ed1cd9"
+        },
+        "packages/flutter/lib/foundation.dart": {
+          "before_sha256": "1708e6187b42cbb4be37a23e29aca8098fbcd7be1320e6ce9e9f5c43006a24f5",
+          "after_sha256": "3db7d9128d2efac6861691b759ca058613b5601a9937556a972eb72fa1a124a9"
+        },
+        "packages/flutter/lib/src/widgets/icon_data.dart": {
+          "before_sha256": "93fb83710786fcf04313f1d3d130e81f876aacc80271c34ed5c4baa95199ad74",
+          "after_sha256": "622dce126bb466ff7e469972cdaf258cb6583affa0c0b08856ad585306e6bbbc"
+        },
+        "packages/flutter_tools/pubspec.yaml": {
+          "before_sha256": "7924b6c341dc618b4cbedcdc893b87279d317b38dfc83d3b19bd70cec27eb4ee",
+          "after_sha256": "8d3fe3b9aa7fb60bbc29f5f906f05acd672ed14c6f57b5f3f29fa8774ef6198d"
+        },
+        "packages/flutter_tools/lib/src/build_system/targets/common.dart": {
+          "before_sha256": "e161c43a2729646d2f4a29bbf5438ac0b1ad1546de2be5af7727bf943000c3c8",
+          "after_sha256": "7bd308ed5a86abbb2bc0e86c23413104fb18e05ad6fa2ae5f8972b9ef9594a16"
+        },
+        "packages/flutter_tools/lib/src/artifacts.dart": {
+          "before_sha256": "8a492bd905f55292ba8a430288b7042bd884faa8e7775be3ae4c1834f30a3350",
+          "after_sha256": "8ea83e7450233e15db7c734efdb3294552c1d6daa37d97df1bc405e303ec57fe"
+        },
+        "engine/src/flutter/BUILD.gn": {
+          "before_sha256": "57b44d5e7bf08fdd660d478162ab82f12565231acd06e25725189b7155592a23",
+          "after_sha256": "e06f1b0f62391b49b7fb5cec6f553ab1a2486ca02071828dbfa4d0864e7d9cbc"
+        },
+        "engine/src/flutter/pubspec.yaml": {
+          "before_sha256": "606e9777f7bf82263611ed35734005505fa9f243c3980ce2e8f82398ce329f18",
+          "after_sha256": "47dea1b9394a6a873eed882037a28cb26f633a9fea7f34b1cd402febd0a8c893"
+        },
+        "engine/src/flutter/testing/run_tests.py": {
+          "before_sha256": "0e80e9bdfb2498f7dd94038a1c0636b5867d3d3cdfcabc3f8c968985ba40297c",
+          "after_sha256": "7d75437595d87f01693105396b9ab745e4fd26aa2129143d090dee28ad055fce"
+        },
+        "engine/src/flutter/tools/const_finder/.gitignore": {
+          "before_sha256": "bcaa301a0312eafeb5b865223fa64c149163971651631ada4c17203d17ba981b",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/BUILD.gn": {
+          "before_sha256": "b84330d7e360856c62b8d8cee10f9d60389431b0381577ffdc52cf2b7354c4c7",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/README.md": {
+          "before_sha256": "9992df16faeeddab86c36c39b7cb541549301648924d214f1f9836fd4965cd46",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/bin/main.dart": {
+          "before_sha256": "2a2b291d10683fe56076b20e1be95574196e19879a92228371afd335291ef79e",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/pubspec.yaml": {
+          "before_sha256": "6475a241bc86598cb219effe9d82dd1a7d6d00e22cd0cb45554e1440c9cd1ad5",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/const_finder_test.dart": {
+          "before_sha256": "cbda35dc6a4c0b66b7e1b08678119aee6a597192fe3795e6bda853c7202b89b6",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/.dart_tool/package_config.json": {
+          "before_sha256": "836d95e9fe9dbead3441a855f64fec52a1b4c175fe39aba863a121ef048a9aeb",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/.packages": {
+          "before_sha256": "90f629b9bd3e1fd6689a9b70719be1fae131e50b54a39b59e2bdfb6825ad0da5",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/lib/box.dart": {
+          "before_sha256": "cf69310580d85ee58d7bfd30478c0d81798ce6e673633b940cd064fc0cac2759",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/lib/consts.dart": {
+          "before_sha256": "a9323432867699d117dece51364bc405fa1709fe49f64e2013f0f473b7149869",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/lib/consts_and_non.dart": {
+          "before_sha256": "a87f73d6b6f721eca307614d1ce19a06c4aa33bd65723f8c6ef8eaf34143eaa1",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/lib/static_icon_provider.dart": {
+          "before_sha256": "17914dc69161e02b6798cd05c1d4c454c5f5b8481d2d89ae39145d8a2fdb9573",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/lib/target.dart": {
+          "before_sha256": "52a405263dd76f74d43438fa33dcc64db746a400bc8006a9923c6d2ba61b1bed",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/const_finder/test/fixtures/pkg/package.dart": {
+          "before_sha256": "8b4be0dfbd16041a2bc299f3a844adba941084ca90ccf70d5b51bfb3d70e2d8b",
+          "after_sha256": null
+        },
+        "engine/src/flutter/tools/font_subset/BUILD.gn": {
+          "before_sha256": "400e593efc63b843929ae91b8973d9ba6faf68c0f7b02efc521240f7a041edad",
+          "after_sha256": "c26a30bb78bf2182035ae6f7041a09a4e41c2a74aa8ef2678aacce9559b1c6c0"
+        },
+        "engine/src/flutter/tools/pub_get_offline.py": {
+          "before_sha256": "d9b33230f995f428e3f63c332f032d761dd0dc8f3a63bac6fa8231c8949faa72",
+          "after_sha256": "6c93a2da295c320aca861555f5c89e26145958c7fb605afac7c0153d79c1d5cb"
+        },
+        "packages/flutter_tools/test/general.shard/build_system/targets/common_test.dart": {
+          "before_sha256": "d47a226c8fd8dcd032d4f0d67badc6a3c2f973948a50e88344dff7f012854094",
+          "after_sha256": "fa13f36da142932c8ecd0ebfe8afd3a66adb673ad54c487061b997820f2e93e0"
+        }
+      }
+    },
+    {
+      "file": "0019-release-arm64-product-policy.patch",
+      "sha256": "5140632ae7018a87be8c6cd6d383aa8da3e1937531324fa614f38695770e7a2e",
+      "kind": "approved-fm-release-arm64-product-policy",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User requested fixed Release-only checks and arm64-only architecture; Android and physical iOS scope retained.",
+      "scope": "Flutter Tools mobile caches, build defaults, early command validation and build system guards; no VM or native Engine changes.",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only Tools Dart source and regression tests change; existing verified native artifacts remain identical.",
+      "files": {
+        "packages/flutter_tools/lib/src/flutter_cache.dart": {
+          "before_sha256": "a0eb7d8ba0457cd6a00e2c6f922f8baaf73ba6caf96a875767f080ab92a4ee64",
+          "after_sha256": "5f8f6b7d76d93b800f890ee80a58ad56b9bdcd9097b3e1b14033255b32b3e81c"
+        },
+        "packages/flutter_tools/lib/src/commands/build.dart": {
+          "before_sha256": "ca3bc2a567f8c1d3c0e68074a2203e58a10e53ed75c5e0b0c845087d16878793",
+          "after_sha256": "2c97df0fbe6533d2918cbae6b2623f61cb86f55ce5f1891ee13478a93d890a65"
+        },
+        "packages/flutter_tools/lib/src/commands/build_apk.dart": {
+          "before_sha256": "1d0acef991ea2b757673df344ebd385a6d7e7d14813774b289b46d3250e3df14",
+          "after_sha256": "2d7a8099b5b836b7fc3d44db621b8543263938a3b30b1c80eada977500a610fd"
+        },
+        "packages/flutter_tools/lib/src/commands/build_appbundle.dart": {
+          "before_sha256": "2b43e052f3045680a55d0bda3f4fd538951775115a111410a7d2dd452424f6f3",
+          "after_sha256": "000ce90bf3482425c6cfd3b05cb6656f6762635a5457516907b73050c74093a8"
+        },
+        "packages/flutter_tools/lib/src/commands/assemble.dart": {
+          "before_sha256": "376ace9c75fc8f10a814bb4bbbad8f2a6f18efe27b54e276f18d9d9a27663411",
+          "after_sha256": "7b32240204c2b68cb54c940be5fc1ecaae59b457c7071e23d51805d14736e7f4"
+        },
+        "packages/flutter_tools/lib/src/build_system/build_system.dart": {
+          "before_sha256": "7e66da8bf11643da721fbf113359078f2d07ac7850fbaa13070af60a505745c4",
+          "after_sha256": "222848239e649699ece2a9d57c831c54844b9b15de6316a353580b206ddbd436"
+        },
+        "packages/flutter_tools/lib/src/fm_product.dart": {
+          "before_sha256": null,
+          "after_sha256": "58700a82da80de622f02ab0738fe779df65b7a7eaabc3cf913f76c724da84171"
+        },
+        "packages/flutter_tools/test/general.shard/fm_product_test.dart": {
+          "before_sha256": null,
+          "after_sha256": "69e59adc1437adac5b99c12aa8f29ee21e67b8ea4f5f54e34158f958cd03f2aa"
+        }
+      }
+    },
+    {
+      "file": "0020-authoritative-shared-pub-versions.patch",
+      "sha256": "56746a2a773d37e562e9a445cff7618d19f9479ee3ecd6906f186afbe091037f",
+      "kind": "approved-pub-dependency-metadata-alignment",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User authorized updating missing or inconsistent Pub dependencies.",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only Flutter SDK package dependency constraints/checksums change; native Engine and host tools are unchanged.",
+      "files": {
+        "packages/flutter/pubspec.yaml": {
+          "before_sha256": "c0e57dc9aee87273c1ff2cd3778959cb57eb5daa7a89f5f8568ab9e8ccd1cd4d",
+          "after_sha256": "d341c85b4fe2b956bfebde7add5bc0fec8a4e0eac04947cb1085d2890404fd47"
+        },
+        "packages/flutter_localizations/pubspec.yaml": {
+          "before_sha256": "33020ffcf129cbcdcb98ea0e206b82dd495880980dc6652e3397cfdf872829c2",
+          "after_sha256": "1e8cc3df78b5005bf35b028cc5663eb8d2d40e49d65613c2aafe04f5a4c0e19b"
+        },
+        "packages/flutter_test/pubspec.yaml": {
+          "before_sha256": "53938ed63f88cd504289e12c326e989fe6dbe127204965f35e340be3618f5543",
+          "after_sha256": "aa192bb94a142c847701187ac4c2cbaa3c2fcc52124839d96b86088087d3a11c"
+        },
+        "packages/flutter_tools/pubspec.yaml": {
+          "before_sha256": "8d3fe3b9aa7fb60bbc29f5f906f05acd672ed14c6f57b5f3f29fa8774ef6198d",
+          "after_sha256": "9a2c9366d281818ca3be26bc5cb86bd2a7c16842a3e6e871f2c86294606bd28e"
+        }
+      }
+    },
+    {
+      "file": "0021-analysis-lsp-utf8-content-length.patch",
+      "sha256": "af51fe2ad2ba433ed28155b25b6bef5f15a28fd789929e5b50a4e7ebaf49b650",
+      "kind": "approved-flutter-tools-lsp-framing-fix",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User requested fixing the reviewed analyze initialization JSON failure caused by UTF-16 length in the LSP header.",
+      "scope": "UTF-8 byte framing for all Flutter Tools analysis messages and ASCII/Chinese/emoji regression coverage.",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only Flutter Tools Dart code and tests change; published dm and native Engine/host binaries are reused.",
+      "files": {
+        "packages/flutter_tools/lib/src/dart/analysis.dart": {
+          "before_sha256": "6fc82b932389ffb0c8661c2bd1b1692aef770797eb08a03bc4753169446d99dd",
+          "after_sha256": "c00679e2db8802ec3ecffd2e5c155206f33dbbda0d822f80ee5480e548be0607"
+        },
+        "packages/flutter_tools/test/general.shard/dart/analysis_test.dart": {
+          "before_sha256": null,
+          "after_sha256": "0b1ec4dc5b38ffe679b0fac1e5b544d7277be45a26275af6f074d9e41603d636"
+        }
+      }
+    },
+    {
+      "file": "0022-gradle-local-properties-utf8.patch",
+      "sha256": "8f9cde475c5756feb3ff9d952dfdaec14af3384cad002930d592bbba5328a541",
+      "kind": "approved-gradle-unicode-path-fix",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User requested continuing Android end-to-end after review of UTF-8 local.properties decoding failure.",
+      "scope": "Read Flutter-written UTF-8 local.properties consistently in Android app/module settings and plugin loader.",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only Gradle settings templates and plugin loader change; native Engine and host tools are reused.",
+      "files": {
+        "packages/flutter_tools/templates/app/android.tmpl/settings.gradle.kts.tmpl": {
+          "before_sha256": "d886cf6b9af4c9b6446c57a9cc8a45e6abb5a0df0c93957dfd1a766ed3a029d0",
+          "after_sha256": "5ace9c3314c4a3a0d2343c424b4cbe1a7ca58369d257d82ca52741732a9710c7"
+        },
+        "packages/flutter_tools/gradle/src/main/kotlin/FlutterAppPluginLoaderPlugin.kt": {
+          "before_sha256": "4cc53d34ca996bd9e672163fe51774a92f465aa8906792a4438a0fd9cc740748",
+          "after_sha256": "2eb721119d9c668237ec8d36c864def8e94f15b1ecd6a8038f7cc5eb8be7b0a8"
+        },
+        "packages/flutter_tools/templates/module/android/host_app_ephemeral/settings.gradle.tmpl": {
+          "before_sha256": "c4db370e28739bfc6005fa2b97c7f5d18b981ad049b0152e3844a0981ac001f1",
+          "after_sha256": "5759639e46b4a2552e3eb9f15eb208fbbdb8cf51caa803eca6657663a7a5d3ae"
+        }
+      }
+    },
+    {
+      "file": "0023-android-gradle-arm64-abi-filter.patch",
+      "sha256": "dd4c4c3f31ef216c457638a729974a0dc078e715381d216b82670a9e72559737",
+      "kind": "build-configuration",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User restricts product to arm64 Release and allows build-script changes saved as patches.",
+      "scope": "Align Android Gradle NDK ABI filter with the existing arm64-only CLI/product policy; avoid CMake arm32/x64 work.",
+      "native_rebuild_required": false,
+      "native_reuse_reason": "Only Android application Gradle configuration changes; no Engine/VM implementation changes.",
+      "files": {
+        "packages/flutter_tools/gradle/src/main/kotlin/FlutterPlugin.kt": {
+          "before_sha256": "db23d38808607fc5bdf17d05309ae74dc6441252d110a08d9b893ef25f89808c",
+          "after_sha256": "8a0976579a748dee31bcc945b969bd6041cf67984ed92c78e3a06ae9ffe51259"
+        }
+      }
+    },
+    {
+      "file": "0024-ios-arm64-simulator-release-tools.patch",
+      "sha256": "253591a2262bf3f56dc154a88059f30d162da641e0cf84791b50aadef8d0b0dd",
+      "kind": "approved-ios-simulator-release-tools",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "authorization": "User requested standard Flutter iOS simulator Release end-to-end testing after successful Engine probe.",
+      "native_rebuild_required": false,
+      "scope": "Release arm64 simulator mode validation, AOT Mach-O platform flag, simulator launch, cache checks and regression coverage.",
+      "files": {
+        "packages/flutter_tools/lib/src/build_info.dart": {
+          "before_sha256": "48bcd8cfd32d65c15ce730b56fa464c2771dfcd76597eed11f13292086cd4aab",
+          "after_sha256": "c6e8562a46179adcc06c3610ff9c5ae1df3e7131c331436e869bcab15e8d92d4"
+        },
+        "packages/flutter_tools/lib/src/fm_product.dart": {
+          "before_sha256": "58700a82da80de622f02ab0738fe779df65b7a7eaabc3cf913f76c724da84171",
+          "after_sha256": "da5db2a71c13d167a99dd2fa51113133add533df8dd4c294c6f88b1f3f240ba1"
+        },
+        "packages/flutter_tools/lib/src/commands/build.dart": {
+          "before_sha256": "2c97df0fbe6533d2918cbae6b2623f61cb86f55ce5f1891ee13478a93d890a65",
+          "after_sha256": "62b6b537bb06a6a795c45d93df6be0d5c4d40772052db383b85c55a1ad9ec9c4"
+        },
+        "packages/flutter_tools/lib/src/commands/build_ios.dart": {
+          "before_sha256": "53ff8228d33a023c2ae94a36e40f359575263ce2cae1594f911d870b7c8c1055",
+          "after_sha256": "f472424e091683ca284d053a2a28c51f134b2da9ab9b84d7043d2844ff926c7f"
+        },
+        "packages/flutter_tools/lib/src/ios/simulators.dart": {
+          "before_sha256": "06f47d1bf5f51a604f4a90a18e17832af1948798c8922b16976921496a0dd465",
+          "after_sha256": "da49ab2ff1fa034f8548cc1d9acbf7c82e65351a8be45ba51cc454abc12902b6"
+        },
+        "packages/flutter_tools/lib/src/build_system/targets/ios.dart": {
+          "before_sha256": "37217ca5cab0437d762c3b128d601b7cd60c28e0281e973211d143123dd10de7",
+          "after_sha256": "399f84693fc42918921ed4f70969e3b6ae535f2676de2abb703997aca429d76a"
+        },
+        "packages/flutter_tools/lib/src/base/build.dart": {
+          "before_sha256": "ab78bd0e0853eeef6db06b975be1248cb255728c317ca25b2b2742b937a4701d",
+          "after_sha256": "649208fba8c92230a65f142080a032415e3c3c44633acbc949547a8c921695c0"
+        },
+        "packages/flutter_tools/lib/src/flutter_cache.dart": {
+          "before_sha256": "5f8f6b7d76d93b800f890ee80a58ad56b9bdcd9097b3e1b14033255b32b3e81c",
+          "after_sha256": "c607fd2561bed5e06ed9e1d8d48c097a61e1e6041ced3fc177d4d5b863c6decd"
+        },
+        "packages/flutter_tools/test/general.shard/fm_product_test.dart": {
+          "before_sha256": "69e59adc1437adac5b99c12aa8f29ee21e67b8ea4f5f54e34158f958cd03f2aa",
+          "after_sha256": "bdaa882a49927f9d0d2544bd8d1f381ed57fa7f682f04fa7b9d952e869547573"
+        },
+        "packages/flutter_tools/test/general.shard/base/build_test.dart": {
+          "before_sha256": "14c56a0195ac82f54c0e9d59c24b896627c3a0e4fbb942d266949ff33527bc9e",
+          "after_sha256": "dd4b04fe902d6f62498f6c329e6ff11dcb659fb51b0805925db9cf7fc7756cd9"
+        },
+        "packages/flutter_tools/lib/src/ios/mac.dart": {
+          "before_sha256": "579d6d4ce6e6df786e451339abc3a726101f7edf0f083a411aa5ff8d21d3528f",
+          "after_sha256": "350669e76cfc61de03072ccf076651a2582f39049fc1af4a1fe5eea6ec74e4be"
+        }
+      }
+    },
+    {
+      "file": "0025-offline-swiftpm-manifest-sandbox.patch",
+      "sha256": "e73a5a218e5e012825499f224822428f8166f0be2c84c034d84da120c4fc5f00",
+      "kind": "offline-build-configuration",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "native_rebuild_required": false,
+      "authorization": "User requested iOS simulator end-to-end acceptance; build configuration adjustments are authorized.",
+      "scope": "Disable only nested SwiftPM manifest sandbox for DM_OFFLINE builds; outer network-denying sandbox and SwiftPM dependency support remain enabled.",
+      "files": {
+        "packages/flutter_tools/lib/src/ios/xcodeproj.dart": {
+          "before_sha256": "0c8c25a6dae465dc430bc3cf612301de1d3fd605c8df393af6d5f66b7992f878",
+          "after_sha256": "eda4ff8ab3d361026a9677a005c1728128f4cf6e18ebf83a299c3c88b69fc37d"
+        },
+        "packages/flutter_tools/lib/src/ios/mac.dart": {
+          "before_sha256": "350669e76cfc61de03072ccf076651a2582f39049fc1af4a1fe5eea6ec74e4be",
+          "after_sha256": "a8b94f1b8afe5371abe8c2f2331d4906f4caace12bdbae2c2fad9b890eb9f32a"
+        }
+      }
+    },
+    {
+      "file": "0026-ios-simulator-sdk-deployment-target.patch",
+      "sha256": "176044fdf5ebffac983975f32e2e84a06ecec708f7898bc4e50c039c97f3b4f2",
+      "kind": "apple-sdk-build-configuration",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "native_rebuild_required": false,
+      "authorization": "User authorized iOS simulator end-to-end testing and necessary build configuration adjustments.",
+      "scope": "Read installed simulator SDK minimum deployment target; raise only lower simulator application targets, retain higher project targets and physical iOS settings.",
+      "files": {
+        "packages/flutter_tools/lib/src/fm_product.dart": {
+          "before_sha256": "da5db2a71c13d167a99dd2fa51113133add533df8dd4c294c6f88b1f3f240ba1",
+          "after_sha256": "656abbec101e2dab4f41eb67b4cd8a256c41ad24313270cb4cca91217e8fef5c"
+        },
+        "packages/flutter_tools/lib/src/ios/mac.dart": {
+          "before_sha256": "a8b94f1b8afe5371abe8c2f2331d4906f4caace12bdbae2c2fad9b890eb9f32a",
+          "after_sha256": "b7dfd6e3fcf12ed2320d3afd26d3e48e55c9c952a886e089f27bb5ce96874d05"
+        },
+        "packages/flutter_tools/test/general.shard/fm_product_test.dart": {
+          "before_sha256": "bdaa882a49927f9d0d2544bd8d1f381ed57fa7f682f04fa7b9d952e869547573",
+          "after_sha256": "589cd4cb759322c9e5735b052d4d5376143db2b276b25a405589ddbd88e7b449"
+        }
+      }
+    }
+  ],
+  "dart_patches_authority": "../../../dm-offline/required/patches/manifest.json"
+}

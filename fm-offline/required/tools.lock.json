@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "tools": [
+    {
+      "id": "flutter-clang",
+      "archive": "tools/flutter-clang.tar.gz",
+      "sha256": "8687efd6a8beb89aae8cd12073b66253b6928fb317d872d38685d549eadb072f",
+      "bytes": 510578181,
+      "layout": "flutter-root",
+      "reference_archive_sha256": "e16864c2d60b2d40c5aad4def1ebd2943b14b197f936fda16a7958e2f94a886b",
+      "selection": "fixed-reference-tools; Android-36-build-tools-36.1.0-NDK-28.2.13676358",
+      "files": 3991,
+      "cipd_stamps": {
+        "engine/src/flutter/buildtools/mac-arm64/clang/.versions/clang.cipd_version": {
+          "package_name": "fuchsia/third_party/clang/mac-arm64",
+          "instance_id": "5rOhZemnwBbj26wHy74YUraLJ-LgB3VbulsOYf5JaQkC"
+        }
+      },
+      "uncompressed_bytes": 1728005756
+    },
+    {
+      "id": "flutter-android",
+      "archive": "tools/flutter-android.tar.gz",
+      "sha256": "3f53812ccc2b863e5f70615ade8ac3a4366c3244982f2a91eb6fe1336ac312c4",
+      "bytes": 1672300362,
+      "layout": "flutter-root",
+      "reference_archive_sha256": "e16864c2d60b2d40c5aad4def1ebd2943b14b197f936fda16a7958e2f94a886b",
+      "selection": "fixed-reference-tools; Android-36-build-tools-36.1.0-NDK-28.2.13676358",
+      "files": 20601,
+      "cipd_stamps": {},
+      "uncompressed_bytes": 3991188251
+    },
+    {
+      "id": "flutter-support",
+      "archive": "tools/flutter-support.tar.gz",
+      "sha256": "c0812aa9f958c2955e5c5415248beed98b16d08b40fe391cc1263956ab0c2ff9",
+      "bytes": 7112024,
+      "layout": "support-root",
+      "reference_archive_sha256": "e16864c2d60b2d40c5aad4def1ebd2943b14b197f936fda16a7958e2f94a886b",
+      "selection": "fixed-reference-tools; Android-36-build-tools-36.1.0-NDK-28.2.13676358",
+      "files": 16,
+      "cipd_stamps": {},
+      "uncompressed_bytes": 7138891
+    }
+  ],
+  "reference_kit_required_at_build": false
+}

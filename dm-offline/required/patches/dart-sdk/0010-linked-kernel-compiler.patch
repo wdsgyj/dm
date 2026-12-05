@@ -1,0 +1,22 @@
+--- a/pkg/dart2native/lib/dart2native.dart
++++ b/pkg/dart2native/lib/dart2native.dart
+@@ -86,6 +86,9 @@
+   return Process.run('chmod', ['+x', outputFile]);
+ }
+ 
++// Optional linked host launcher. Null keeps upstream subprocess execution.
++Future<ProcessResult> Function(String, List<String>)? embeddedKernelProcessRunner;
++
+ /// Generates kernel using the host machine's kernel generator.
+ ///
+ /// Also takes a path to the [recordedUsagesFile] JSON file, where the method
+@@ -132,7 +135,8 @@
+     ...extraGenKernelOptions,
+     ?sourceFile,
+   ];
+-  return Process.run(sdk.dartAotRuntime, args);
++  return embeddedKernelProcessRunner?.call(sdk.dartAotRuntime, args) ??
++      Process.run(sdk.dartAotRuntime, args);
+ }
+ 
+ Future<ProcessResult> generateAotSnapshotHelper(

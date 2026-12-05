@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io';
 
 import 'util.dart';
 
@@ -20,6 +21,46 @@ class NativeCommands {
         Void Function(Pointer<Void>),
         void Function(Pointer<Void>)
       >('free');
+
+  // A linked SDK service or JIT program resolved after dartdev has started
+  // must apply its runner flags before VM initialization. Replace this process
+  // with the same dm executable; never start a second VM in the existing host.
+  static Never replaceProcess(List<String> arguments) {
+    final executable = File(Platform.resolvedExecutable)
+        .resolveSymbolicLinksSync();
+    final values = [executable, ...arguments];
+    final allocations = <Pointer<Void>>[];
+    Pointer<Void> allocate(int size) {
+      final pointer = _allocate(size);
+      if (pointer == nullptr)
+        throw StateError('Process argument allocation failed');
+      allocations.add(pointer);
+      return pointer;
+    }
+
+    try {
+      final argv = allocate((values.length + 1) * sizeOf<Pointer<Char>>())
+          .cast<Pointer<Char>>();
+      for (var i = 0; i < values.length; ++i) {
+        if (values[i].contains('\u0000'))
+          throw ArgumentError('Process argument contains NUL');
+        final bytes = utf8.encode(values[i]);
+        final value = allocate(bytes.length + 1).cast<Uint8>();
+        value.asTypedList(bytes.length + 1).setAll(0, [...bytes, 0]);
+        argv[i] = value.cast<Char>();
+      }
+      argv[values.length] = nullptr;
+      _process.lookupFunction<
+        Int32 Function(Pointer<Char>, Pointer<Pointer<Char>>),
+        int Function(Pointer<Char>, Pointer<Pointer<Char>>)
+      >('execv')(argv[0], argv);
+      throw FileSystemException('Cannot exec linked SDK command', executable);
+    } finally {
+      for (final allocation in allocations.reversed) {
+        _free(allocation);
+      }
+    }
+  }
 
   // dartdev's official VM-host protocol also mutates the process environment.
   // The linked JIT and child services must see the resolved telemetry settings.
@@ -43,7 +84,7 @@ class NativeCommands {
           : _process.lookupFunction<
               Int32 Function(Pointer<Char>, Pointer<Char>, Int32),
               int Function(Pointer<Char>, Pointer<Char>, int)
-            >('setenv')(key, data, 1);
+            >('setenv')(key, data, 0);
       if (code != 0)
         throw StateError('Cannot update environment variable $name');
     } finally {
@@ -63,6 +104,28 @@ class NativeCommands {
     if (mode != 'release' && mode != 'profile')
       fail('Unsupported runtime mode: $mode');
     return 'dm_gen_snapshot_${platform}_$mode';
+  }
+
+  // Original compile must use the original native CLI parser and defaults,
+  // including extra options. Its terminal exit policy requires a child process
+  // of this same dm executable; no SDK helper is extracted or executed.
+  static Future<int> originalSnapshot(
+    String target,
+    List<String> arguments,
+  ) async {
+    final result = await Process.run(
+      File(Platform.resolvedExecutable).resolveSymbolicLinksSync(),
+      [
+        'run',
+        'gen_snapshot',
+        '--target=$target',
+        '--runtime-mode=release',
+        ...arguments,
+      ],
+    );
+    stdout.write(result.stdout);
+    stderr.write(result.stderr);
+    return result.exitCode;
   }
 
   static int snapshot(String target, String mode, List<String> arguments) =>

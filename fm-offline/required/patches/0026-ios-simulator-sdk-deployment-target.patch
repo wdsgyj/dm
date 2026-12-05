@@ -1,0 +1,77 @@
+diff --git a/packages/flutter_tools/lib/src/fm_product.dart b/packages/flutter_tools/lib/src/fm_product.dart
+--- a/packages/flutter_tools/lib/src/fm_product.dart
++++ b/packages/flutter_tools/lib/src/fm_product.dart
+@@ -3,6 +3,17 @@
+ // found in the LICENSE file.
+ 
+ import 'base/common.dart';
++import 'base/version.dart';
++
++/// Keep existing higher targets while respecting the installed simulator SDK.
++String fmIosSimulatorDeploymentTarget(String projectTarget, String sdkMinimum) {
++  final Version? project = Version.parse(projectTarget);
++  final Version? minimum = Version.parse(sdkMinimum);
++  if (project == null || minimum == null) {
++    throwToolExit('Invalid iOS deployment target: project=$projectTarget SDK minimum=$sdkMinimum.');
++  }
++  return project < minimum ? sdkMinimum : projectTarget;
++}
+ 
+ /// FM publishes one mobile product: Release AOT for arm64 mobile devices and iOS simulators.
+ void validateFmBuild(Map<String, String> defines, {String? targetName}) {
+diff --git a/packages/flutter_tools/lib/src/ios/mac.dart b/packages/flutter_tools/lib/src/ios/mac.dart
+--- a/packages/flutter_tools/lib/src/ios/mac.dart
++++ b/packages/flutter_tools/lib/src/ios/mac.dart
+@@ -21,6 +21,8 @@
+ import '../cache.dart';
+ import '../darwin/darwin.dart';
+ import '../device.dart';
++import '../convert.dart';
++import '../fm_product.dart';
+ import '../features.dart';
+ import '../flutter_manifest.dart';
+ import '../globals.dart' as globals;
+@@ -308,9 +310,25 @@
+         skipPackageUpdatesAndValidation: false,
+       );
+   final buildCommands = <String>[...xcodebuildCommandArgs, '-configuration', configuration];
++  if (environmentType == EnvironmentType.simulator) {
++    final String sdk = await globals.xcode!.sdkLocation(EnvironmentType.simulator);
++    final File settings = globals.fs.file(globals.fs.path.join(sdk, 'SDKSettings.json'));
++    final Map<String, dynamic> sdkSettings =
++        json.decode(settings.readAsStringSync()) as Map<String, dynamic>;
++    final String minimum =
++        sdkSettings['SupportedTargets']['iphonesimulator']['MinimumDeploymentTarget'] as String;
++    final String current =
++        buildSettings['IPHONEOS_DEPLOYMENT_TARGET'] ??
++        FlutterDarwinPlatform.ios.deploymentTarget().toString();
++    buildCommands.add(
++      'IPHONEOS_DEPLOYMENT_TARGET=${fmIosSimulatorDeploymentTarget(current, minimum)}',
++    );
++  }
+   if (globals.platform.environment['DM_OFFLINE'] == '1') {
+-    buildCommands.addAll(<String>['-derivedDataPath',
+-      globals.fs.directory(buildDirectoryPath).childDirectory('fm-derived-data').absolute.path]);
++    buildCommands.addAll(<String>[
++      '-derivedDataPath',
++      globals.fs.directory(buildDirectoryPath).childDirectory('fm-derived-data').absolute.path,
++    ]);
+   }
+ 
+   // Check the public headers before checking Xcode version so headers fingerprinter is created
+diff --git a/packages/flutter_tools/test/general.shard/fm_product_test.dart b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+--- a/packages/flutter_tools/test/general.shard/fm_product_test.dart
++++ b/packages/flutter_tools/test/general.shard/fm_product_test.dart
+@@ -102,6 +102,12 @@
+     expect(info.supportsSimulator, isTrue);
+     expect(info.supportsEmulator, isFalse);
+   });
++  test('simulator deployment follows SDK minimum and preserves higher targets', () {
++    expect(fmIosSimulatorDeploymentTarget('13.0', '15.0'), '15.0');
++    expect(fmIosSimulatorDeploymentTarget('17.0', '15.0'), '17.0');
++    expect(fmIosSimulatorDeploymentTarget('15.0', '15.0'), '15.0');
++    expect(() => fmIosSimulatorDeploymentTarget('invalid', '15.0'), throwsA(isA<ToolExit>()));
++  });
+   test('Release defines cannot select a Profile target', () {
+     expect(
+       () => validateFmBuild({

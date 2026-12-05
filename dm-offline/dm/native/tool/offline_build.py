@@ -198,7 +198,8 @@ class OfflineBuild:
     def native(self):
         inputs = self.inputs(['dm/native/commands', 'dm/native/runtime',
                               'dm/native/tool/offline_host.py', 'dm/native/tool/rebuild_core.py',
-                              'required/patches', 'required/sources.lock.json',
+                              'dm/native/tool/rebuild_aot_driver.py', 'dm/native/tool/rebuild_jit.py',
+                              'required/patches', 'required/sources.lock.json', 'required/metadata/vendor.json',
                               'dm/tool/prepare.dart', 'dm/lib/src/sdk_platforms.dart',
                               'dm/lib/src/compiler.dart', 'dm/lib/src/util.dart',
                               'dm/lib/src/ohos_toolchain.dart', 'dm/packages/dm_build/lib'],

@@ -29,6 +29,10 @@ def run(args):
 def restore_headers():
     sdk = OUT / 'headers/sdk'
     lock = json.loads((ROOT / 'required/sources.lock.json').read_text())
+    sys.path.insert(0, str(ROOT / 'required/patches'))
+    from upstream_patches import manifest, prepare
+    component = manifest()['components']['dart-runtime']
+    patched_files = {name for patch in component['patches'] for name in patch['files']}
     for entry in lock['sources']:
         if entry['id'] not in ['dart-sdk', 'third_party/libcxx', 'third_party/libcxxabi', 'third_party/boringssl/src']:
             continue
@@ -44,13 +48,17 @@ def restore_headers():
                 if not member.isfile():
                     continue
                 if entry['id'] == 'dart-sdk':
-                    keep = (member.name.startswith(('runtime/', 'build/')) and member.name.endswith(('.h', '.inc'))) or member.name.startswith('build/secondary/third_party/libcxx/config/')
+                    keep = member.name in patched_files or member.name == 'runtime/bin/native_assets_api_impl.cc' or (member.name.startswith(('runtime/', 'build/')) and member.name.endswith(('.h', '.inc'))) or member.name.startswith('build/secondary/third_party/libcxx/config/')
                 else:
                     keep = name.parts[0] == 'include'
                 if keep:
                     target = base / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(package.extractfile(member).read())
+    overlay = OUT / 'headers/dart-runtime-overlay'
+    prepare('dart-runtime', sdk, revision=component['revision'], output=overlay)
+    for name in patched_files:
+        shutil.copy2(overlay / name, sdk / name)
     return sdk
 
 def cached_ohos():
@@ -109,6 +117,13 @@ def main():
         raise RuntimeError('Cached OHOS runtime uses a different Dart revision')
     native = ohos_native_sdk()
     sdk = restore_headers()
+    import re
+    cxx_config = sdk / 'build/secondary/third_party/libcxx/config/__config_site'
+    cxx_abi = {'namespace': re.search(r'^#define _LIBCPP_ABI_NAMESPACE (\S+)$', cxx_config.read_text(), re.M)[1],
+               'version': int(re.search(r'^#define _LIBCPP_ABI_VERSION (\d+)$', cxx_config.read_text(), re.M)[1]),
+               'config_sha256': digest(cxx_config)}
+    if metadata.get('bundled_cxx_abi') != cxx_abi or ohos_info.get('bundled_cxx_abi') != cxx_abi:
+        raise RuntimeError('--reuse-native C++ ABI differs from patched headers; run the default source build. Do not mix old bootstrap archives with the new ABI.')
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(source, target, copy_function=os.link,
@@ -157,7 +172,7 @@ def main():
             work.mkdir(parents=True, exist_ok=True)
             build_id = 'dm-abi8-' + metadata['dart_revision'] + '-' + platform + '-' + mode + '-' + core_hash[:16]
             objects = []
-            for file in sorted((CORE / 'src').glob('*.cc')):
+            for file in [*sorted((CORE / 'src').glob('*.cc')), sdk / 'runtime/bin/native_assets_api_impl.cc']:
                 obj = work / (file.stem + '.o')
                 flags = ['-std=c++20', '-Wall', '-Wextra', '-Werror', '-O2', '-g', '-fvisibility=hidden',
                          '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', '-DDART_PRECOMPILED_RUNTIME', '-DDM_RUNTIME_BUILD_ID=' + json.dumps(build_id),
@@ -167,17 +182,21 @@ def main():
                     flags += ['-fno-exceptions', '-fno-rtti', '-nostdinc++', '-D_LIBCPP_DISABLE_AVAILABILITY=1',
                               '-isystem', str(sdk / 'third_party/libcxx/include'), '-isystem', str(sdk / 'third_party/libcxxabi/include'),
                               '-isystem', str(sdk / 'build/secondary/third_party/libcxx/config')]
-                run([cc, *base_flags, *flags, '-c', file, '-o', obj])
+                run([cc, *base_flags, *flags, *(['-Wno-unused-parameter'] if file.name == 'native_assets_api_impl.cc' else []), '-c', file, '-o', obj])
                 objects.append(obj)
-            # Strip only old dm objects. Every upstream object and its DWARF
-            # remains unchanged; source and bootstrap archives are never edited.
+            # Replace dm core and its prior callback helper, including historical
+            # positional member names. Upstream VM objects/DWARF stay unchanged;
+            # source and bootstrap archives are never edited.
             upstream = work / 'upstream.a'
             shutil.copy2((cache if platform == 'ohos-arm64' else source) / runtime['archive'], upstream)
             ar = str(llvm / 'llvm-ar') if elf else '/usr/bin/ar'
             members = subprocess.check_output([ar, 't', str(upstream)], text=True).splitlines()
-            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'c_executor.o', 'task_runner.o', 'input0.o', 'input1.o', 'input2.o', 'input3.o'}]
-            if len(obsolete) != 4:
-                raise RuntimeError('Expected exactly four old dm core objects: ' + str(obsolete))
+            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o', 'native_assets_api_impl.o', 'input0.o', 'input1.o', 'input2.o', 'input3.o', 'input4.o', 'input5.o'}]
+            named_core = {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o'}
+            positional_core = {f'input{i}.o' for i in range(5)}
+            old_core = set(obsolete)
+            if not (named_core <= old_core or positional_core <= old_core):
+                raise RuntimeError('Missing old dm core objects: ' + str(obsolete))
             run([ar, 'd', upstream, *obsolete])
             archive = target / runtime['archive']
             archive.unlink()
@@ -192,6 +211,11 @@ def main():
     metadata.update(abi=8, protocol=4, core_sha256=core_hash)
     (target / 'sdk.json').unlink()
     (target / 'sdk.json').write_text(json.dumps(metadata, indent=2) + '\n')
+    from rebuild_aot_driver import rebuild as rebuild_driver
+    rebuild_driver(target)
+    from rebuild_jit import rebuild as rebuild_jit
+    rebuild_jit(target)
+    metadata = json.loads((target / 'sdk.json').read_text())
     proof = {'complete': True, 'scope': 'current dm core with verified upstream caches',
              'source_lock_sha256': digest(ROOT / 'required/sources.lock.json'),
              'patch_manifest_sha256': digest(ROOT / 'required/patches/manifest.json'),

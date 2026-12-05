@@ -1,27 +1,28 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
+import 'package:dartdev/src/experiments.dart';
+import 'package:path/path.dart' as p;
+import 'package:dartdev/src/commands/compile.dart' show checkFile;
 import 'package:compiler/src/dart2js.dart' as js;
 import 'package:dev_compiler/ddc.dart' as ddc;
+import 'package:dev_compiler/src/command/command.dart' as ddc_command;
 import 'package:dart2wasm/dart2wasm.dart' as wasm;
-import 'package:dart2wasm/compile.dart' as wasm_compile;
-import 'package:dart2wasm/compiler_options.dart' show WasmCompilerOptions;
+import 'package:dart2wasm/generate_wasm.dart' as wasm_generate;
 import 'package:dart2wasm/io_util.dart' as wasm_io;
-import 'package:dart2wasm/source_map_utils.dart' as wasm_maps;
 import 'package:front_end/src/api_prototype/standard_file_system.dart';
-import 'package:front_end/src/api_unstable/vm.dart' show printDiagnosticMessage;
-import 'package:path/path.dart' as p;
 
 import 'native_commands.dart';
 import 'resources.dart';
-import 'util.dart';
 
-Future<int> compileJs(List<String> arguments, Resources resources) async {
+Future<int> compileJs(
+  List<String> arguments,
+  Resources resources, {
+  bool dartCli = false,
+}) async {
   await js.main([
-    '--invoker=dart_cli',
-    '--cfe-invocation-modes=compile',
     '--libraries-spec=${resources.path('dart-sdk/lib/libraries.json')}',
+    if (dartCli) ...['--cfe-invocation-modes=compile', '--invoker=dart_cli'],
     '--platform-binaries=${resources.path('dart-sdk/lib/_internal')}/',
     ...arguments,
   ]);
@@ -29,138 +30,92 @@ Future<int> compileJs(List<String> arguments, Resources resources) async {
 }
 
 Future<int> compileDdc(List<String> arguments, Resources resources) async {
-  await ddc.internalMain([
-    '--dart-sdk-summary=${resources.path('dart-sdk/lib/_internal/ddc_outline.dill')}',
-    '--libraries-file=${resources.path('dart-sdk/lib/libraries.json')}',
-    ...arguments,
-  ]);
+  // Relocate discovery, not user options: explicit summaries infer their own
+  // libraries.json, --compile-sdk skips the summary, and worker/@file requests
+  // must make the same choices as one-shot invocations.
+  ddc_command.embeddedSdkPath = resources.path('dart-sdk');
+  try {
+    await ddc.internalMain(arguments);
+  } catch (error, stack) {
+    // The original DDC snapshot runs outside Dartdev's exception handler.
+    // Keep its uncaught-error exit policy at this linked execution boundary.
+    stderr.writeln('Unhandled exception:\n$error\n$stack');
+    return 255;
+  } finally {
+    ddc_command.embeddedSdkPath = null;
+  }
   return exitCode;
 }
 
 Future<int> compileWasm(List<String> arguments, Resources resources) async {
-  final options = wasm.parseArguments([
-    '--platform=${resources.path('dart-sdk/lib/_internal/dart2wasm_platform.dill')}',
-    ...arguments,
-  ]);
-  options.validate();
-  final result = await wasm_compile.compile(
-    options,
-    _InProcessWasmIO(options),
-    (message) => printDiagnosticMessage(message, stderr.writeln),
+  final options = wasm.parseArguments(
+    wasmArgumentsWithDefaultPlatform(
+      arguments,
+      resources.path('dart-sdk/lib/_internal/dart2wasm_platform.dill'),
+    ),
   );
-  if (result is wasm_compile.CompilationSuccess) return 0;
-  if (result is wasm_compile.CFECompileTimeErrors ||
-      result is wasm_compile.CompilationDryRunError)
-    return 254;
-  if (result is wasm_compile.CompilationDryRunResult) return 0;
-  if (result is wasm_compile.CFECrashError) {
-    stderr.writeln(result.error);
-    stderr.writeln(result.stackTrace);
-    return 252;
+  // Keep upstream logging, diagnostics, exit codes, module scheduling and
+  // source-map handling. Only the default optimizer execution is linked.
+  try {
+    return await wasm_generate.generateWasm(
+      options,
+      errorPrinter: stderr.writeln,
+      ioManager: wasm_io.CompilerPhaseInputOutputManager(
+        StandardFileSystem.instance,
+        options,
+        processRunner: options.wasmOptPath == null
+            ? (_, args) async => ProcessResult(
+                pid,
+                NativeCommands.call('dm_wasm_opt_main', [
+                  'dm wasm-opt',
+                  ...args,
+                ]),
+                '',
+                '',
+              )
+            : null,
+      ),
+    );
+  } catch (error, stack) {
+    // Upstream dart2wasm leaves optimizer/IO exceptions uncaught. Preserve its
+    // terminal diagnostic and exit code instead of the dm command's catch.
+    stderr.writeln('Unhandled exception:\n$error\n$stack');
+    return 255;
   }
-  return 255;
 }
 
-// Reuse the upstream compilation phases and IO protocol, replacing only its
-// external optimizer launch with our statically linked function call.
-class _InProcessWasmIO extends wasm_io.CompilerPhaseInputOutputManager {
-  _InProcessWasmIO(WasmCompilerOptions options)
-    : super(StandardFileSystem.instance, options);
-  @override
-  Future<void> runWasmOpt(
-    String mainWasmModule,
-    int moduleId,
-    List<String> flags,
-  ) async {
-    final inputName = WasmCompilerOptions.moduleNameForId(
-      mainWasmModule,
-      moduleId,
-    );
-    final outputName = WasmCompilerOptions.moduleNameForId(
-      options.outputFile,
-      moduleId,
-    );
-    final input = p.join(p.dirname(mainWasmModule), inputName);
-    final output = p.join(p.dirname(options.outputFile), outputName);
-    final sourceMaps = options.translatorOptions.generateSourceMaps;
-    List<String?>? classNames;
-    if (sourceMaps && moduleId == WasmCompilerOptions.mainModuleId) {
-      classNames = wasm_maps.getMinifiedClassNames(
-        jsonDecode(await File('$input.map').readAsString()),
-      );
-    }
-    if (options.saveUnopt)
-      await File(input).copy(p.setExtension(output, '.unopt.wasm'));
-    final code = NativeCommands.call('dm_wasm_opt_main', [
-      'dm wasm-opt',
-      ...flags,
-      input,
-      '-o',
-      output,
-      if (sourceMaps) ...[
-        '-ism',
-        '$input.map',
-        '-osm',
-        '$output.map',
-        '-osu',
-        '${p.basename(output)}.map',
-      ],
-      if (!options.stripWasm) '-g',
-    ]);
-    if (code != 0) fail('wasm-opt failed (exit $code)');
-    if (classNames != null) {
-      final Map<String, Object?> json = jsonDecode(
-        await File('$output.map').readAsString(),
-      );
-      wasm_maps.addMinifiedClassNames(json, classNames);
-      await File('$output.map').writeAsString(jsonEncode(json));
-    }
+// SDK relocation supplies a default only when neither upstream alternative is
+// present. Use the upstream option declarations so values and `--` boundaries
+// cannot be mistaken for compiler options by a string-prefix scan.
+List<String> wasmArgumentsWithDefaultPlatform(
+  List<String> arguments,
+  String platform,
+) {
+  final parser = ArgParser();
+  for (final option in wasm.options) {
+    option.applyToParser(parser);
   }
+  try {
+    final parsed = parser.parse(arguments);
+    if (!parsed.wasParsed('platform') && !parsed.wasParsed('libraries-spec')) {
+      return ['--platform=$platform', ...arguments];
+    }
+  } on FormatException {
+    // Let the original parser own invalid-option/value diagnostics and exit.
+  }
+  return arguments;
 }
 
 // dart compile wasm has a different public CLI from the lower-level dart2wasm
 // tool. Keep that interface at the Dart boundary; direct dm dart2wasm calls use
 // the upstream compiler parser without translation.
-Future<int> compileWasmCli(List<String> arguments, Resources resources) async {
-  final parser = ArgParser()
-    ..addFlag('help', abbr: 'h', negatable: false)
-    ..addOption('output', abbr: 'o')
-    ..addFlag('verbose', abbr: 'v', negatable: false)
-    ..addFlag('print-wasm', negatable: false)
-    ..addFlag('print-kernel', negatable: false)
-    ..addFlag('enable-asserts', negatable: false)
-    ..addFlag('standalone', negatable: false)
-    ..addOption('shared-memory')
-    ..addMultiOption(
-      'phases',
-      allowed: ['cfe', 'tfa', 'codegen', 'opt'],
-      defaultsTo: ['cfe', 'tfa', 'codegen', 'opt'],
-    )
-    ..addMultiOption('extra-compiler-option', abbr: 'E', splitCommas: false)
-    ..addOption(
-      'optimization-level',
-      abbr: 'O',
-      allowed: ['0', '1', '2', '3', '4'],
-      defaultsTo: '1',
-    )
-    ..addFlag('source-maps', defaultsTo: true)
-    ..addFlag('strip-wasm', defaultsTo: true)
-    ..addFlag('minify', defaultsTo: false)
-    ..addFlag('enable-deferred-loading', defaultsTo: false)
-    ..addOption('packages', abbr: 'p')
-    ..addMultiOption('define', abbr: 'D', splitCommas: false)
-    ..addOption('recorded-uses')
-    ..addOption('depfile')
-    ..addMultiOption('enable-experiment');
-  final args = parser.parse(arguments);
-  if (args['help']) {
-    stdout.writeln(
-      'Usage: dart compile wasm [options] <dart entry point>\n${parser.usage}',
-    );
-    return 0;
-  }
-  if (args.rest.length != 1)
-    throw const FormatException('Expected one Dart entry point.');
+Future<int> compileWasmCli(
+  ArgResults args,
+  Resources resources, {
+  required bool verbose,
+  required Never Function(String) usageError,
+}) async {
+  if (args.rest.length != 1) usageError('Missing Dart entry point.');
   final input = args.rest.single;
   final output =
       args['output'] as String? ??
@@ -169,23 +124,19 @@ Future<int> compileWasmCli(List<String> arguments, Resources resources) async {
     (arg) => arg.contains('multi-root'),
   );
   if ((!isMultiRoot || Uri.tryParse(input)?.hasScheme == false) &&
-      !File(input).existsSync()) {
-    stderr.writeln('"$input" file not found.');
+      !checkFile(input)) {
     return 255;
   }
   if (args['shared-memory'] != null &&
       int.tryParse(args['shared-memory']) == null) {
-    throw const FormatException(
-      'The --shared-memory flag must specify a number!',
-    );
+    usageError('Error: The --shared-memory flag must specify a number!');
   }
   final phases = List<String>.from(args['phases']);
   if (args['optimization-level'] == '0' && !args.wasParsed('phases'))
     phases.remove('opt');
-  return compileWasm([
+  final code = await compileWasm([
     '--platform=${resources.path('dart-sdk/lib/_internal/${args['standalone'] ? 'dart2wasm_standalone' : 'dart2wasm'}_platform.dill')}',
     for (final flag in [
-      'verbose',
       'print-wasm',
       'print-kernel',
       'enable-asserts',
@@ -194,6 +145,7 @@ Future<int> compileWasmCli(List<String> arguments, Resources resources) async {
       'enable-deferred-loading',
     ])
       if (args[flag] == true) '--$flag',
+    if (verbose || args['verbose']) '--verbose',
     if (!args['source-maps']) '--no-source-maps',
     if (!args['strip-wasm']) '--no-strip-wasm',
     '--optimization-level=${args['optimization-level']}',
@@ -201,7 +153,7 @@ Future<int> compileWasmCli(List<String> arguments, Resources resources) async {
     for (final flag in ['packages', 'recorded-uses', 'depfile'])
       if (args[flag] != null) '--$flag=${args[flag]}',
     for (final define in args['define'] as List<String>) '-D$define',
-    for (final experiment in args['enable-experiment'] as List<String>)
+    for (final experiment in args.enabledExperiments)
       '--enable-experiment=$experiment',
     if (args['shared-memory'] != null) ...[
       '--import-shared-memory',
@@ -211,4 +163,25 @@ Future<int> compileWasmCli(List<String> arguments, Resources resources) async {
     input,
     output,
   ], resources);
+  if (code != 0) return code;
+  if ((args['extra-compiler-option'] as List<String>).any(
+    (e) => e.contains('dry-run'),
+  ))
+    return 0;
+  if (args['standalone']) {
+    stdout.writeln(
+      "Generated wasm module '$output'. See "
+      'https://github.com/dart-lang/sdk/blob/main/pkg/dart2wasm/docs/standalone.md '
+      'for usage instructions.',
+    );
+    stdout.writeln(
+      'The standalone option is experimental, and used imports may change'
+      'across Dart SDK releases.',
+    );
+  } else {
+    stdout.writeln(
+      "Generated wasm module '$output', and JS init file '${p.withoutExtension(output)}.mjs'.",
+    );
+  }
+  return 0;
 }

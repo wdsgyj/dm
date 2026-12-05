@@ -20,7 +20,7 @@ Future<void> main(List<String> raw) async {
       return;
     }
     if (raw.first == 'gen_kernel') {
-      exitCode = await compileKernel(raw.skip(1).toList());
+      exitCode = await runGenKernel(raw.skip(1).toList());
       return;
     }
     // gen_snapshot's native CLI is dispatched before this Dart entry point.

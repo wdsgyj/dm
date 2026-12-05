@@ -1,0 +1,120 @@
+diff --git a/engine/src/build/compiled_action.gni b/engine/src/build/compiled_action.gni
+--- a/engine/src/build/compiled_action.gni
++++ b/engine/src/build/compiled_action.gni
+@@ -70,6 +70,10 @@
+   _host_executable_suffix = ".exe"
+ } else {
+   _host_executable_suffix = ""
++}
++
++declare_args() {
++  fm_dm_gen_snapshot = ""
+ }
+ 
+ template("compiled_action") {
+@@ -118,10 +122,18 @@
+         get_label_info(host_tool, "root_out_dir") + "/" +
+         get_label_info(host_tool, "name") + _host_executable_suffix
+ 
++    use_dm_snapshot = fm_dm_gen_snapshot != "" &&
++                      (invoker.tool == "//flutter/third_party/dart/runtime/bin:gen_snapshot" ||
++                       invoker.tool == "//flutter/third_party/dart/runtime/bin:gen_snapshot_host_targeting_host")
++    deps = []
++    if (use_dm_snapshot) {
++      host_executable = fm_dm_gen_snapshot
++    } else {
++      deps = [ host_tool ]
++    }
++
+     # Add the executable itself as an input.
+     inputs += [ host_executable ]
+-
+-    deps = [ host_tool ]
+     if (defined(invoker.deps)) {
+       deps += invoker.deps
+     }
+@@ -174,10 +186,18 @@
+         get_label_info(host_tool, "root_out_dir") + "/" +
+         get_label_info(host_tool, "name") + _host_executable_suffix
+ 
++    use_dm_snapshot = fm_dm_gen_snapshot != "" &&
++                      (invoker.tool == "//flutter/third_party/dart/runtime/bin:gen_snapshot" ||
++                       invoker.tool == "//flutter/third_party/dart/runtime/bin:gen_snapshot_host_targeting_host")
++    deps = []
++    if (use_dm_snapshot) {
++      host_executable = fm_dm_gen_snapshot
++    } else {
++      deps = [ host_tool ]
++    }
++
+     # Add the executable itself as an input.
+     inputs += [ host_executable ]
+-
+-    deps = [ host_tool ]
+     if (defined(invoker.deps)) {
+       deps += invoker.deps
+     }
+diff --git a/engine/src/flutter/lib/snapshot/BUILD.gn b/engine/src/flutter/lib/snapshot/BUILD.gn
+--- a/engine/src/flutter/lib/snapshot/BUILD.gn
++++ b/engine/src/flutter/lib/snapshot/BUILD.gn
+@@ -32,8 +32,10 @@
+   public_deps = []
+ 
+   # Build gen_snapshot for the currently specified target_cpu.
+-  if (host_os == "mac" &&
+-      (target_os == "mac" || target_os == "ios" || target_os == "android")) {
++  if (fm_dm_gen_snapshot != "") {
++    public_deps += [ ":fm_dm_gen_snapshot" ]
++  } else if (host_os == "mac" &&
++             (target_os == "mac" || target_os == "ios" || target_os == "android")) {
+     # For macOS target builds: needed for both target CPUs (arm64, x64).
+     public_deps += [ ":create_macos_gen_snapshots" ]
+   } else if (host_os == "mac" &&
+@@ -69,6 +71,13 @@
+ #
+ # See: `bin_to_linkable` rules below that build these outputs into linkable form
+ # See: https://github.com/flutter/flutter/wiki/Flutter-engine-operation-in-AOT-Mode
++if (fm_dm_gen_snapshot != "") {
++  copy("fm_dm_gen_snapshot") {
++    sources = [ fm_dm_gen_snapshot ]
++    outputs = [ "$root_out_dir/gen_snapshot${gen_snapshot_suffix}" ]
++  }
++}
++
+ generated_file("vm_isolate_snapshot_data") {
+   contents = ""
+   outputs = [ "$target_gen_dir/vm_isolate_snapshot.bin" ]
+diff --git a/engine/src/flutter/runtime/BUILD.gn b/engine/src/flutter/runtime/BUILD.gn
+--- a/engine/src/flutter/runtime/BUILD.gn
++++ b/engine/src/flutter/runtime/BUILD.gn
+@@ -24,12 +24,29 @@
+   }
+ }
+ 
++declare_args() {
++  fm_dm_runtime_archive = ""
++}
++
++config("fm_dm_runtime_link") {
++  if (fm_dm_runtime_archive != "") {
++    libs = [ fm_dm_runtime_archive ]
++  }
++}
++
+ # Picks the libdart implementation based on the Flutter runtime mode.
+ group("libdart") {
+   public_deps = []
+ 
+   if (flutter_runtime_mode == "profile" || flutter_runtime_mode == "release") {
+-    public_deps += [ "$dart_src/runtime:libdart_aotruntime" ]
++    if (fm_dm_runtime_archive != "" &&
++        current_toolchain == default_toolchain) {
++      assert(is_android || is_ios)
++      assert(flutter_runtime_mode == "release")
++      public_configs = [ ":fm_dm_runtime_link" ]
++    } else {
++      public_deps += [ "$dart_src/runtime:libdart_aotruntime" ]
++    }
+   } else {
+     public_deps += [
+       "$dart_src/runtime:libdart_jit",

@@ -1,0 +1,26 @@
+// FM repository wiring. Versions and dependency declarations stay upstream.
+// The maintenance importer supplies HTTP mirrors; packaged SDKs supply file URIs.
+def fmRepositories = new groovy.json.JsonSlurper().parse(new File(gradle.gradleUserHomeDir, 'init.d/fm-repositories.json'))
+def remap = { repository ->
+    if (repository instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+        def original = repository.url.toString()
+        def key = original.contains('download.flutter.io') ? 'engine' :
+            original.contains('dl.google.com') || original.contains('maven.google.com') ? 'google' :
+            original.contains('plugins.gradle.org') ? 'plugins' :
+            original.contains('repo.maven.apache.org') || original.contains('repo1.maven.org') ? 'central' : null
+        if (key != null) {
+            def location = fmRepositories[key]
+            repository.url = location.contains('://') ? location : new File(gradle.gradleUserHomeDir, location).toURI()
+            repository.allowInsecureProtocol = repository.url.scheme == 'http'
+            if (key != 'engine') { repository.content { excludeGroup('io.flutter') } }
+        }
+    }
+}
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories.all(remap)
+    settings.dependencyResolutionManagement.repositories.all(remap)
+}
+gradle.beforeProject { project ->
+    project.buildscript.repositories.all(remap)
+    project.repositories.all(remap)
+}

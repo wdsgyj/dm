@@ -1,0 +1,55 @@
+--- a/pkg/dap_adapters/lib/src/adapters/dart.dart
++++ b/pkg/dap_adapters/lib/src/adapters/dart.dart
+@@ -335,6 +335,10 @@
+ >
+     extends BaseDebugAdapter<TL, TA>
+     with FileUtils, ColorUtils {
++  // A statically linked host may need a namespace before the upstream argv.
++  // Empty in the original SDK; explicit customTool requests remain untouched.
++  static List<String> embeddedExecutableArguments = const [];
++
+   DartDebugAdapter(
+     ByteStreamServerChannel channel, {
+     this.ipv6 = false,
+--- a/pkg/dap_adapters/lib/src/adapters/dart_cli_adapter.dart
++++ b/pkg/dap_adapters/lib/src/adapters/dart_cli_adapter.dart
+@@ -146,6 +146,7 @@
+     }
+ 
+     final processArgs = [
++      if (args.customTool == null) ...DartDebugAdapter.embeddedExecutableArguments,
+       ...vmArgs,
+       // We want to use 'dart run' in order to support things like native assets
+       // https://github.com/dart-lang/sdk/issues/62421#issuecomment-3760452486
+--- a/pkg/dap_adapters/lib/src/adapters/dart_test_adapter.dart
++++ b/pkg/dap_adapters/lib/src/adapters/dart_test_adapter.dart
+@@ -137,6 +137,7 @@
+     }
+ 
+     final processArgs = [
++      if (args.customTool == null) ...DartDebugAdapter.embeddedExecutableArguments,
+       ...vmArgs,
+       ...?args.toolArgs,
+       normalizePath(args.program),
+--- a/pkg/dartdev/lib/src/commands/compile.dart
++++ b/pkg/dartdev/lib/src/commands/compile.dart
+@@ -362,6 +362,9 @@
+ }
+ 
+ class CompileJitSnapshotCommand extends CompileSubcommandCommand {
++  // Optional static-host boundary; the original parser/training argv and runner
++  // remain authoritative. Standalone SDK behavior is unchanged by default.
++  static Future<int> Function(List<String>)? embeddedRunner;
+   static const help =
+       'Compile Dart to a JIT snapshot.\n'
+       'The executable will be run once to snapshot a warm JIT.\n'
+@@ -513,7 +516,8 @@
+ 
+     log.stdout('Compiling $sourcePath to jit-snapshot file $outputFile.');
+     // TODO(bkonyi): perform compilation in same process.
+-    return await runProcess([sdk.dartvm, ...buildArgs]);
++    return await (embeddedRunner?.call(buildArgs) ??
++        runProcess([sdk.dartvm, ...buildArgs]));
+   }
+ }
+ 

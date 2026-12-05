@@ -1,0 +1,1438 @@
+diff --git a/packages/flutter_tools/lib/src/commands/darwin_add_to_app.dart b/packages/flutter_tools/lib/src/commands/darwin_add_to_app.dart
+--- a/packages/flutter_tools/lib/src/commands/darwin_add_to_app.dart
++++ b/packages/flutter_tools/lib/src/commands/darwin_add_to_app.dart
+@@ -12,6 +12,7 @@
+ import '../convert.dart';
+ import '../darwin/darwin.dart';
+ import '../ios/code_signing.dart';
++import '../isolated/native_assets/native_assets_manifest.dart';
+ import '../runner/flutter_command.dart' show FlutterOptions;
+ import '../xcode_project.dart';
+ 
+@@ -331,24 +332,22 @@
+     if (!manifestFile.existsSync()) {
+       return const <String, String>{};
+     }
+-    final manifest = json.decode(manifestFile.readAsStringSync()) as Map<String, Object?>;
+-    final nativeAssets = manifest['native-assets'] as Map<String, Object?>?;
+-    if (nativeAssets == null) {
+-      return const <String, String>{};
+-    }
++    final manifestJson = json.decode(manifestFile.readAsStringSync()) as Map<String, Object?>;
++    final manifest = NativeAssetsManifest.fromJson(manifestJson);
+     final result = <String, String>{};
+-    for (final Object? targetAssets in nativeAssets.values) {
+-      if (targetAssets is! Map<String, Object?>) {
+-        continue;
+-      }
+-      for (final MapEntry<String, Object?> entry in targetAssets.entries) {
+-        final String assetId = entry.key;
+-        final Object? pathInfo = entry.value;
+-        // The path info is a list of strings, where the first string is the type of path (see
+-        // [KernelAssetAbsolutePath]), and the second string is the actual path.
+-        if (pathInfo is List<Object?> && pathInfo.length >= 2) {
+-          final path = pathInfo[1]! as String;
+-          result[assetId] = path;
++    for (final Map<String, NativeAssetPath> targetAssets in manifest.assets.values) {
++      for (final MapEntry<String, NativeAssetPath>(key: assetId, value: path)
++          in targetAssets.entries) {
++        if (path
++            case NativeAssetAbsolutePath(path: final String pathString) ||
++                NativeAssetSystemPath(path: final String pathString)) {
++          // A code asset is recorded under the name it is loaded with, which for
++          // a framework is its `@rpath`-relative install name. Drop the prefix
++          // to get back to where it sits in the bundle.
++          const rpathPrefix = '@rpath/';
++          result[assetId] = pathString.startsWith(rpathPrefix)
++              ? pathString.substring(rpathPrefix.length)
++              : pathString;
+         }
+       }
+     }
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/android/native_assets.dart b/packages/flutter_tools/lib/src/isolated/native_assets/android/native_assets.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/android/native_assets.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/android/native_assets.dart
+@@ -3,7 +3,6 @@
+ // found in the LICENSE file.
+ 
+ import 'package:code_assets/code_assets.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
+ 
+ import '../../../android/android_sdk.dart';
+ import '../../../android/gradle_utils.dart';
+@@ -11,6 +10,7 @@
+ import '../../../base/file_system.dart';
+ import '../../../build_info.dart';
+ import '../native_assets.dart';
++import '../native_assets_manifest.dart';
+ 
+ int targetAndroidNdkApi(Map<String, String> environmentDefines) {
+   return int.parse(environmentDefines[kMinSdkVersion] ?? minSdkVersion);
+@@ -18,7 +18,7 @@
+ 
+ Future<List<File>> copyNativeCodeAssetsAndroid(
+   Uri targetUri,
+-  Map<FlutterCodeAsset, KernelAsset> assetTargetLocations,
++  Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocations,
+   FileSystem fileSystem,
+ ) async {
+   assert(assetTargetLocations.isNotEmpty);
+@@ -30,10 +30,11 @@
+     final Uri archUri = targetUri.resolve('jniLibs/lib/$jniArchDir/');
+     await fileSystem.directory(archUri).create(recursive: true);
+   }
+-  for (final MapEntry<FlutterCodeAsset, KernelAsset> assetMapping in assetTargetLocations.entries) {
++  for (final MapEntry<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetMapping
++      in assetTargetLocations.entries) {
+     final Uri source = assetMapping.key.codeAsset.file!;
+-    final Uri target = (assetMapping.value.path as KernelAssetAbsolutePath).uri;
+-    final AndroidArch androidArch = _getAndroidArch(assetMapping.value.target.architecture);
++    final Uri target = assetMapping.value.bundlePath!;
++    final AndroidArch androidArch = _getAndroidArch(assetMapping.key.architecture);
+     final String jniArchDir = androidArch.archName;
+     final Uri archUri = targetUri.resolve('jniLibs/lib/$jniArchDir/');
+     final Uri assetTargetUri = archUri.resolveUri(target);
+@@ -64,33 +65,20 @@
+   };
+ }
+ 
+-Map<FlutterCodeAsset, KernelAsset> assetTargetLocationsAndroid(
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocationsAndroid(
+   List<FlutterCodeAsset> nativeAssets,
+ ) {
+-  return <FlutterCodeAsset, KernelAsset>{
+-    for (final FlutterCodeAsset asset in nativeAssets) asset: _targetLocationAndroid(asset),
++  return <FlutterCodeAsset, FlutterCodeAssetTargetLocation>{
++    for (final FlutterCodeAsset asset in nativeAssets)
++      asset: targetLocationForCodeAsset(asset, (FlutterCodeAsset asset) {
++        final String fileName = asset.codeAsset.file!.pathSegments.last;
++        final uri = Uri(path: fileName);
++        return FlutterCodeAssetTargetLocation(
++          runtimePath: NativeAssetAbsolutePath(fileName),
++          bundlePath: uri,
++        );
++      }),
+   };
+-}
+-
+-/// Converts the `path` of [asset] as output from a `build.dart` invocation to
+-/// the path used inside the Flutter app bundle.
+-KernelAsset _targetLocationAndroid(FlutterCodeAsset asset) {
+-  final LinkMode linkMode = asset.codeAsset.linkMode;
+-  final KernelAssetPath kernelAssetPath;
+-  switch (linkMode) {
+-    case DynamicLoadingSystem _:
+-      kernelAssetPath = KernelAssetSystemPath(linkMode.uri);
+-    case LookupInExecutable _:
+-      kernelAssetPath = KernelAssetInExecutable();
+-    case LookupInProcess _:
+-      kernelAssetPath = KernelAssetInProcess();
+-    case DynamicLoadingBundled _:
+-      final String fileName = asset.codeAsset.file!.pathSegments.last;
+-      kernelAssetPath = KernelAssetAbsolutePath(Uri(path: fileName));
+-    default:
+-      throw Exception('Unsupported asset link mode $linkMode in asset $asset');
+-  }
+-  return KernelAsset(id: asset.codeAsset.id, target: asset.target, path: kernelAssetPath);
+ }
+ 
+ /// Looks the NDK clang compiler tools.
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/dart_hook_result.dart b/packages/flutter_tools/lib/src/isolated/native_assets/dart_hook_result.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/dart_hook_result.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/dart_hook_result.dart
+@@ -5,7 +5,7 @@
+ import 'package:code_assets/code_assets.dart';
+ import 'package:data_assets/data_assets.dart';
+ import 'package:hooks/hooks.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
++
+ import '../../asset.dart' show FlutterHookResult, HookAsset;
+ import 'native_assets.dart' show FlutterCodeAsset;
+ 
+@@ -44,18 +44,21 @@
+           Uri.parse(encodedUri! as String),
+       ];
+       final codeAssets = <FlutterCodeAsset>[
+-        for (final (Map<String, Object?> codeAsset, String target) in codeAssetsList.map(
++        for (final (Map<String, Object?> codeAsset, String os, String arch) in codeAssetsList.map(
+           (Object? codeJson) => switch (codeJson) {
+-            {_assetKey: final Map<String, Object?> codeAsset, _targetKey: final String target} => (
+-              codeAsset,
+-              target,
+-            ),
++            {
++              _assetKey: final Map<String, Object?> codeAsset,
++              _osKey: final String os,
++              _archKey: final String arch,
++            } =>
++              (codeAsset, os, arch),
+             _ => throw UnimplementedError(),
+           },
+         ))
+           FlutterCodeAsset(
+             codeAsset: CodeAsset.fromEncoded(EncodedAsset.fromJson(codeAsset)),
+-            target: Target.fromString(target),
++            os: OS.fromString(os),
++            architecture: Architecture.fromString(arch),
+           ),
+       ];
+       final dataAssets = <DataAsset>[
+@@ -92,7 +95,8 @@
+       for (final FlutterCodeAsset code in codeAssets)
+         <String, Object>{
+           _assetKey: code.codeAsset.encode().toJson(),
+-          _targetKey: code.target.toString(),
++          _osKey: code.os.name,
++          _archKey: code.architecture.name,
+         },
+     ],
+     _dataAssetsKey: <Object?>[for (final DataAsset asset in dataAssets) asset.encode().toJson()],
+@@ -104,7 +108,8 @@
+   static const _codeAssetsKey = 'code_assets';
+   static const _dataAssetsKey = 'data_assets';
+   static const _assetKey = 'asset';
+-  static const _targetKey = 'target';
++  static const _osKey = 'os';
++  static const _archKey = 'arch';
+ 
+   /// The files that eventually should be bundled with the app.
+   List<Uri> get filesToBeBundled => <Uri>[
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/ios/native_assets.dart b/packages/flutter_tools/lib/src/isolated/native_assets/ios/native_assets.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/ios/native_assets.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/ios/native_assets.dart
+@@ -3,12 +3,12 @@
+ // found in the LICENSE file.
+ 
+ import 'package:code_assets/code_assets.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
+ 
+ import '../../../base/file_system.dart';
+ import '../../../build_info.dart';
+ import '../macos/native_assets_host.dart';
+ import '../native_assets.dart';
++import '../native_assets_manifest.dart';
+ 
+ // TODO(dcharkes): Fetch minimum iOS version from somewhere. https://github.com/flutter/flutter/issues/145104
+ const targetIOSVersion = 13;
+@@ -31,47 +31,14 @@
+ 
+ /// Groups native assets by their target framework path for iOS
+ /// multi-architecture bundling.
+-Map<KernelAssetPath, List<FlutterCodeAsset>> fatAssetTargetLocationsIOS(
++Map<Uri, List<FlutterCodeAsset>> fatAssetTargetLocationsIOS(List<FlutterCodeAsset> nativeAssets) {
++  return fatAssetTargetLocations(assetTargetLocationsIOS(nativeAssets));
++}
++
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocationsIOS(
+   List<FlutterCodeAsset> nativeAssets,
+ ) {
+-  return fatAssetTargetLocations(
+-    nativeAssets,
+-    (FlutterCodeAsset asset, Set<String> alreadyTakenNames) =>
+-        _targetLocationIOS(asset, alreadyTakenNames),
+-  );
+-}
+-
+-Map<FlutterCodeAsset, KernelAsset> assetTargetLocationsIOS(List<FlutterCodeAsset> nativeAssets) {
+-  final alreadyTakenNames = <String>{};
+-  final idToPath = <String, KernelAssetPath>{};
+-  final result = <FlutterCodeAsset, KernelAsset>{};
+-  for (final asset in nativeAssets) {
+-    final String assetId = asset.codeAsset.id;
+-    final KernelAssetPath path =
+-        idToPath[assetId] ?? _targetLocationIOS(asset, alreadyTakenNames).path;
+-    idToPath[assetId] = path;
+-    result[asset] = KernelAsset(id: assetId, target: asset.target, path: path);
+-  }
+-  return result;
+-}
+-
+-KernelAsset _targetLocationIOS(FlutterCodeAsset asset, Set<String> alreadyTakenNames) {
+-  final LinkMode linkMode = asset.codeAsset.linkMode;
+-  final KernelAssetPath kernelAssetPath;
+-  switch (linkMode) {
+-    case DynamicLoadingSystem _:
+-      kernelAssetPath = KernelAssetSystemPath(linkMode.uri);
+-    case LookupInExecutable _:
+-      kernelAssetPath = KernelAssetInExecutable();
+-    case LookupInProcess _:
+-      kernelAssetPath = KernelAssetInProcess();
+-    case DynamicLoadingBundled _:
+-      final String fileName = asset.codeAsset.file!.pathSegments.last;
+-      kernelAssetPath = KernelAssetAbsolutePath(frameworkUri(fileName, alreadyTakenNames));
+-    default:
+-      throw Exception('Unsupported asset link mode $linkMode in asset $asset');
+-  }
+-  return KernelAsset(id: asset.codeAsset.id, target: asset.target, path: kernelAssetPath);
++  return assetTargetLocationsApple(nativeAssets);
+ }
+ 
+ /// Copies native assets into a framework per dynamic library.
+@@ -88,7 +55,7 @@
+ /// in xcode_backend.dart.
+ Future<List<File>> copyNativeCodeAssetsIOS(
+   Uri targetUri,
+-  Map<KernelAssetPath, List<FlutterCodeAsset>> assetTargetLocations,
++  Map<Uri, List<FlutterCodeAsset>> assetTargetLocations,
+   String? codesignIdentity,
+   BuildMode buildMode,
+   FileSystem fileSystem,
+@@ -98,9 +65,8 @@
+   final oldToNewInstallNames = <String, String>{};
+   final dylibs = <(File, String, Directory)>[];
+ 
+-  for (final MapEntry<KernelAssetPath, List<FlutterCodeAsset>> assetMapping
+-      in assetTargetLocations.entries) {
+-    final Uri target = (assetMapping.key as KernelAssetAbsolutePath).uri;
++  for (final MapEntry<Uri, List<FlutterCodeAsset>> assetMapping in assetTargetLocations.entries) {
++    final Uri target = assetMapping.key;
+     final sources = <File>[
+       for (final FlutterCodeAsset source in assetMapping.value)
+         fileSystem.file(source.codeAsset.file),
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets.dart b/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets.dart
+@@ -3,11 +3,11 @@
+ // found in the LICENSE file.
+ 
+ import 'package:code_assets/code_assets.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
+ 
+ import '../../../base/file_system.dart';
+ import '../../../build_info.dart';
+ import '../native_assets.dart';
++import '../native_assets_manifest.dart';
+ import 'native_assets_host.dart';
+ 
+ // TODO(dcharkes): Fetch minimum MacOS version from somewhere. https://github.com/flutter/flutter/issues/145104
+@@ -24,65 +24,18 @@
+ 
+ /// Groups native assets by their target framework path for macOS
+ /// multi-architecture bundling.
+-Map<KernelAssetPath, List<FlutterCodeAsset>> fatAssetTargetLocationsMacOS(
++Map<Uri, List<FlutterCodeAsset>> fatAssetTargetLocationsMacOS(
+   List<FlutterCodeAsset> nativeAssets,
+   Uri? absolutePath,
+ ) {
+-  return fatAssetTargetLocations(
+-    nativeAssets,
+-    (FlutterCodeAsset asset, Set<String> alreadyTakenNames) =>
+-        _targetLocationMacOS(asset, absolutePath, alreadyTakenNames),
+-  );
++  return fatAssetTargetLocations(assetTargetLocationsMacOS(nativeAssets, absolutePath));
+ }
+ 
+-Map<FlutterCodeAsset, KernelAsset> assetTargetLocationsMacOS(
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocationsMacOS(
+   List<FlutterCodeAsset> nativeAssets,
+   Uri? absolutePath,
+ ) {
+-  final alreadyTakenNames = <String>{};
+-  final idToPath = <String, KernelAssetPath>{};
+-  final result = <FlutterCodeAsset, KernelAsset>{};
+-  for (final asset in nativeAssets) {
+-    final String assetId = asset.codeAsset.id;
+-    final KernelAssetPath path =
+-        idToPath[assetId] ?? _targetLocationMacOS(asset, absolutePath, alreadyTakenNames).path;
+-    idToPath[assetId] = path;
+-    result[asset] = KernelAsset(id: assetId, target: asset.target, path: path);
+-  }
+-  return result;
+-}
+-
+-KernelAsset _targetLocationMacOS(
+-  FlutterCodeAsset asset,
+-  Uri? absolutePath,
+-  Set<String> alreadyTakenNames,
+-) {
+-  final LinkMode linkMode = asset.codeAsset.linkMode;
+-  final KernelAssetPath kernelAssetPath;
+-  switch (linkMode) {
+-    case DynamicLoadingSystem _:
+-      kernelAssetPath = KernelAssetSystemPath(linkMode.uri);
+-    case LookupInExecutable _:
+-      kernelAssetPath = KernelAssetInExecutable();
+-    case LookupInProcess _:
+-      kernelAssetPath = KernelAssetInProcess();
+-    case DynamicLoadingBundled _:
+-      final String fileName = asset.codeAsset.file!.pathSegments.last;
+-      Uri uri;
+-      if (absolutePath != null) {
+-        // Flutter tester needs full host paths.
+-        uri = absolutePath.resolve(fileName);
+-      } else {
+-        // Flutter Desktop needs "absolute" paths inside the app.
+-        // "relative" in the context of native assets would be relative to the
+-        // kernel or aot snapshot.
+-        uri = frameworkUri(fileName, alreadyTakenNames);
+-      }
+-      kernelAssetPath = KernelAssetAbsolutePath(uri);
+-    default:
+-      throw Exception('Unsupported asset link mode $linkMode in asset $asset');
+-  }
+-  return KernelAsset(id: asset.codeAsset.id, target: asset.target, path: kernelAssetPath);
++  return assetTargetLocationsApple(nativeAssets, absolutePath: absolutePath);
+ }
+ 
+ /// Copies native assets into a framework per dynamic library.
+@@ -102,7 +55,7 @@
+ /// in macos_assemble.sh.
+ Future<List<File>> copyNativeCodeAssetsMacOS(
+   Uri targetUri,
+-  Map<KernelAssetPath, List<FlutterCodeAsset>> assetTargetLocations,
++  Map<Uri, List<FlutterCodeAsset>> assetTargetLocations,
+   String? codesignIdentity,
+   BuildMode buildMode,
+   FileSystem fileSystem,
+@@ -112,9 +65,8 @@
+   final oldToNewInstallNames = <String, String>{};
+   final dylibs = <(File, String, Directory)>[];
+ 
+-  for (final MapEntry<KernelAssetPath, List<FlutterCodeAsset>> assetMapping
+-      in assetTargetLocations.entries) {
+-    final Uri target = (assetMapping.key as KernelAssetAbsolutePath).uri;
++  for (final MapEntry<Uri, List<FlutterCodeAsset>> assetMapping in assetTargetLocations.entries) {
++    final Uri target = assetMapping.key;
+     final sources = <File>[
+       for (final FlutterCodeAsset source in assetMapping.value)
+         fileSystem.file(source.codeAsset.file),
+@@ -206,7 +158,7 @@
+ /// Code signing is also done here.
+ Future<List<File>> copyNativeCodeAssetsMacOSFlutterTester(
+   Uri targetUri,
+-  Map<KernelAssetPath, List<FlutterCodeAsset>> assetTargetLocations,
++  Map<Uri, List<FlutterCodeAsset>> assetTargetLocations,
+   String? codesignIdentity,
+   BuildMode buildMode,
+   FileSystem fileSystem,
+@@ -216,9 +168,8 @@
+   final oldToNewInstallNames = <String, String>{};
+   final dylibs = <(File, String)>[];
+ 
+-  for (final MapEntry<KernelAssetPath, List<FlutterCodeAsset>> assetMapping
+-      in assetTargetLocations.entries) {
+-    final Uri target = (assetMapping.key as KernelAssetAbsolutePath).uri;
++  for (final MapEntry<Uri, List<FlutterCodeAsset>> assetMapping in assetTargetLocations.entries) {
++    final Uri target = assetMapping.key;
+     final sources = <File>[
+       for (final FlutterCodeAsset source in assetMapping.value)
+         fileSystem.file(source.codeAsset.file),
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets_host.dart b/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets_host.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets_host.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/macos/native_assets_host.dart
+@@ -5,7 +5,6 @@
+ // Shared logic between iOS and macOS implementations of native assets.
+ 
+ import 'package:code_assets/code_assets.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
+ 
+ import '../../../base/common.dart';
+ import '../../../base/file_system.dart';
+@@ -14,6 +13,7 @@
+ import '../../../build_system/targets/darwin.dart';
+ import '../../../globals.dart' as globals;
+ import '../native_assets.dart';
++import '../native_assets_manifest.dart';
+ 
+ /// Create an `Info.plist` in [target] for a framework with a single dylib.
+ ///
+@@ -284,6 +284,9 @@
+   return Uri(path: '$fileName.framework/$fileName');
+ }
+ 
++/// The runtime install name of a bundled Apple framework.
++String frameworkInstallName(Uri frameworkUri) => '@rpath/${frameworkUri.path}';
++
+ Map<Architecture?, List<String>> parseOtoolArchitectureSections(String output) {
+   // The output of `otool -D`, for example, looks like below. For each
+   // architecture, there is a separate section.
+@@ -333,8 +336,8 @@
+   return architectureSections;
+ }
+ 
+-/// Groups native assets by their target framework path for multi-architecture
+-/// bundling.
++/// Computes the [FlutterCodeAssetTargetLocation] for each [FlutterCodeAsset] on
++/// Apple platforms (macOS and iOS).
+ ///
+ /// On macOS and iOS, architecture-specific binaries for the same Asset ID are
+ /// combined into a single "fat" (universal) binary using `lipo`. This function
+@@ -343,23 +346,45 @@
+ /// If different architectures for the same Asset ID have different framework
+ /// names, a warning is issued, and the name of the first encountered
+ /// architecture is used.
+-Map<KernelAssetPath, List<FlutterCodeAsset>> fatAssetTargetLocations(
+-  List<FlutterCodeAsset> nativeAssets,
+-  KernelAsset Function(FlutterCodeAsset asset, Set<String> alreadyTakenNames)
+-  targetLocationCallback,
+-) {
+-  final alreadyTakenNames = <String>{};
+-  final result = <KernelAssetPath, List<FlutterCodeAsset>>{};
+-  final idToPath = <String, KernelAssetPath>{};
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocationsApple(
++  List<FlutterCodeAsset> nativeAssets, {
++  Uri? absolutePath,
++}) {
++  final alreadyTakenNamesPerArch = <Architecture, Set<String>>{};
++  final idToLocation = <String, FlutterCodeAssetTargetLocation>{};
++  final result = <FlutterCodeAsset, FlutterCodeAssetTargetLocation>{};
++
+   for (final asset in nativeAssets) {
+-    // Use same target path for all assets with the same id.
+     final String assetId = asset.codeAsset.id;
+-    final KernelAssetPath? existingPath = idToPath[assetId];
+-    final KernelAssetPath currentPath = targetLocationCallback(asset, alreadyTakenNames).path;
+-
+-    if (existingPath != null && existingPath != currentPath) {
+-      final String existingName = (existingPath as KernelAssetAbsolutePath).uri.pathSegments.first;
+-      final String currentName = (currentPath as KernelAssetAbsolutePath).uri.pathSegments.first;
++    final FlutterCodeAssetTargetLocation? existingLocation = idToLocation[assetId];
++    final Set<String> alreadyTakenNames = alreadyTakenNamesPerArch.putIfAbsent(
++      asset.architecture,
++      () => <String>{},
++    );
++    final FlutterCodeAssetTargetLocation currentLocation = targetLocationForCodeAsset(asset, (
++      FlutterCodeAsset asset,
++    ) {
++      final String fileName = asset.codeAsset.file!.pathSegments.last;
++      if (absolutePath != null) {
++        // Flutter tester needs full host paths.
++        return FlutterCodeAssetTargetLocation(
++          runtimePath: NativeAssetAbsolutePath.fromFileUri(absolutePath.resolve(fileName)),
++          bundlePath: Uri(path: fileName),
++        );
++      }
++      final Uri bundlePath = frameworkUri(fileName, alreadyTakenNames);
++      return FlutterCodeAssetTargetLocation(
++        runtimePath: NativeAssetAbsolutePath(frameworkInstallName(bundlePath)),
++        bundlePath: bundlePath,
++      );
++    });
++
++    if (existingLocation != null &&
++        existingLocation.bundlePath != null &&
++        currentLocation.bundlePath != null &&
++        existingLocation.bundlePath != currentLocation.bundlePath) {
++      final String existingName = existingLocation.bundlePath!.pathSegments.first;
++      final String currentName = currentLocation.bundlePath!.pathSegments.first;
+       printXcodeWarning(
+         'Code asset "$assetId" has different framework names for '
+         'different architectures. Picking "$existingName" and '
+@@ -370,10 +395,24 @@
+       );
+     }
+ 
+-    final KernelAssetPath path = existingPath ?? currentPath;
+-    idToPath[assetId] = path;
+-    result[path] ??= <FlutterCodeAsset>[];
+-    result[path]!.add(asset);
++    final FlutterCodeAssetTargetLocation location = existingLocation ?? currentLocation;
++    idToLocation[assetId] = location;
++    result[asset] = location;
+   }
+   return result;
+ }
++
++/// Groups bundled native assets by their target bundle [Uri] for universal
++/// binary (`lipo`) creation on macOS and iOS.
++Map<Uri, List<FlutterCodeAsset>> fatAssetTargetLocations(
++  Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocations,
++) {
++  final result = <Uri, List<FlutterCodeAsset>>{};
++  for (final MapEntry<FlutterCodeAsset, FlutterCodeAssetTargetLocation>(key: asset, value: location)
++      in assetTargetLocations.entries) {
++    if (location.bundlePath case final Uri bundlePath) {
++      (result[bundlePath] ??= <FlutterCodeAsset>[]).add(asset);
++    }
++  }
++  return result;
++}
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/native_assets.dart b/packages/flutter_tools/lib/src/isolated/native_assets/native_assets.dart
+--- a/packages/flutter_tools/lib/src/isolated/native_assets/native_assets.dart
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/native_assets.dart
+@@ -18,26 +18,31 @@
+ import '../../build_info.dart';
+ import '../../build_system/exceptions.dart';
+ import '../../cache.dart';
+-import '../../convert.dart';
+ import '../../features.dart';
+ import '../../globals.dart' as globals;
+ import 'android/native_assets.dart';
+ import 'dart_hook_result.dart';
+ import 'ios/native_assets.dart';
+ import 'macos/native_assets.dart';
++import 'macos/native_assets_host.dart';
++import 'native_assets_manifest.dart';
+ import 'targets.dart';
+ 
+-/// A [CodeAsset] for a specific [target].
++/// A [CodeAsset] for a specific target [os] and [architecture].
+ ///
+ /// Flutter builds [CodeAsset]s for multiple architectures (on MacOS and iOS).
+ /// This class distinguishes the (otherwise identical) [codeAsset]s on different
+-/// [target]s. These are then later combined into a single [KernelAsset] before
+-/// being added to the native assets manifest.
++/// architectures.
+ class FlutterCodeAsset {
+-  FlutterCodeAsset({required this.codeAsset, required this.target});
++  FlutterCodeAsset({required this.codeAsset, required this.os, required this.architecture});
+ 
+   final CodeAsset codeAsset;
+-  final Target target;
++  final OS os;
++  final Architecture architecture;
++
++  /// The target string identifier (e.g. `macos_arm64`, `android_arm64`) used
++  /// in `NativeAssetsManifest.json`.
++  String get targetString => '${os.name}_${architecture.name}';
+ }
+ 
+ /// Matching [CodeAsset] and [DataAsset] in native assets - but Flutter could
+@@ -126,12 +131,8 @@
+   final BuildMode buildMode = _getBuildMode(environmentDefines, flutterTester);
+ 
+   final String? codesignIdentity = environmentDefines[kCodesignIdentity];
+-  final Map<FlutterCodeAsset, KernelAsset> assetTargetLocations = assetTargetLocationsForOS(
+-    targetOS,
+-    dartHookResult.codeAssets,
+-    flutterTester,
+-    targetUri,
+-  );
++  final Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocations =
++      assetTargetLocationsForOS(targetOS, dartHookResult.codeAssets, flutterTester, targetUri);
+   final List<File> installedFiles = await _copyNativeCodeAssetsForOS(
+     targetOS,
+     targetUri,
+@@ -141,11 +142,8 @@
+     codesignIdentity,
+     flutterTester,
+   );
+-  await _writeNativeAssetsJson(
+-    assetTargetLocations.values.toList(),
+-    nativeAssetsFileUri,
+-    fileSystem,
+-  );
++  final manifest = NativeAssetsManifest.fromTargetLocations(assetTargetLocations);
++  await _writeNativeAssetsJson(manifest, nativeAssetsFileUri, fileSystem);
+   return <File>[fileSystem.file(nativeAssetsFileUri), ...installedFiles];
+ }
+ 
+@@ -280,12 +278,12 @@
+ }
+ 
+ Future<Uri> _writeNativeAssetsJson(
+-  List<KernelAsset> assets,
++  NativeAssetsManifest manifest,
+   Uri nativeAssetsJsonUri,
+   FileSystem fileSystem,
+ ) async {
+   globals.logger.printTrace('Writing native assets json to $nativeAssetsJsonUri.');
+-  final String nativeAssetsDartContents = _toNativeAssetsJsonFile(assets);
++  final String nativeAssetsDartContents = manifest.toJsonString();
+   final File nativeAssetsFile = fileSystem.file(nativeAssetsJsonUri);
+   final Directory parentDirectory = nativeAssetsFile.parent;
+   if (!parentDirectory.existsSync()) {
+@@ -294,29 +292,6 @@
+   await nativeAssetsFile.writeAsString(nativeAssetsDartContents);
+   globals.logger.printTrace('Writing ${nativeAssetsFile.path} done.');
+   return nativeAssetsFile.uri;
+-}
+-
+-String _toNativeAssetsJsonFile(List<KernelAsset> kernelAssets) {
+-  final assetsPerTarget = <Target, List<KernelAsset>>{};
+-  for (final asset in kernelAssets) {
+-    assetsPerTarget.putIfAbsent(asset.target, () => <KernelAsset>[]).add(asset);
+-  }
+-
+-  const formatVersionKey = 'format-version';
+-  const nativeAssetsKey = 'native-assets';
+-
+-  // See assets/native_assets.cc in the engine for the expected format.
+-  final jsonContents = <String, Object>{
+-    formatVersionKey: const <int>[1, 0, 0],
+-    nativeAssetsKey: <String, Map<String, List<String>>>{
+-      for (final MapEntry<Target, List<KernelAsset>> entry in assetsPerTarget.entries)
+-        entry.key.toString(): <String, List<String>>{
+-          for (final KernelAsset e in entry.value) e.id: e.path.toJson(),
+-        },
+-    },
+-  };
+-
+-  return jsonEncode(jsonContents);
+ }
+ 
+ /// Whether link hooks should be run.
+@@ -379,66 +354,38 @@
+   );
+ }
+ 
+-Map<FlutterCodeAsset, KernelAsset> _assetTargetLocationsWindowsLinux(
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> _assetTargetLocationsWindowsLinux(
+   List<FlutterCodeAsset> assets,
+   Uri? absolutePath,
+ ) {
+-  return <FlutterCodeAsset, KernelAsset>{
++  return <FlutterCodeAsset, FlutterCodeAssetTargetLocation>{
+     for (final FlutterCodeAsset asset in assets)
+-      asset: _targetLocationSingleArchitecture(asset, absolutePath),
++      asset: targetLocationForCodeAsset(asset, (FlutterCodeAsset asset) {
++        final String fileName = asset.codeAsset.file!.pathSegments.last;
++        final bundlePath = Uri(path: fileName);
++        final Uri runtimeUri = absolutePath != null ? absolutePath.resolve(fileName) : bundlePath;
++        return FlutterCodeAssetTargetLocation(
++          runtimePath: NativeAssetAbsolutePath.fromFileUri(runtimeUri),
++          bundlePath: bundlePath,
++        );
++      }),
+   };
+ }
+ 
+-KernelAsset _targetLocationSingleArchitecture(FlutterCodeAsset asset, Uri? absolutePath) {
+-  final LinkMode linkMode = asset.codeAsset.linkMode;
+-  final KernelAssetPath kernelAssetPath;
+-  switch (linkMode) {
+-    case DynamicLoadingSystem _:
+-      kernelAssetPath = KernelAssetSystemPath(linkMode.uri);
+-    case LookupInExecutable _:
+-      kernelAssetPath = KernelAssetInExecutable();
+-    case LookupInProcess _:
+-      kernelAssetPath = KernelAssetInProcess();
+-    case DynamicLoadingBundled _:
+-      final String fileName = asset.codeAsset.file!.pathSegments.last;
+-      Uri uri;
+-      if (absolutePath != null) {
+-        // Flutter tester needs full host paths.
+-        uri = absolutePath.resolve(fileName);
+-      } else {
+-        // Flutter Desktop needs "absolute" paths inside the app.
+-        // "relative" in the context of native assets would be relative to the
+-        // kernel or aot snapshot.
+-        uri = Uri(path: fileName);
+-      }
+-      kernelAssetPath = KernelAssetAbsolutePath(uri);
+-    default:
+-      throw Exception('Unsupported asset link mode ${linkMode.runtimeType} in asset $asset');
+-  }
+-  return KernelAsset(id: asset.codeAsset.id, target: asset.target, path: kernelAssetPath);
+-}
+-
+-Map<FlutterCodeAsset, KernelAsset> assetTargetLocationsForOS(
++Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocationsForOS(
+   OS targetOS,
+   List<FlutterCodeAsset> codeAssets,
+   bool flutterTester,
+   Uri buildUri,
+ ) {
+-  switch (targetOS) {
+-    case OS.windows:
+-    case OS.linux:
+-      final Uri? absolutePath = flutterTester ? buildUri : null;
+-      return _assetTargetLocationsWindowsLinux(codeAssets, absolutePath);
+-    case OS.macOS:
+-      final Uri? absolutePath = flutterTester ? buildUri : null;
+-      return assetTargetLocationsMacOS(codeAssets, absolutePath);
+-    case OS.iOS:
+-      return assetTargetLocationsIOS(codeAssets);
+-    case OS.android:
+-      return assetTargetLocationsAndroid(codeAssets);
+-    default:
+-      throw UnimplementedError('This should be unreachable.');
+-  }
++  final Uri? absolutePath = flutterTester ? buildUri : null;
++  return switch (targetOS) {
++    OS.windows || OS.linux => _assetTargetLocationsWindowsLinux(codeAssets, absolutePath),
++    OS.macOS => assetTargetLocationsMacOS(codeAssets, absolutePath),
++    OS.iOS => assetTargetLocationsIOS(codeAssets),
++    OS.android => assetTargetLocationsAndroid(codeAssets),
++    _ => throw UnimplementedError('This should be unreachable.'),
++  };
+ }
+ 
+ Future<List<File>> _copyNativeCodeAssetsForOS(
+@@ -446,7 +393,7 @@
+   Uri targetUri,
+   BuildMode buildMode,
+   FileSystem fileSystem,
+-  Map<FlutterCodeAsset, KernelAsset> assetTargetLocations,
++  Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocations,
+   String? codesignIdentity,
+   bool flutterTester,
+ ) async {
+@@ -454,7 +401,7 @@
+   // If a code asset that use a linking mode of [LookupInProcess],
+   // [LookupInExecutable] or [DynamicLoadingSystem] do not have anything to
+   // bundle as part of the app.
+-  assetTargetLocations = <FlutterCodeAsset, KernelAsset>{
++  assetTargetLocations = <FlutterCodeAsset, FlutterCodeAssetTargetLocation>{
+     for (final FlutterCodeAsset codeAsset in assetTargetLocations.keys)
+       if (codeAsset.codeAsset.linkMode is DynamicLoadingBundled)
+         codeAsset: assetTargetLocations[codeAsset]!,
+@@ -473,7 +420,6 @@
+   }
+ 
+   globals.logger.printTrace('Copying native assets to ${targetUri.toFilePath()}.');
+-  final List<FlutterCodeAsset> codeAssets = assetTargetLocations.keys.toList();
+   final List<File> installedFiles;
+   switch (targetOS) {
+     case OS.windows:
+@@ -489,7 +435,7 @@
+       if (flutterTester) {
+         installedFiles = await copyNativeCodeAssetsMacOSFlutterTester(
+           targetUri,
+-          fatAssetTargetLocationsMacOS(codeAssets, targetUri),
++          fatAssetTargetLocations(assetTargetLocations),
+           codesignIdentity,
+           buildMode,
+           fileSystem,
+@@ -497,7 +443,7 @@
+       } else {
+         installedFiles = await copyNativeCodeAssetsMacOS(
+           targetUri,
+-          fatAssetTargetLocationsMacOS(codeAssets, null),
++          fatAssetTargetLocations(assetTargetLocations),
+           codesignIdentity,
+           buildMode,
+           fileSystem,
+@@ -506,7 +452,7 @@
+     case OS.iOS:
+       installedFiles = await copyNativeCodeAssetsIOS(
+         targetUri,
+-        fatAssetTargetLocationsIOS(codeAssets),
++        fatAssetTargetLocations(assetTargetLocations),
+         codesignIdentity,
+         buildMode,
+         fileSystem,
+@@ -564,7 +510,8 @@
+         codeAssets.addAll(
+           _filterCodeAssets(
+             linkResult.encodedAssets,
+-            Target.fromArchitectureAndOS(target.architecture, target.os),
++            os: target.os,
++          architecture: target.architecture,
+           ),
+         );
+       }
+@@ -575,7 +522,8 @@
+       codeAssets.addAll(
+         _filterCodeAssets(
+           buildResult.encodedAssets,
+-          Target.fromArchitectureAndOS(target.architecture, target.os),
++          os: target.os,
++          architecture: target.architecture,
+         ),
+       );
+     }
+@@ -606,11 +554,15 @@
+   );
+ }
+ 
+-Iterable<FlutterCodeAsset> _filterCodeAssets(Iterable<EncodedAsset> assets, Target target) => assets
++Iterable<FlutterCodeAsset> _filterCodeAssets(
++  Iterable<EncodedAsset> assets, {
++  required OS os,
++  required Architecture architecture,
++}) => assets
+     .where((EncodedAsset asset) => asset.isCodeAsset)
+     .map<FlutterCodeAsset>(
+       (EncodedAsset encodedAsset) =>
+-          FlutterCodeAsset(codeAsset: encodedAsset.asCodeAsset, target: target),
++          FlutterCodeAsset(codeAsset: encodedAsset.asCodeAsset, os: os, architecture: architecture),
+     );
+ 
+ Iterable<DataAsset> _filterDataAssets(Iterable<EncodedAsset> assets) =>
+@@ -648,16 +600,17 @@
+ 
+ Future<List<File>> _copyNativeCodeAssetsToBundleOnWindowsLinux(
+   Uri targetUri,
+-  Map<FlutterCodeAsset, KernelAsset> assetTargetLocations,
++  Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetTargetLocations,
+   BuildMode buildMode,
+   FileSystem fileSystem,
+ ) async {
+   assert(assetTargetLocations.isNotEmpty);
+ 
+   final installedFiles = <File>[];
+-  for (final MapEntry<FlutterCodeAsset, KernelAsset> assetMapping in assetTargetLocations.entries) {
++  for (final MapEntry<FlutterCodeAsset, FlutterCodeAssetTargetLocation> assetMapping
++      in assetTargetLocations.entries) {
+     final Uri source = assetMapping.key.codeAsset.file!;
+-    final Uri target = (assetMapping.value.path as KernelAssetAbsolutePath).uri;
++    final Uri target = assetMapping.value.bundlePath!;
+     final Uri assetTargetUri = targetUri.resolveUri(target);
+     final String targetFullPath = assetTargetUri.toFilePath();
+     final File installedFile = await fileSystem.file(source).copy(targetFullPath);
+@@ -712,32 +665,6 @@
+   }
+ }
+ 
+-extension OSArchitectures on OS {
+-  Set<Architecture> get architectures => _osTargets[this]!;
+-}
+-
+-const _osTargets = <OS, Set<Architecture>>{
+-  OS.android: <Architecture>{
+-    Architecture.arm,
+-    Architecture.arm64,
+-    Architecture.ia32,
+-    Architecture.x64,
+-    Architecture.riscv64,
+-  },
+-  OS.fuchsia: <Architecture>{Architecture.arm64, Architecture.x64},
+-  OS.iOS: <Architecture>{Architecture.arm, Architecture.arm64, Architecture.x64},
+-  OS.linux: <Architecture>{
+-    Architecture.arm,
+-    Architecture.arm64,
+-    Architecture.ia32,
+-    Architecture.riscv32,
+-    Architecture.riscv64,
+-    Architecture.x64,
+-  },
+-  OS.macOS: <Architecture>{Architecture.arm64, Architecture.x64},
+-  OS.windows: <Architecture>{Architecture.arm64, Architecture.ia32, Architecture.x64},
+-};
+-
+ BuildMode _getBuildMode(Map<String, String> environmentDefines, bool isFlutterTester) {
+   if (isFlutterTester) {
+     return BuildMode.debug;
+diff --git a/packages/flutter_tools/lib/src/isolated/native_assets/native_assets_manifest.dart b/packages/flutter_tools/lib/src/isolated/native_assets/native_assets_manifest.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/flutter_tools/lib/src/isolated/native_assets/native_assets_manifest.dart
+@@ -0,0 +1,223 @@
++// Copyright 2014 The Flutter Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'package:code_assets/code_assets.dart';
++import 'package:meta/meta.dart';
++
++import '../../convert.dart';
++import 'native_assets.dart';
++
++/// A path representation for a native code asset in `NativeAssetsManifest.json`.
++///
++/// See `engine/src/flutter/assets/native_assets.cc` and
++/// `engine/src/flutter/runtime/dart_isolate.cc` for the expected engine format.
++@immutable
++sealed class NativeAssetPath {
++  const NativeAssetPath();
++
++  factory NativeAssetPath.fromJson(List<Object?> json) {
++    return switch (json) {
++      ['absolute', final String path] => NativeAssetAbsolutePath(path),
++      ['system', final String path] => NativeAssetSystemPath(path),
++      ['process'] => const NativeAssetInProcess(),
++      ['executable'] => const NativeAssetInExecutable(),
++      _ => throw FormatException('Invalid native asset path JSON: $json'),
++    };
++  }
++
++  List<String> toJson();
++}
++
++/// Asset at an absolute or bundle-relative [path] on the target device.
++///
++/// The path is a path on the target device, which is not necessarily the host
++/// on which the tool runs. It is therefore stored as an opaque string rather
++/// than as a [Uri], so that it is not reinterpreted with the host's path
++/// semantics (e.g. `@rpath/Foo.framework/Foo` must not become
++/// `@rpath\Foo.framework\Foo` when the tool runs on Windows).
++final class NativeAssetAbsolutePath extends NativeAssetPath {
++  const NativeAssetAbsolutePath(this.path);
++
++  /// The path on the target device, as a host [Uri].
++  ///
++  /// Only use this for assets that are loaded from the host file system, such
++  /// as assets for the Flutter tester, or when the host and target file system
++  /// layout match.
++  NativeAssetAbsolutePath.fromFileUri(Uri uri) : path = uri.toFilePath();
++
++  final String path;
++
++  static const _pathTypeValue = 'absolute';
++
++  @override
++  bool operator ==(Object other) =>
++      identical(this, other) || (other is NativeAssetAbsolutePath && other.path == path);
++
++  @override
++  int get hashCode => path.hashCode;
++
++  @override
++  String toString() => 'NativeAssetAbsolutePath($path)';
++
++  @override
++  List<String> toJson() => <String>[_pathTypeValue, path];
++}
++
++/// Asset available on the target system's dynamic library search path (`PATH` / `LD_LIBRARY_PATH`).
++///
++/// As with [NativeAssetAbsolutePath], [path] is a target device path and is
++/// stored as an opaque string.
++final class NativeAssetSystemPath extends NativeAssetPath {
++  const NativeAssetSystemPath(this.path);
++
++  /// See [NativeAssetAbsolutePath.fromFileUri].
++  NativeAssetSystemPath.fromFileUri(Uri uri) : path = uri.toFilePath();
++
++  final String path;
++
++  static const _pathTypeValue = 'system';
++
++  @override
++  bool operator ==(Object other) =>
++      identical(this, other) || (other is NativeAssetSystemPath && other.path == path);
++
++  @override
++  int get hashCode => path.hashCode;
++
++  @override
++  String toString() => 'NativeAssetSystemPath($path)';
++
++  @override
++  List<String> toJson() => <String>[_pathTypeValue, path];
++}
++
++/// Asset loaded in the process and available through `DynamicLibrary.process()`.
++final class NativeAssetInProcess extends NativeAssetPath {
++  const NativeAssetInProcess();
++
++  static const _pathTypeValue = 'process';
++
++  @override
++  List<String> toJson() => const <String>[_pathTypeValue];
++}
++
++/// Asset embedded in the executable and available through `DynamicLibrary.executable()`.
++final class NativeAssetInExecutable extends NativeAssetPath {
++  const NativeAssetInExecutable();
++
++  static const _pathTypeValue = 'executable';
++
++  @override
++  List<String> toJson() => const <String>[_pathTypeValue];
++}
++
++/// The target location of a [FlutterCodeAsset] in a Flutter build.
++final class FlutterCodeAssetTargetLocation {
++  const FlutterCodeAssetTargetLocation({required this.runtimePath, this.bundlePath});
++
++  /// The path recorded in `NativeAssetsManifest.json` for runtime lookup.
++  final NativeAssetPath runtimePath;
++
++  /// The path relative to the native assets build output directory where the
++  /// bundled binary/framework should be copied (null if not bundled).
++  final Uri? bundlePath;
++}
++
++/// Computes the [FlutterCodeAssetTargetLocation] for a [FlutterCodeAsset].
++///
++/// For [DynamicLoadingBundled] assets, calls [bundledLocationCallback] to
++/// determine the OS-specific bundle and runtime paths.
++FlutterCodeAssetTargetLocation targetLocationForCodeAsset(
++  FlutterCodeAsset asset,
++  FlutterCodeAssetTargetLocation Function(FlutterCodeAsset asset) bundledLocationCallback,
++) {
++  final LinkMode linkMode = asset.codeAsset.linkMode;
++  return switch (linkMode) {
++    DynamicLoadingSystem(:final Uri uri) => FlutterCodeAssetTargetLocation(
++      runtimePath: NativeAssetSystemPath.fromFileUri(uri),
++    ),
++    LookupInExecutable() => const FlutterCodeAssetTargetLocation(
++      runtimePath: NativeAssetInExecutable(),
++    ),
++    LookupInProcess() => const FlutterCodeAssetTargetLocation(runtimePath: NativeAssetInProcess()),
++    DynamicLoadingBundled() => bundledLocationCallback(asset),
++    StaticLinking() => throw Exception(
++      'Unsupported asset link mode ${linkMode.runtimeType} in asset $asset',
++    ),
++  };
++}
++
++/// Model for `NativeAssetsManifest.json` bundled inside `flutter_assets/`.
++final class NativeAssetsManifest {
++  const NativeAssetsManifest({required this.assets});
++
++  factory NativeAssetsManifest.fromTargetLocations(
++    Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> targetLocations,
++  ) {
++    final assetsPerTarget = <String, Map<String, NativeAssetPath>>{};
++    for (final MapEntry<FlutterCodeAsset, FlutterCodeAssetTargetLocation>(
++          key: asset,
++          value: location,
++        )
++        in targetLocations.entries) {
++      final Map<String, NativeAssetPath> targetMap = assetsPerTarget.putIfAbsent(
++        asset.targetString,
++        () => <String, NativeAssetPath>{},
++      );
++      targetMap[asset.codeAsset.id] = location.runtimePath;
++    }
++    return NativeAssetsManifest(assets: assetsPerTarget);
++  }
++
++  factory NativeAssetsManifest.fromJson(Map<String, Object?> json) {
++    final Object? nativeAssetsJson = json[_nativeAssetsKey];
++    if (nativeAssetsJson is! Map<String, Object?>) {
++      return const NativeAssetsManifest(assets: <String, Map<String, NativeAssetPath>>{});
++    }
++    final assets = <String, Map<String, NativeAssetPath>>{};
++    for (final MapEntry<String, Object?>(key: targetString, value: targetAssets)
++        in nativeAssetsJson.entries) {
++      if (targetAssets is! Map<String, Object?>) {
++        throw FormatException(
++          'Invalid native assets map for target "$targetString": $targetAssets',
++        );
++      }
++      final targetMap = <String, NativeAssetPath>{};
++      for (final MapEntry<String, Object?>(key: assetId, value: pathInfo) in targetAssets.entries) {
++        if (pathInfo is! List<Object?>) {
++          throw FormatException('Invalid path info for asset "$assetId": $pathInfo');
++        }
++        targetMap[assetId] = NativeAssetPath.fromJson(pathInfo);
++      }
++      assets[targetString] = targetMap;
++    }
++    return NativeAssetsManifest(assets: assets);
++  }
++
++  static const _formatVersion = <int>[1, 0, 0];
++  static const _formatVersionKey = 'format-version';
++  static const _nativeAssetsKey = 'native-assets';
++
++  /// Mapping from target string (e.g. `macos_arm64`) to a map from asset ID
++  /// to its runtime [NativeAssetPath].
++  final Map<String, Map<String, NativeAssetPath>> assets;
++
++  Map<String, Object> toJson() => <String, Object>{
++    _formatVersionKey: _formatVersion,
++    _nativeAssetsKey: <String, Map<String, List<String>>>{
++      for (final MapEntry<String, Map<String, NativeAssetPath>>(
++            key: targetString,
++            value: targetAssets,
++          )
++          in assets.entries)
++        targetString: <String, List<String>>{
++          for (final MapEntry<String, NativeAssetPath>(key: assetId, value: path)
++              in targetAssets.entries)
++            assetId: path.toJson(),
++        },
++    },
++  };
++
++  String toJsonString() => jsonEncode(toJson());
++}
+diff --git a/packages/flutter_tools/test/general.shard/isolated/ios/native_assets_test.dart b/packages/flutter_tools/test/general.shard/isolated/ios/native_assets_test.dart
+--- a/packages/flutter_tools/test/general.shard/isolated/ios/native_assets_test.dart
++++ b/packages/flutter_tools/test/general.shard/isolated/ios/native_assets_test.dart
+@@ -12,14 +12,13 @@
+ import 'package:flutter_tools/src/base/logger.dart';
+ import 'package:flutter_tools/src/base/platform.dart';
+ import 'package:flutter_tools/src/build_info.dart';
+-import 'package:flutter_tools/src/build_system/build_system.dart' hide Target;
++import 'package:flutter_tools/src/build_system/build_system.dart';
+ import 'package:flutter_tools/src/build_system/targets/native_assets.dart';
+ import 'package:flutter_tools/src/globals.dart' as globals;
+ import 'package:flutter_tools/src/isolated/native_assets/dart_hook_result.dart';
+ import 'package:flutter_tools/src/isolated/native_assets/ios/native_assets.dart';
+ import 'package:flutter_tools/src/isolated/native_assets/native_assets.dart';
+ import 'package:hooks/hooks.dart';
+-import 'package:hooks_runner/hooks_runner.dart';
+ 
+ import '../../../src/common.dart';
+ import '../../../src/context.dart';
+@@ -299,7 +298,8 @@
+             linkMode: DynamicLoadingBundled(),
+             file: Uri.file('arm64/libbar.dylib'),
+           ),
+-          target: Target.fromArchitectureAndOS(Architecture.arm64, OS.iOS),
++          os: OS.iOS,
++          architecture: Architecture.arm64,
+         ),
+         FlutterCodeAsset(
+           codeAsset: CodeAsset(
+@@ -308,7 +308,8 @@
+             linkMode: DynamicLoadingBundled(),
+             file: Uri.file('x64/libbar_different.dylib'),
+           ),
+-          target: Target.fromArchitectureAndOS(Architecture.x64, OS.iOS),
++          os: OS.iOS,
++          architecture: Architecture.x64,
+         ),
+       ];
+ 
+diff --git a/packages/flutter_tools/test/general.shard/isolated/macos/native_assets_host_test.dart b/packages/flutter_tools/test/general.shard/isolated/macos/native_assets_host_test.dart
+--- a/packages/flutter_tools/test/general.shard/isolated/macos/native_assets_host_test.dart
++++ b/packages/flutter_tools/test/general.shard/isolated/macos/native_assets_host_test.dart
+@@ -3,7 +3,11 @@
+ // found in the LICENSE file.
+ 
+ import 'package:code_assets/code_assets.dart';
++import 'package:flutter_tools/src/isolated/native_assets/ios/native_assets.dart';
++import 'package:flutter_tools/src/isolated/native_assets/macos/native_assets.dart';
+ import 'package:flutter_tools/src/isolated/native_assets/macos/native_assets_host.dart';
++import 'package:flutter_tools/src/isolated/native_assets/native_assets.dart';
++import 'package:flutter_tools/src/isolated/native_assets/native_assets_manifest.dart';
+ 
+ import '../../../src/common.dart';
+ 
+@@ -111,4 +115,180 @@
+       );
+     });
+   });
++
++  test('fatAssetTargetLocations ignores cross-architecture conflicts', () {
++    final asset1 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'my_package',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libmy_asset.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.arm64,
++    );
++    final asset2 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'my_package',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libmy_asset.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.x64,
++    );
++
++    final Map<Uri, List<FlutterCodeAsset>> result = fatAssetTargetLocationsMacOS(<FlutterCodeAsset>[
++      asset1,
++      asset2,
++    ], null);
++
++    expect(result.length, equals(1));
++    final Uri path = result.keys.single;
++    expect(path.path, equals('my_asset.framework/my_asset'));
++    expect(result[path]!.length, equals(2));
++  });
++
++  test('fatAssetTargetLocations handles conflicts between different assets', () {
++    final assetA1 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'package_a',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libfoo.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.arm64,
++    );
++    final assetB1 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'package_b',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libfoo.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.arm64,
++    );
++    final assetA2 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'package_a',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libfoo.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.x64,
++    );
++    final assetB2 = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'package_b',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libfoo.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.x64,
++    );
++
++    final Map<Uri, List<FlutterCodeAsset>> result = fatAssetTargetLocationsMacOS(<FlutterCodeAsset>[
++      assetA1,
++      assetB1,
++      assetA2,
++      assetB2,
++    ], null);
++
++    expect(result.length, equals(2));
++
++    final Uri pathA = result.keys.firstWhere((Uri k) => k.path == 'foo.framework/foo');
++    final Uri pathB = result.keys.firstWhere((Uri k) => k.path == 'foo1.framework/foo1');
++
++    expect(result[pathA]!.length, equals(2));
++    expect(result[pathA]!.contains(assetA1), isTrue);
++    expect(result[pathA]!.contains(assetA2), isTrue);
++
++    expect(result[pathB]!.length, equals(2));
++    expect(result[pathB]!.contains(assetB1), isTrue);
++    expect(result[pathB]!.contains(assetB2), isTrue);
++  });
++
++  // The manifest entry is the string the Dart VM passes to `dlopen`, and dyld
++  // recognizes a library it has already loaded by the name it is opened with.
++  // If that name is not the framework's install name, dyld has to fall back on
++  // the file's identity on disk, which a rebuild changes underneath a running
++  // debug instance. The asset then gets mapped a second time. See
++  // https://github.com/flutter/flutter/issues/190799.
++  test('macOS manifest entry is the framework install name', () {
++    final asset = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'my_package',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libmy_asset.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.arm64,
++    );
++    final assets = <FlutterCodeAsset>[asset];
++
++    final Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> manifest =
++        assetTargetLocationsMacOS(assets, null);
++    expect(
++      (manifest[asset]!.runtimePath as NativeAssetAbsolutePath).path,
++      equals('@rpath/my_asset.framework/my_asset'),
++    );
++
++    // The framework itself is still bundled without the install name prefix.
++    final Map<Uri, List<FlutterCodeAsset>> bundled = fatAssetTargetLocationsMacOS(assets, null);
++    expect(bundled.keys.single.path, equals('my_asset.framework/my_asset'));
++  });
++
++  test('macOS flutter tester manifest entry is the host path', () {
++    final asset = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'my_package',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libmy_asset.dylib'),
++      ),
++      os: OS.macOS,
++      architecture: Architecture.arm64,
++    );
++
++    // The tester loads the dylib from where it was built instead of from a
++    // bundle, and its install name is set to that same absolute path.
++    final Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> manifest =
++        assetTargetLocationsMacOS(<FlutterCodeAsset>[
++          asset,
++        ], Uri.parse('file:///build/native_assets/macos/'));
++    expect(
++      (manifest[asset]!.runtimePath as NativeAssetAbsolutePath).path,
++      equals(Uri.parse('file:///build/native_assets/macos/libmy_asset.dylib').toFilePath()),
++    );
++  });
++
++  test('iOS manifest entry is the framework install name', () {
++    final asset = FlutterCodeAsset(
++      codeAsset: CodeAsset(
++        package: 'my_package',
++        name: 'my_asset',
++        linkMode: DynamicLoadingBundled(),
++        file: Uri.file('libmy_asset.dylib'),
++      ),
++      os: OS.iOS,
++      architecture: Architecture.arm64,
++    );
++    final assets = <FlutterCodeAsset>[asset];
++
++    final Map<FlutterCodeAsset, FlutterCodeAssetTargetLocation> manifest = assetTargetLocationsIOS(
++      assets,
++    );
++    expect(
++      (manifest[asset]!.runtimePath as NativeAssetAbsolutePath).path,
++      equals('@rpath/my_asset.framework/my_asset'),
++    );
++
++    final Map<Uri, List<FlutterCodeAsset>> bundled = fatAssetTargetLocationsIOS(assets);
++    expect(bundled.keys.single.path, equals('my_asset.framework/my_asset'));
++  });
+ }
+diff --git a/packages/flutter_tools/test/general.shard/isolated/native_assets_manifest_test.dart b/packages/flutter_tools/test/general.shard/isolated/native_assets_manifest_test.dart
+new file mode 100644
+--- /dev/null
++++ b/packages/flutter_tools/test/general.shard/isolated/native_assets_manifest_test.dart
+@@ -0,0 +1,74 @@
++// Copyright 2014 The Flutter Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'dart:convert';
++
++import 'package:flutter_tools/src/isolated/native_assets/native_assets_manifest.dart';
++
++import '../../src/common.dart';
++
++void main() {
++  // The paths in the manifest are paths on the target device, which is not
++  // necessarily the host the tool runs on. They must not be reinterpreted with
++  // the host's path semantics, e.g. `@rpath/Foo.framework/Foo` must not become
++  // `@rpath\Foo.framework\Foo` when the tool runs on Windows.
++  test('paths are not rewritten with host path semantics', () {
++    const manifestJson = '''
++{
++  "format-version": [1, 0, 0],
++  "native-assets": {
++    "ios_arm64": {
++      "package:project/asset1": ["absolute", "@rpath/Foo.framework/Foo"],
++      "package:project/asset2": ["system", "/usr/lib/libsqlite3.dylib"],
++      "package:project/asset3": ["process"],
++      "package:project/asset4": ["executable"]
++    }
++  }
++}
++''';
++
++    final manifest = NativeAssetsManifest.fromJson(
++      json.decode(manifestJson) as Map<String, Object?>,
++    );
++
++    expect(manifest.assets['ios_arm64'], <String, NativeAssetPath>{
++      'package:project/asset1': const NativeAssetAbsolutePath('@rpath/Foo.framework/Foo'),
++      'package:project/asset2': const NativeAssetSystemPath('/usr/lib/libsqlite3.dylib'),
++      'package:project/asset3': const NativeAssetInProcess(),
++      'package:project/asset4': const NativeAssetInExecutable(),
++    });
++
++    // Serializing the parsed manifest reproduces the original paths.
++    expect(
++      manifest.toJson(),
++      json.decode(manifestJson),
++      reason: 'Parsing and serializing should round-trip on all host platforms.',
++    );
++  });
++
++  test('throws on unknown path type', () {
++    expect(
++      () => NativeAssetPath.fromJson(const <Object?>['unknown', 'foo']),
++      throwsA(isA<FormatException>()),
++    );
++  });
++
++  test('throws on malformed targetAssets or pathInfo in manifest JSON', () {
++    expect(
++      () => NativeAssetsManifest.fromJson(const <String, Object?>{
++        'native-assets': <String, Object?>{'ios_arm64': 'not-a-map'},
++      }),
++      throwsA(isA<FormatException>()),
++    );
++
++    expect(
++      () => NativeAssetsManifest.fromJson(const <String, Object?>{
++        'native-assets': <String, Object?>{
++          'ios_arm64': <String, Object?>{'package:project/asset1': 'not-a-list'},
++        },
++      }),
++      throwsA(isA<FormatException>()),
++    );
++  });
++}

@@ -1,6 +1,7 @@
 """Offline orchestration regression: no SDK/native compilation is needed."""
 from contextlib import redirect_stdout
 import io
+import json
 import os
 from pathlib import Path
 import shutil
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'dm/native/tool'))
@@ -89,6 +91,81 @@ class CheckpointTests(unittest.TestCase):
                     self.fail('Second builder acquired shared output')
 
 
+class NativeResourceReplacementTests(unittest.TestCase):
+    def test_native_preparation_needs_only_stage1_aot_compiler(self):
+        import offline_host
+        with tempfile.TemporaryDirectory(dir=ROOT / 'build/tmp') as folder:
+            root = Path(folder)
+            stage1 = root / 'stage1'
+            # This host intentionally has no dart run or dartvm capability.
+            # Only its AOT compiler can create the maintenance executable.
+            stage1.write_text('''#!/bin/sh
+set -eu
+[ "$1" = dart ] && [ "$2" = compile ] && [ "$3" = exe ] || exit 62
+while [ "$1" != -o ]; do shift; done
+shift
+cat > "$1" <<'PROGRAM'
+#!/bin/sh
+set -eu
+mkdir -p "$1"
+printf 'prepared without JIT' > "$1/ready"
+PROGRAM
+chmod +x "$1"
+''')
+            stage1.chmod(0o755)
+            workspace = root / 'workspace'
+            workspace.mkdir()
+            destination = root / 'resources'
+            with patch.object(offline_host, 'WORK', root / 'native'), \
+                 patch.object(offline_host, 'WORKSPACE', workspace), \
+                 patch.object(offline_host, 'OUT', root / 'build'), redirect_stdout(io.StringIO()):
+                offline_host.prepare_resources(stage1, destination, dict(os.environ))
+            self.assertEqual((destination / 'ready').read_text(), 'prepared without JIT')
+
+    def test_command_rebuilds_preserve_hardlinked_bootstrap_inputs(self):
+        import rebuild_aot_driver
+        import rebuild_jit
+        with tempfile.TemporaryDirectory(dir=ROOT / 'build/tmp') as folder:
+            root = Path(folder)
+            (root / 'required/patches').mkdir(parents=True)
+            (root / 'required/sources.lock.json').write_text('locked sources')
+            (root / 'required/patches/manifest.json').write_text('locked patches')
+            for module, symbol, name, archive in [
+                (rebuild_aot_driver, 'dm_dartaotruntime_main', 'dartaotruntime', 'libdartaotruntime-driver.a'),
+                (rebuild_jit, 'dm_dartvm_main', 'dartvm', 'libdartvm.a'),
+            ]:
+                with self.subTest(command=name):
+                    base = root / name
+                    seed, resources, work = [base / p for p in ['seed', 'resources', 'work']]
+                    seed.mkdir(parents=True)
+                    resources.mkdir()
+                    original = {'native_commands': {symbol: {'archive': archive, 'sha256': 'old'}}}
+                    build.save(seed / 'sdk.json', original)
+                    (seed / archive).write_bytes(b'locked machine code')
+                    for file in ['sdk.json', archive]:
+                        os.link(seed / file, resources / file)
+                    built = work / 'toolchains/inprocess' / name
+                    built.mkdir(parents=True)
+                    (built / archive).write_bytes(b'rebuilt command')
+                    build.save(built / 'build.json', {'archive_sha256': build.digest(built / archive),
+                               'dispatch': 'before-vm-start'})
+                    with patch.object(module, 'ROOT', root), \
+                         patch.object(module, 'restore_sources', return_value=(work, original, {})), \
+                         patch.object(module.subprocess, 'run') as command, redirect_stdout(io.StringIO()):
+                        module.rebuild(resources)
+                    self.assertEqual((seed / archive).read_bytes(), b'locked machine code')
+                    self.assertEqual(json.loads((seed / 'sdk.json').read_text())['native_commands'][symbol]['sha256'], 'old')
+                    self.assertEqual((resources / archive).read_bytes(), b'rebuilt command')
+                    entry = json.loads((resources / 'sdk.json').read_text())['native_commands'][symbol]
+                    self.assertEqual(entry['sha256'], build.digest(resources / archive))
+                    if name == 'dartvm':
+                        self.assertEqual(Path(command.call_args.kwargs['env']['DM_BOOTSTRAP_DM']),
+                                         root / 'build/stages/stage1/dm')
+                        self.assertEqual(entry['jit_capabilities'], 1)
+                        self.assertEqual(entry['dispatch'], 'before-vm-start')
+                    self.assertFalse(work.exists())
+
+
 class SimulatedBuildTests(unittest.TestCase):
     """Execute the production graph and receipts with small fake tool products."""
     def setUp(self):
@@ -108,7 +185,7 @@ class SimulatedBuildTests(unittest.TestCase):
                      'dm/native/runtime/core/core.cc', 'dm/native/commands/backend.cc',
                      'dm/native/tool/offline_host.py', 'dm/native/tool/offline_build.py',
                      'dm/native/tool/vendor_sources.py', 'dm/native/tool/bootstrap_resources.py',
-                     'dm/native/tool/rebuild_core.py', 'dm/tool/prepare.dart',
+                     'dm/native/tool/rebuild_core.py', 'dm/native/tool/rebuild_aot_driver.py', 'dm/native/tool/rebuild_jit.py', 'dm/tool/prepare.dart',
                      'dm/tool/sdk_layout.dart', 'dm/tool/dist.dart', 'dm/tool/package.dart',
                      'dm/test/support.dart', 'dm/test/fixtures/app/main.dart',
                      'dm/native/test/host.c', 'required/sources.lock.json',
@@ -268,6 +345,32 @@ class SimulatedBuildTests(unittest.TestCase):
         self.run_build(reuse_native=True)
         self.assertEqual(self.calls, ['test:source'])
 
+    def test_aot_driver_builder_changes_invalidate_native_receipt(self):
+        for reuse in [False, True]:
+            with self.subTest(reuse_native=reuse):
+                self.run_build(reuse_native=reuse)
+                path = self.root / 'dm/native/tool/rebuild_aot_driver.py'
+                path.write_text(path.read_text() + '\n# new driver implementation\n')
+                self.calls.clear()
+                self.run_build(reuse_native=reuse)
+                self.assertIn('core' if reuse else 'native', self.calls)
+                self.calls.clear()
+                self.run_build(reuse_native=reuse)
+                self.assertEqual(self.calls, ['test:source'])
+
+    def test_jit_builder_changes_invalidate_native_receipt(self):
+        for reuse in [False, True]:
+            with self.subTest(reuse_native=reuse):
+                self.run_build(reuse_native=reuse)
+                path = self.root / 'dm/native/tool/rebuild_jit.py'
+                path.write_text(path.read_text() + '\n# new JIT implementation\n')
+                self.calls.clear()
+                self.run_build(reuse_native=reuse)
+                self.assertIn('core' if reuse else 'native', self.calls)
+                self.calls.clear()
+                self.run_build(reuse_native=reuse)
+                self.assertEqual(self.calls, ['test:source'])
+
     def test_test_output_corruption_rebuilds_only_its_group(self):
         self.run_build()
         self.write('build/tests/default/aot/verification.json', 'corrupt')
@@ -288,7 +391,7 @@ class SimulatedBuildTests(unittest.TestCase):
         self.write('required/metadata/vendor.json', 'updated dependency source')
         self.calls.clear()
         self.run_build()
-        self.assertTrue({'vendor', 'workspace', 'stage1', 'stage2', 'sdk'} <= set(self.calls))
+        self.assertTrue({'vendor', 'workspace', 'stage1', 'native', 'stage2', 'sdk'} <= set(self.calls))
 
     def test_published_file_corruption_cannot_be_reused(self):
         self.run_build()

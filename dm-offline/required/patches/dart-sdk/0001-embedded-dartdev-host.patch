@@ -57,33 +57,3 @@
             ((executable, arguments) => Process.start(executable, arguments));
  
    final ProcessFactory _processFactory;
---- a/pkg/dartdev/lib/src/commands/doc.dart
-+++ b/pkg/dartdev/lib/src/commands/doc.dart
-@@ -11,6 +11,8 @@
- import 'package:dartdoc/dartdoc.dart';
- // ignore: deprecated_member_use, unnecessary_import
- import 'package:dartdoc/options.dart';
-+import 'package:dartdoc/src/failure.dart';
-+import 'package:dartdoc/src/logging.dart' show logProgress;
- import 'package:path/path.dart' as path;
- 
- import '../core.dart';
-@@ -117,7 +119,16 @@
-       log.stdout('Using the following options: $options');
-     }
-     final packageBuilder = PubPackageBuilder(config, pubPackageMetaProvider);
--    Dartdoc.fromContext(config, packageBuilder).executeGuarded();
--    return 0;
-+    final documenter = Dartdoc.fromContext(config, packageBuilder);
-+    final completed = Completer<int>();
-+    documenter.onCheckProgress.listen(logProgress);
-+    runZonedGuarded(() async {
-+      await documenter.generateDocs();
-+      completed.complete(0);
-+    }, (Object error, StackTrace stack) {
-+      log.stderr('dartdoc failed: $error\n$stack');
-+      completed.complete(error is DartdocFailure ? 1 : 255);
-+    });
-+    return completed.future;
-   }
- }

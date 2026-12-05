@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "status": "Android-and-iOS-simulator-arm64-Release-end-to-end-passed; iOS-device-and-clean-native-rebuild-pending",
+  "build_started": true,
+  "host": {
+    "os": "macos",
+    "arch": "arm64",
+    "role": "build-host-not-app-target"
+  },
+  "dart": {
+    "provider": "../dm-offline",
+    "version": "3.14.2",
+    "revision": "00891b1a251ec6b56a9819c6e2fedad7a9de5372",
+    "source_of_truth": "../dm-offline/required/sources.lock.json",
+    "patches_source_of_truth": "../dm-offline/required/patches/manifest.json",
+    "integration": "replace-target-Engine-source-VM-with-unchanged-published-dm-runtime-archive",
+    "direct_standalone_runtime_replacement_verified": false,
+    "binary_provider": "../dm-offline/dist/<verified-package>/dart-sdk",
+    "binary_policy": "reuse-verified-published-SDK-only; missing-or-invalid-provider-fails; never-rebuild-dm"
+  },
+  "flutter": {
+    "reference_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+    "reference_version": "3.44.9",
+    "reference_custom_version": "3.44.9-codeffect.3",
+    "target_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+    "selection": "archived-official-tag-and-tree-verified; clean-single-commit-snapshot",
+    "reference_dart_version": "3.12.2",
+    "reference_dart_revision": "d684a576a6aa954ae107a03b2b4e1d61c3bebe93",
+    "target_version": "3.44.9",
+    "target_tree": "3c1f69f4a5ad7bb7ae8968a95ddfa8f827dee36f"
+  },
+  "product": {
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "build_modes": [
+      "release"
+    ],
+    "architectures_confirmed": true,
+    "ios_device": true,
+    "ios_simulator": true,
+    "engine_variants": {
+      "phase_1": [
+        "standard"
+      ],
+      "phase_2": "pending-feature-selection"
+    },
+    "features_selected": null,
+    "excluded_product_platforms": [
+      "macos",
+      "web",
+      "linux",
+      "windows",
+      "ohos",
+      "fuchsia"
+    ],
+    "excluded_product_modes": [
+      "debug",
+      "profile"
+    ],
+    "host_jit_may_be_required": true,
+    "host_tools_retain_by_dependency_graph": true,
+    "architectures": [
+      "arm64"
+    ],
+    "target_matrix": [
+      {
+        "platform": "android",
+        "environment": "device",
+        "architecture": "arm64",
+        "abi": "arm64-v8a",
+        "mode": "release"
+      },
+      {
+        "platform": "ios",
+        "environment": "device",
+        "architecture": "arm64",
+        "mode": "release"
+      },
+      {
+        "platform": "ios",
+        "environment": "simulator",
+        "architecture": "arm64",
+        "mode": "release"
+      }
+    ],
+    "android_app_builds": [
+      "apk",
+      "appbundle"
+    ],
+    "android_target_option": "--target-platform android-arm64",
+    "android_default_architecture_changes_allowed_without_review": false,
+    "framework_and_app_build_semantics": "preserve-official-3.44.9; review-required-before-behavior-changes",
+    "ios_app_build_command": "flutter build ios --release",
+    "ios_simulator_app_build_command": "flutter build ios --release --simulator"
+  },
+  "offline": {
+    "network_allowed": false,
+    "automatic_version_check": false,
+    "hardcoded_proxy_allowed": false,
+    "missing_inputs": "fail-with-diagnostic",
+    "export_must_materialize_shared_inputs": true,
+    "build_input_roots": [
+      "fm-offline",
+      "dm-offline"
+    ],
+    "reference_kit_runtime_dependency_allowed": false,
+    "reference_kit_scripts_caches_or_artifacts_allowed_at_build_time": false,
+    "shared_dependency_authority": "../dm-offline/required/sources.lock.json",
+    "duplicate_shared_dependency_archives_allowed": false,
+    "legacy_shared_dependency_versions_allowed": false,
+    "acceptance_environment": "reference-kit-unavailable; clean-build-and-caches; network-disabled; declared-host-toolchains-only",
+    "flutter_only_dependency_authority": "reference-kit-fixed-revisions; imported-into-fm; no-runtime-reference-kit-access"
+  },
+  "paths": {
+    "maintained_inputs": "required/",
+    "temporary_and_test_outputs": "build/",
+    "deliverables": "dist/",
+    "restored_nested_git_repositories": "build-only"
+  },
+  "pending_decisions": [
+    "feature-selection",
+    "ios-linkage-and-add-to-app-exports"
+  ],
+  "evidence": {
+    "dependency_audit": "required/dependency-audit.json",
+    "material_inventory": "required/materials.json",
+    "feature_catalog": "docs/FEATURES.md",
+    "legacy_dart_patch": "required/legacy-dart-patch.json",
+    "platform_audit": "required/platform-audit.json",
+    "source_review": "docs/REVIEW-001.md",
+    "gn": "build/metadata/gn-configurations.json",
+    "dm_inputs": "build/metadata/dm-inputs.json",
+    "compiler_packages": "build/metadata/compiler-packages.json",
+    "snapshot_api_compilation": "build/metadata/snapshot-api-compilation.json",
+    "runtime_link_closure": "build/metadata/runtime-link-closure.json",
+    "runtime_archive_symbols": "build/metadata/runtime-archive-symbols.json",
+    "integrated_snapshot_smoke": "build/tests/snapshot-tools/result.json",
+    "platform_kernel": "build/logs/flutter-platform-kernel.log",
+    "frontend_review": "docs/REVIEW-002.md",
+    "frontend_platform": "build/tests/flutter-frontend/result.json",
+    "cxx_abi_probe": "build/metadata/cxx-flutter-abi-probe.json",
+    "native_cxx_archive_symbols": "build/metadata/cxx-native-archive-symbols.json",
+    "engine_build_android": "build/metadata/engine-build-android.json",
+    "engine_build_ios": "build/metadata/engine-build-ios.json",
+    "engine_final_abi": "build/metadata/engine-final-abi.json",
+    "flutter_tools_packages": "required/packages.lock.json",
+    "flutter_tools_compile": "build/tests/flutter-tools/result.json",
+    "frontend_release": "build/tests/flutter-frontend-release/{android,ios}/result.json",
+    "source_review_tools": "docs/REVIEW-003.md",
+    "current_resume": "build/metadata/fm-resume-2026-12-04.json",
+    "flutter_tools_compatibility_tests": "build/tests/flutter-tools/compatibility-result.json",
+    "flutter_tools_clean_backports": "build/tests/flutter-tools/fresh-backport-result.json",
+    "tools_backport_verification": "build/metadata/review-003-verification.json",
+    "sdk_acceptance": "build/tests/end-to-end/result.json",
+    "sdk_host_tools": "build/metadata/sdk-host.json",
+    "sdk_source_review": "docs/REVIEW-004.md",
+    "analysis_lsp_fix": "build/metadata/lsp-fix-verification.json",
+    "gradle_distribution": "build/metadata/gradle-distribution-verification.json"
+  },
+  "vm_contract": {
+    "operation": "replace-not-coexist",
+    "vm_implementations_per_process": 1,
+    "vm_lifecycle_owners_per_process": 1,
+    "old_dart_fallback_allowed": false,
+    "parallel_standalone_dm_runtime_allowed": false,
+    "symbol_localization_or_renaming_to_hide_second_vm_allowed": false,
+    "shared_library_containing_second_vm_allowed": false,
+    "host_tools_must_also_avoid_multiple_linked_vm_implementations": true,
+    "verification": "GN-link-closure, archives, link-map, local-and-exported-symbols, snapshot-identity, lifecycle-and-device-runtime",
+    "host_tools_dispatch": "Use published dm integrated gen_snapshot CLI; select target backend before starting dm host VM; strict host implementation-count proof remains pending"
+  },
+  "phases": [
+    {
+      "id": 1,
+      "status": "application-Pub-mobile-AOT-and-analysis-passed; native-app-packaging-blocked-REVIEW-005-A-B",
+      "goal": "official-Flutter-3.44.9-with-authoritative-custom-Dart",
+      "scope": [
+        "clean-official-Flutter-baseline",
+        "dm-Dart-source-patches-and-dependency-lock",
+        "Flutter-Dart-compatibility-adapters",
+        "offline-Android-iOS-release-SDK"
+      ],
+      "legacy_custom_features": "deferred-to-phase-2; only-proven-required-compatibility-fixes",
+      "acceptance": [
+        "offline-rebuild-with-reference-kit-unavailable-and-clean-caches",
+        "no-duplicate-shared-dependency-materials-or-legacy-versions",
+        "matching-host-frontend-gen_snapshot-runtime-identities",
+        "Android-arm64-release-APK-and-AAB-build-and-run",
+        "iOS-arm64-device-release-build-link-sign-and-run",
+        "exactly-one-VM-implementation-per-process"
+      ],
+      "source_verification_pending": [],
+      "build_authorized": true,
+      "source_change_review_required": true,
+      "dependency_policy": "Use reference kit fixed Flutter-only dependencies; Dart and shared dependencies use dm lock exclusively; no downloads"
+    },
+    {
+      "id": 2,
+      "status": "deferred-until-phase-1-acceptance",
+      "goal": "incrementally-port-selected-Flutter-custom-features",
+      "features_selected": null,
+      "policy": "separate-patches-and-validation-per-feature; preserve-phase-1-baseline"
+    }
+  ],
+  "change_policy": {
+    "automatic_changes": [
+      "dependency-revisions-and-paths",
+      "DEPS-GN-CMake-and-build-packaging-scripts-without-semantic-changes"
+    ],
+    "patch_storage": "required/patches; record-base-revision-order-and-sha256; immutable-source-archives",
+    "source_changes": "stop-and-review-with-user-before-implementation",
+    "behavior_changes_inside_build_tools": "also-require-review",
+    "review_report": [
+      "error-and-source-location",
+      "root-cause-and-affected-scope",
+      "proposed-change-and-validation"
+    ],
+    "review_gate_origin": "explicit-user-instruction",
+    "old_dependency_fallback_allowed": false
+  },
+  "source_reviews": [
+    {
+      "id": "REVIEW-001",
+      "status": "approved-and-applied",
+      "patch": "0005-dart-isolate-group-snapshots.patch",
+      "upstream_commit": "0d806c9be54b1d4d917cdd13e933ed3fcc917b89",
+      "dm_runtime_changes": false
+    },
+    {
+      "id": "REVIEW-002",
+      "status": "fixed-in-dm-R01-and-published-frontend-verified",
+      "report": "docs/REVIEW-002.md",
+      "source_change_applied": true,
+      "dm_sdk_rebuilt": true,
+      "dm_sdk_provider": "2026-12-04_18-09-26-322/dart-sdk",
+      "fm_rebuilds_dm": false
+    },
+    {
+      "id": "REVIEW-003",
+      "status": "approved-backported-and-verified",
+      "report": "docs/REVIEW-003.md",
+      "source_change_applied": true,
+      "dm_runtime_changes": false,
+      "patches": [
+        "0015-tools-network-interface-address.patch",
+        "0016-tools-devtools-directory.patch",
+        "0017-tools-native-assets-manifest.patch"
+      ],
+      "validation": {
+        "kernel_compile": "passed",
+        "Dart_regression_tests": 31,
+        "patch_boundary_tests": 5,
+        "clean_baseline_reapplication": "passed"
+      }
+    },
+    {
+      "id": "REVIEW-004",
+      "status": "resolved-and-verified",
+      "report": "docs/REVIEW-004.md",
+      "source_change_applied": true,
+      "issues": [],
+      "dm_runtime_changes": false,
+      "resolved_issues": [
+        "const_finder removed Kernel library",
+        "Release-only cache artifact selection",
+        "arm64-only command and build-system validation",
+        "Application/framework Pub dependencies and offline materials"
+      ],
+      "patches": [
+        "0018-record-use-icon-tree-shaking.patch",
+        "0019-release-arm64-product-policy.patch",
+        "0020-authoritative-shared-pub-versions.patch"
+      ]
+    },
+    {
+      "id": "REVIEW-005-C",
+      "status": "approved-applied-and-verified",
+      "report": "docs/REVIEW-005.md",
+      "patch": "0021-analysis-lsp-utf8-content-length.patch",
+      "source_change_applied": true,
+      "dm_runtime_changes": false,
+      "validation": {
+        "tools_unit_regressions": 119,
+        "lsp_regressions": 3,
+        "real_analyze_probes": 3,
+        "old_implementation_rejected": true
+      }
+    }
+  ],
+  "cxx_integration": {
+    "provider": "verified-dm-dist-built-with-flutter-ABI",
+    "patches": [
+      "0011-single-cxx-runtime-provider.patch",
+      "dm:dart-sdk/0007-flutter-libcxx-abi-namespace.patch",
+      "0012-single-boringssl-provider.patch",
+      "0013-dm-android-unwind-link.patch"
+    ],
+    "target_abi_namespace": "__fl",
+    "target_compile_probe": "passed-android-ios-__fl",
+    "final_engine_link": {
+      "ios-arm64-release": "passed",
+      "android-arm64-release": "passed"
+    },
+    "dm_rebuild": "explicit-ABI-change-authorized; FM-never-builds-dm-implicitly",
+    "native_cxx_archive_symbols": "passed-ios-android-ohos-release; no-std::_d-definitions",
+    "dm_sdk_publication": "passed-default-8-suites; 2026-12-04_18-09-26-322/dart-sdk",
+    "published_runtime_symbols": "passed-ios-android-ohos-release; no-std::_d-definitions"
+  },
+  "engine_build": {
+    "status": "passed-native-release-artifacts-with-current-dm-dist",
+    "entrypoint": "./build.sh engine --target all",
+    "targets": [
+      "android-arm64-release",
+      "ios-device-arm64-release",
+      "ios-simulator-arm64-release"
+    ],
+    "artifacts": "build/artifacts/fm_{android,ios,ios_simulator}_release_arm64/",
+    "completed_objects": "removed-after-artifact-validation",
+    "full_sdk_complete": false,
+    "device_execution": false,
+    "frontend_review": "REVIEW-002 fixed and published; REVIEW-003 upstream Tools compatibility backports passed",
+    "dm_sdk_provider": "2026-12-04_18-09-26-322/dart-sdk"
+  },
+  "flutter_tools": {
+    "status": "kernel-compile-and-compatibility-tests-passed",
+    "compile_entrypoint": "./build.sh tools",
+    "compile_exit_code": 0,
+    "diagnostics": 0,
+    "package_selection": "22 Flutter-only hosted packages + existing archive sources + 77 authoritative dm packages",
+    "dependency_solver_verified": false,
+    "source_changes": true,
+    "full_sdk_complete": false,
+    "regression_tests": 138,
+    "patch_boundary_tests": 5,
+    "entrypoint_status": "SDK-candidate-version-help-and-relocation-passed",
+    "entrypoint_evidence": "build/tests/end-to-end/result.json",
+    "test_only_packages": "test and node_preamble from the same authoritative dm source; no new archives",
+    "record_use_integration_tests": 8,
+    "icon_analysis": "dm-record_use-1.1.2-wip"
+  },
+  "frontend": {
+    "status": "passed-minimal-dart-ui-kernel-and-target-AOT",
+    "targets": [
+      "android-arm64-release",
+      "ios-device-arm64-release"
+    ],
+    "entrypoint": "./build.sh frontend --target all",
+    "complete_flutter_sdk": false,
+    "device_execution": false
+  },
+  "sdk_acceptance": {
+    "entrypoint": "./build.sh acceptance",
+    "sdk": "build/sdk/flutter",
+    "status": "Android-and-iOS-simulator-arm64-Release-end-to-end-passed; iOS-device-and-clean-native-rebuild-pending",
+    "network": "denied",
+    "reference_kit_access": false,
+    "complete": false,
+    "application_builds_started": true,
+    "native_host_objects": "removed-after-executable-font-and-shader-probes",
+    "source_review": "docs/REVIEW-005.md",
+    "const_finder": "resolved-and-verified",
+    "create": "passed-clean-application-directory-offline-no-pub",
+    "app_pub": "passed-offline-and-enforce-lockfile",
+    "font_subset_cache": "passed",
+    "mobile_cache": "all-five-groups-up-to-date",
+    "product_policy": "Release-only; Android-arm64-and-iOS-device-or-simulator-arm64",
+    "policy_CLI_probes": 12,
+    "android_assemble": "passed-release-arm64-AOT-assets",
+    "ios_assemble": "passed-device-arm64-release-framework-assets",
+    "widget_test": "Product-Kernel-compile-passed; execution-not-tested",
+    "analyze": "passed-standard-template-and-Unicode-clean-and-error-probes",
+    "gradle_distribution": "passed-9.1.0-original-wrapper-and-relocated-default-cache",
+    "android_native_blocker": null,
+    "android_apk": "passed-standard-template-cold-offline",
+    "android_aab": "passed-standard-template-cold-offline",
+    "android_emulator": "passed-Android36-arm64-launch-interaction-background-process-restart",
+    "android_entrypoint": "./build.sh acceptance --target android",
+    "android_evidence": "build/metadata/android-build-acceptance.json",
+    "android_device_evidence": "build/tests/android-emulator/result.json",
+    "ios_simulator_build": "passed-standard-template-cold-offline",
+    "ios_simulator_run": "passed-source-flutter-run-and-XCTest-counter-lifecycle",
+    "ios_simulator_evidence": "build/metadata/ios-simulator-end-to-end.json",
+    "ios_device_execution": "pending"
+  },
+  "pub_integration": {
+    "status": "passed-offline-app-closure",
+    "app_lock": "required/app-packages.lock.json",
+    "patch": "0020-authoritative-shared-pub-versions.patch",
+    "copied_metadata_overlay": "required/patches/pub/0001-shared-transitive-constraints.patch",
+    "dm_modified": false,
+    "ordinary_build_network": false,
+    "full_flutter_development_workspace_solve": false,
+    "new_blockers": "docs/REVIEW-005.md"
+  },
+  "gradle_integration": {
+    "lock": "required/gradle.lock.json",
+    "version": "9.1.0",
+    "type": "all",
+    "ordinary_build_network": false,
+    "Maven_closure_verified": true,
+    "template_modified": "0022 UTF-8 property readers; versions and distribution URL unchanged",
+    "Engine_Gradle_8_11_1_retained": true,
+    "maven_lock": "required/android-maven.lock.json",
+    "android_app_tools_lock": "required/android-app-tools.lock.json",
+    "repositories": "sealed local files; no official Engine artifacts",
+    "NDK_ABIs": [
+      "arm64-v8a"
+    ]
+  },
+  "experiments": {
+    "ios_simulator_release": {
+      "authorization": "User explicitly requested trying the iOS simulator Release Engine on 2026-12-04",
+      "status": "standard-Flutter-build-run-and-XCTest-end-to-end-passed",
+      "target": "ios-simulator-arm64-release",
+      "entrypoint": "./build.sh engine --target ios-simulator",
+      "runtime_provider": "verified-published-dm-ios-simulator-arm64-release",
+      "engine_or_dm_source_changes": false,
+      "default_all_includes_experiment": true,
+      "flutter_cli_simulator_release_enabled": true,
+      "engine_evidence": "build/metadata/engine-build-ios-simulator.json",
+      "runtime_evidence": "build/tests/ios-simulator-release/result.json",
+      "documentation": "docs/IOS-SIMULATOR-RELEASE.md",
+      "build_evidence": "build/tests/ios-simulator-end-to-end/result.json",
+      "end_to_end_evidence": "build/tests/ios-simulator-end-to-end/device-result.json",
+      "tools_patches": [
+        "0024-ios-arm64-simulator-release-tools.patch",
+        "0025-offline-swiftpm-manifest-sandbox.patch",
+        "0026-ios-simulator-sdk-deployment-target.patch"
+      ]
+    }
+  },
+  "sdk_distribution": {
+    "status": "standalone-distribution-built-and-verified",
+    "entrypoint": "./build.sh",
+    "reuse_native_entrypoint": "./build.sh --reuse-native",
+    "default_command": "build",
+    "output": "dist/<timestamp>/fm-sdk",
+    "latest": "dist/2026-12-05_13-01-37-146198/fm-sdk",
+    "dm_sdk": "bin/cache/dart-sdk",
+    "entrypoints": [
+      "bin/flutter",
+      "bin/dart",
+      "bin/dm",
+      "bin/dmr"
+    ],
+    "verification": "build/metadata/sdk-distribution.json",
+    "external_network": "denied-for-all-tool-phases",
+    "builder_reads_in_distribution_probes": "denied",
+    "native_rebuilt_in_this_delivery": false,
+    "ios_device_execution": "pending",
+    "full_phase_1_acceptance_complete": false
+  }
+}

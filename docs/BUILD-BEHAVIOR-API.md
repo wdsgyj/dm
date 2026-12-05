@@ -4,9 +4,9 @@
 
 ## 接纳原则
 
-锁定版本 `dart compile exe` 支持的能力，只要不与本项目已有设计冲突，都纳入实现目标。优先级决定顺序，不代表后续可以遗漏。depfile、recorded uses、Kernel 输入、实验选项、兼容的 VM 参数/观测配置均按此原则承接。
+2026-12-03 新约定：原工具入口保留锁定上游行为；不再使用“与 dm 设计冲突”作为限制原工具的理由。公共 API 本身仍是 dm 专属业务构建接口。复用编译机制时，原工具兼容策略与 dm 专属策略必须隔离；是否需要扩展该 API 或改用上游命令链尚待 review，见[能力边界](ORIGINAL-TOOL-CONTRACT.md)和[问题列表](ORIGINAL-TOOL-ISSUES.md)。
 
-冲突边界仍为：支持的平台/架构、每进程固定程序、业务 AOT 与匹配 runtime 绑定、无 assets/mirrors/断点/热重载、断言关闭、用户先 pub get，以及既定 dmr 命令语法。CLI 语法不同不等于底层能力冲突，例如官方单文件输出与 dmr 输出目录可由不同调用层映射到同一构建 API。官方兼容入口保留原参数行为，不重用 dmr 参数解析器。
+dm 专属 API/业务 runtime 当前边界仍为：既定平台/架构、每进程固定程序、业务 AOT 与匹配 runtime 绑定、无 assets/mirrors/断点/热重载、业务断言关闭、用户先 pub get，以及既定 dmr 语法。这些边界不得自动套到原工具上。CLI 语法不同不等于底层能力冲突；既有原工具入口虽然没有复用 dmr parser，仍通过 BuildRequest/Project/Compiler 继承了这些限制，属于待修复缺口。ABI/快照与目标匹配等共同校验应保留，确需新增底层能力的项目单独 review。
 
 ## 分离三个维度
 
@@ -180,7 +180,7 @@ Dart 的 Platform.script 只识别 file/package/dart/data/http/https 等标准�
 
 `dm/test/verify_build_api.dart` 不经过 dmr 参数解析，覆盖双档 main、转导出与合法参数、子 isolate、未完成 Future、Timer、错误/argv/移动路径、真实 VM Service、源文件移除后的 Kernel、main 静态库及仅使用公共 C API 的独立宿主。`verify_build.dart` 验证 CLI 参数、双档条件编译、错误输出和真实 DWARF 地址还原。二者均进入默认 tools 组；多平台 C 宿主测试覆盖嵌入调用、全局异常、重开、子 isolate 和最终关闭。
 
-官方 CLI 的输出命名、analytics、完整 dartdev 命令集不是本 API 的运行语义。平台、断言、assets、mirrors、动态加载等既定冲突边界继续保留；见能力清单。
+官方 CLI 的输出命名、analytics、完整 dartdev 命令集不是本 API 的运行语义。平台、断言、assets、mirrors、动态加载等边界仅描述本 dm 专属 API 当前能力，不作为原版 CLI 的豁免；原工具适配中的策略扩散见问题列表。
 
 
 独立可执行文件可用 `ExecutableEmitter(outputFile: '/path/to/app')` 指定精确输出文件；`BuildRequest.debugInfoFile` 与 `obfuscationMapFile` 指定单独符号/映射文件。原有 `debugInfo` 仍为目录，两种 debug 路径选一。`reportProgress: false` 允许命令适配层使用自己的输出格式，`verbose` 的阶段日志仍可启用。

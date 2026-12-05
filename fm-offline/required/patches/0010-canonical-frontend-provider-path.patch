@@ -1,0 +1,42 @@
+--- a/engine/src/flutter/flutter_frontend_server/BUILD.gn
++++ b/engine/src/flutter/flutter_frontend_server/BUILD.gn
+@@ -5,14 +5,31 @@
+ import("//flutter/build/dart/dart.gni")
+ import("//flutter/common/config.gni")
+ 
+-copy("frontend_server") {
+-  if (flutter_prebuilt_dart_sdk) {
+-    snapshot = "$host_prebuilt_dart_sdk/bin/snapshots/frontend_server_aot.dart.snapshot"
+-  } else {
+-    deps = [ "$dart_src/utils/kernel-service:frontend_server_aot" ]
+-    snapshot = "$root_out_dir/frontend_server_aot.dart.snapshot"
++declare_args() {
++  fm_dm_frontend_stage_script = ""
++}
++
++if (fm_dm_frontend_stage_script != "") {
++  action("frontend_server") {
++    script = fm_dm_frontend_stage_script
++    source = "$fm_dm_prebuilt_sdk/bin/snapshots/frontend_server_aot.dart.snapshot"
++    inputs = [ source ]
++    outputs = [ "$root_gen_dir/frontend_server_aot.dart.snapshot" ]
++    args = [
++      rebase_path(source, root_build_dir),
++      rebase_path(outputs[0], root_build_dir),
++    ]
+   }
++} else {
++  copy("frontend_server") {
++    if (flutter_prebuilt_dart_sdk) {
++      snapshot = "$host_prebuilt_dart_sdk/bin/snapshots/frontend_server_aot.dart.snapshot"
++    } else {
++      deps = [ "$dart_src/utils/kernel-service:frontend_server_aot" ]
++      snapshot = "$root_out_dir/frontend_server_aot.dart.snapshot"
++    }
+ 
+-  sources = [ snapshot ]
+-  outputs = [ "$root_gen_dir/frontend_server_aot.dart.snapshot" ]
++    sources = [ snapshot ]
++    outputs = [ "$root_gen_dir/frontend_server_aot.dart.snapshot" ]
++  }
+ }

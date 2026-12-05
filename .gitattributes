@@ -5,3 +5,9 @@
 /dm-offline/required/sources/third_party_icu.tar.gz filter=lfs diff=lfs merge=lfs -text
 /dm-offline/required/tools/bootstrap/dm filter=lfs diff=lfs merge=lfs -text
 /dm-offline/required/tools/bootstrap/resources.tar.xz filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/sources/flutter-dependencies.tar.gz filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/tools/flutter-clang.tar.gz filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/tools/flutter-android.tar.gz filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/tools/gradle-9.1.0-all.zip filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/tools/build-tools_r36_macosx.zip filter=lfs diff=lfs merge=lfs -text
+/fm-offline/required/sources/android-maven.tar.gz filter=lfs diff=lfs merge=lfs -text

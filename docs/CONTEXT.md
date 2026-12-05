@@ -1,29 +1,241 @@
+## FM SDK 完整构建/交付入口已完成（2026-12-05）
+
+用户要求改造 build.sh 生成可用的集成 dm SDK 的 FM SDK。fm-offline/./build.sh 默认由 configure 改为完整 build：本地物料校验/恢复→generate all→三个移动端 Engine→Tools编译/回归→SDK/host组装→独立交付验证→dist/<时间>/fm-sdk。保留原各阶段命令；sdk仍只组装build/sdk/flutter候选，clean只删build保留dist。新增--reuse-native（仅build）：检查保留Engine成功记录/原始GN配置/原生输入与文件哈希/单VM记录，匹配的host工具也按输入fingerprint核验；仍编译测试Tools并验证交付。只允许新增的Tools/Pub适配越过旧原生锁记录，原生物料变化拒绝复用。引入原始GN配置随Engine成功记录保存，避免后续configure覆盖后无法检查旧产物。generate all已修复常规dm-inputs.json缺少模拟器提供者的问题，实跑四组GN配置并删除新生成缓存，之后保留产物复验通过。
+
+bin/flutter、bin/dart、bin/dm、bin/dmr共用bin/cache/dart-sdk内的一份完整已发布dm SDK，不裁减或改写其文件/JIT/runtime能力。宿主macOS arm64，Flutter产品仅Android+iOS真机/模拟器arm64 Release；外部Android SDK/NDK/JDK和Xcode仍需安装。SDK不需要相邻dm-offline或FM build/required，内置Pub、Gradle、Maven物料，不额外生成压缩包，APFS clone复制以节省磁盘。
+
+实跑 ./build.sh --reuse-native 成功，交付：fm-offline/dist/2026-12-05_13-01-37-146198/fm-sdk。SDK约4.3GiB（逻辑大小，克隆共享文件数据），package.json索引54257文件的哈希/权限并记录验证范围，FM-SDK.md使用说明。全部1117个dm包成员哈希验证，交付前后dm成品不变。新增6项Python回归覆盖原生输入变化、dm runtime损坏、路径逃逸/外部链接和Git外部对象存储；合计27项Python通过，138项Tools和8项真实字体通过。
+
+独立交付探针在dist暂存位置运行，禁外部网络且禁读build/workspace、build/resources、build/sdk、required及整个dm-offline，实际验证隔离规则生效；使用SDK默认Pub缓存。12项通过：隔离、版本、dart/dm/dmr、两个gen_snapshot入口、缓存、标准工程离线create/pub/analyze、完整iOS模拟器Release构建并比对打包Engine代码节身份。全部通过后才改名为正式日期目录，失败清理半成品不影响旧dist。发布最终路径flutter/dm/dmr再次启动通过；所有交付文件哈希仍匹配。测试临时App/Xcode缓存自动删除；四组GN探测缓存约42MiB已删除。普通编译/应用工具各在单层禁网沙箱；协调器只复制/校验/调度本地文件，独立探针用额外禁读维护物料的单层沙箱，避免macOS嵌套更严格sandbox_apply失败。
+
+证据：build/logs/sdk-build.log、build/logs/sdk-python-regression.log、build/logs/sdk-configure-all.log、build/metadata/sdk-distribution.json、build/tests/distribution/<时间>/{result.json,ios-simulator-build.log,standalone.sb}。新默认完整native链路的GN已实跑，移动Engine此次使用已验证产物未重编；iOS真机运行和完整native空缓存重建仍待验收，不将交付验证当作第一阶段全验收。
+
+## FM 标准 iOS 模拟器 Release 端到端已通过（2026-12-05）
+
+用户要求“开始进行端到端测试”。候选 fm-offline/build/sdk/flutter 已从最小探针扩展为标准 Flutter 工程验收：冷应用/隔离 Pub 缓存，离线 create/pub、flutter build ios --release --simulator、flutter run --release --no-pub --no-resident -d UDID 均通过；XCTest 实际点击计数0→1、后台恢复保持1、终止进程后重启回0，1项通过0失败。lib/main.dart 未修改，只临时替换生成的 RunnerTests 为 UI-test target，结束恢复工程/scheme/测试源文件。iOS27.0 iPhone18Pro arm64 模拟器，UDID E6B177F4-9BDD-4389-B565-C3CF79CB5325；测试卸载App/测试runner，保留原启动模拟器。
+
+0024开启Tools Release arm64模拟器build/run并向gen_snapshot传 --macho-platform-simulated，保留Debug/Profile/x64拒绝及无hot reload/restart；0025仅DM_OFFLINE关闭SwiftPM manifest内层沙箱，外层仍禁网，禁止自动更新package，实际build使用项目内DerivedData；0026读取本机模拟器SDK最低系统版本提高较低项目构建参数（本机13→15），保留高版本和真机设置。构建沙箱增加本机Unix socket IPC供testmanagerd使用，真实socket回归证明外部TCP/UDP仍禁止。没有修改或重建dm/Engine，继续复用2026-12-04_18-09-26-322/dart-sdk。
+
+SDK XCFramework合并真机和模拟器arm64切片。configure/engine all现在包含Android+iOS真机+iOS模拟器；frontend all仍覆盖原两端，模拟器编译由标准应用路径覆盖。SDK/测试中Runner、App、Flutter均arm64/IOSSIMULATOR，两个实际运行包的Engine数据节哈希匹配已核验Engine，关键VM API各一份。Tools Kernel及138回归通过，21 Python回归、79输入校验、0024–26独立重放/身份/幂等、缓存与Debug/Profile/x64 CLI拒绝探针通过。
+
+复验：./build.sh acceptance --target ios-simulator；python3 -B tools/verify_ios_device.py --device <UDID>。证据 fm-offline/build/tests/ios-simulator-end-to-end/{result.json,device-result.json,ui-summary.json,ui-tests.xcresult,counter-after.png}，汇总build/metadata/ios-simulator-end-to-end.json；完整说明docs/IOS-SIMULATOR-RELEASE.md。临时DerivedData/模块缓存/测试runner构建物清理，保留最终App和证据。原iOS真机Runner打包/签名/运行与完整native空缓存禁网重建仍待验证，第一阶段不能标为全部完成。以下旧“Tools仍禁模拟器”“all只有原两端”“SwiftPM未解决”的记录已被本条取代。
+
+## FM iOS arm64 模拟器 Release Engine 已构建并运行（2026-12-04）
+
+用户明确授权“请尝试打开原版工具禁用的 iOS 模拟器的 release 版本 engine”。新增显式 `./build.sh engine --target ios-simulator`，all 仍保留 Android arm64/iOS 真机 arm64。Flutter 3.44.9 原 GN 接受 --simulator --simulator-cpu arm64 --runtime-mode release，无需新增上游 Engine 源码 patch；只调整 FM 构建入口、提供者选择和产物检查。dm 成品已包含 ios-simulator-arm64/release/libdm_runtime.a，按 SDK/package 哈希复用，未重建 dm。模拟器配置与 dm 输入写独立 metadata，不覆盖原产品记录。
+
+4216 个构建任务禁网完成，Framework/XCFramework 校验 IOSSIMULATOR、ios-arm64-simulator、Release，三个关键 VM API 各1份，GN 排除源码 VM/重复 C++ 实现。产物 `fm-offline/build/artifacts/fm_ios_simulator_release_arm64/`，Engine SHA256 5b995b930f667aff241c232d7fe175f269c73b6cb8f13adc5352936309fde5a2。完成即删除 Ninja 对象缓存。
+
+新增 tools/verify_ios_simulator_engine.py 和测试宿主/Dart fixture。探针编译在禁网子沙箱，使用 dm gen_snapshot --macho-platform-simulated（当前 Dart 已支持），宿主/App/Flutter 均核验为模拟器 Mach-O，原生签名后安装。已有 iOS27/iPhone18Pro arm64 模拟器运行通过：Engine run、Dart3.14.2、assertions=false、绿色画面、平台消息往返。Dart print 进入系统统一日志，验证器同时读取 stdio 和 simctl log show；首次仅等 stdio 超时属于验证器采集问题，调整后通过，未修改产品运行时。探针已卸载、用户原启动模拟器保持；测试编译缓存/临时对象删除。21项现有Python回归通过。
+
+证据 engine-build-ios-simulator.json、build/tests/ios-simulator-release/{result.json,application.log,unified.log,frame.png}，文档 docs/IOS-SIMULATOR-RELEASE.md。此项仅 Engine/最小 AOT 宿主验证；候选 SDK 的 flutter build/run simulator Release 仍受原版和 FM0019 限制，标准 CLI 集成需后续 review，不能宣称完整 Flutter SDK 已支持模拟器 Release 或原真机验收完成。
+
 # 当前有效上下文
 
-更新：2026-12-02。本文汇总当前源码、最新发布和现存验收记录；功能细节以链接的专题及实现为准。构建与测试记录均为可删除产物，清理后不要求保留历史副本。
+## FM Android 端到端已跑通（2026-12-04）
+
+当前目标 Android arm64 Release：`./build.sh acceptance --target android` 已返回0；清空应用产物和验收 Gradle cache，在禁网沙箱中创建标准 Flutter 模板、Pub离线求解、APK/AAB打包全部成功。SDK默认Gradle缓存的APK构建同样通过。候选仍为 fm-offline/build/sdk/flutter，复用 dm dist 2026-12-04_18-09-26-322；dm、Android/iOS Engine没有重编。
+
+0022统一三个Gradle属性读取入口为UTF-8，修复中文路径；真实Kotlin/Groovy读取回归原版三处失败、修复后三处通过。0023仅调整Gradle NDK ABI过滤为arm64，消除原版额外arm32/x64 CMake任务；实际冷构建只有arm64-v8a CMakeCache。23个Flutter补丁身份/幂等通过，119项Tools、8项真实字体、21项Python回归通过，76项输入校验通过。
+
+新增required/android-maven.lock.json（1075文件，412262825 bytes归档，SHA256 62712d97e2e650ee26846d6ac17e413b107847ef06a52203364a370d8f605d12）和android-app-tools.lock.json（官方Build Tools36.0.0、CMake3.22.1）。维护下载器与普通构建分开，SDK init将仓库映射为本地文件并强制offline；io.flutter仅使用已核验定制Engine的JAR/POM，SDK包内Engine stripped哈希匹配且关键VM API各定义一次。新增超过50MB的归档配置LFS；未暂存、提交或推送。
+
+Android36 arm64模拟器已安装并运行最终标准APK：页面渲染、点击0→1、后台恢复保持1、杀进程重启回0，日志无VM/应用崩溃。证据 fm-offline/build/metadata/android-build-acceptance.json、build/tests/android-emulator/result.json、counter-after.png；设备复验工具tools/verify_android_device.py要求传--adb和--serial。完整双平台状态仍未完成：iOS Runner的SwiftPM嵌套沙箱问题、签名真机运行及整个native空build重建仍待验收。不要将Android通过扩展为iOS通过。
+
+## FM Gradle 9.1.0 离线分发已补齐（2026-12-04）
+
+用户授权“可以，下载补齐它”。required/tools/gradle-9.1.0-all.zip已下载，232491070bytes，官方SHA256 b84e04fa845fecba48551f425957641074fcc00a88a84d2aae5808743b35fc85，腾讯镜像取得相同内容，gradle.lock.json固定来源/版本/校验；.gitattributes配置LFS。维护import_gradle.py显式--fetch，不参与普通构建。SDK打包全文件哈希/权限验证并预置原始URL的wrapper缓存；默认GRADLE_USER_HOME为SDK内fm-gradle-home，验收APFS clone到独立cache，不使用个人缓存。原Engine Gradle8.11.1未替换。原始Wrapper禁网--version=9.1.0，默认/移动SDK缓存启动通过；16Python回归、71输入验证。新tools/offline.sb允许Gradle UDP锁/TCP daemon本机IPC，禁止外部TCP/UDP出站，真实socket回归通过。
+
+APK/AAB已越过分发缺失和socket限制，当前失败是原模板local.properties编码：Flutter写入UTF-8中文flutter.sdk，settings.gradle.kts用Properties.load(InputStream)按Latin-1读取，路径乱码导致included build does not exist。实际源码修改按用户约定先review，尚未改模板/属性代码。REVIEW-005 A已更新；Maven闭包尚未进入验证，无新增Maven下载，SwiftPM阻塞不变。证据 fm-offline/build/metadata/gradle-distribution-verification.json、build/tests/end-to-end/result.json。dm/Engine/host native未重建。
+
+## FM analyze 初始化 JSON 异常已修复（2026-12-04）
+
+用户 review 根因后授权“请修复”。0021-analysis-lsp-utf8-content-length.patch 修复 Flutter Tools AnalysisServer._writeMessage：UTF-8 编码一次，用字节数生成 Content-Length，通过 stdin.add 发送完整包。中文工作区消息实际627bytes，旧代码声明613，稳定复现 character600 截断；接收端原本按字节，无需修改 dm。新增 ASCII/中文/emoji 三组回归覆盖初始化、通知、请求、回复；旧实现三组失败，新实现通过，加入 build.sh tools 默认套件。
+
+禁网 Kernel 编译及119项单元、8项真实字体集成、10项Python、70输入校验通过；两文件新补丁重放/幂等及完整workspace身份通过。候选SDK已更新，实际标准模板 analyze 返回0/No issues found；Unicode cwd 正常源码返回0，未定义变量返回undefined_identifier/1，后两探针加入 acceptance，临时文件已清理。证据 fm-offline/build/metadata/lsp-fix-verification.json、build/tests/end-to-end/result.json、docs/REVIEW-005.md。原始dm成品、native Engine和host工具复用，无重建。REVIEW-005 C已关闭，A/B（Gradle9.1.0离线分发、SwiftPM嵌套沙箱）仍未解决；APK/AAB/iOS完整应用及设备/单VM生命周期、干净全量禁网重建仍待验收。以下历史条目中的“analyze根因未定位”已由本条取代。
+
+## FM 应用 Pub 闭包已完成（2026-12-04）
+
+用户授权“可以更新 pub，将缺少的或版本不一致的更新”。新增0020-authoritative-shared-pub-versions.patch，修改 flutter/flutter_test/flutter_localizations/flutter_tools 的共享依赖精确版本和原版 checksum；复用 dm 的 WIP 包真实版本。新增4个 Flutter独有离线包 characters1.4.1、material_color_utilities0.13.0、flutter_lints6.0.0、cupertino_icons1.0.8，约3MB归档；前三项来自已核验参考Pub归档，Cupertino按pub.dev固定1.0.8导入并验证archive SHA256。普通构建只使用 FM/dm且禁网，不查询最新版本。
+
+required/app-packages.lock.json及pub metadata patch记录输入/输出身份：SDK副本中的flutter_lints改依赖dm lints7.0.0-wip，leak_tracker允许vm_service<16（dm15.3.1-wip）。dm原始源码/归档/dist均未修改；无需重建Engine或host原生工具。SDK自带Pub种子缓存，默认PUB_CACHE指向内部缓存，允许显式覆盖。共享vector_math、leak_tracker3包、lints均从dm固定源库复用，不保存旧版本共享包。维护import_app_pub入口可显式按固定版本补缺包；普通build.sh不调用维护下载入口。
+
+116项Tools单元回归、8项真实字体集成、10项Python补丁/元数据隔离回归通过；0020的4文件新补丁重放/幂等通过。标准模板（含cupertino_icons）、framework、flutter_test/localizations/driver禁网Pub求解成功，--enforce-lockfile复验成功，移动SDK并移除PUB_CACHE后默认种子求解也通过。Android实际Gradle assemble目标生成arm64 Release AOT和资源；iOS assemble生成真机arm64 App.framework和资源，Material字体裁至1368bytes；标准widget test编译Product Kernel成功（未运行Debug测试）。SDK打包补齐原始dev/examples目录供analyze查找仓库包。
+
+当前新阻塞见fm-offline/docs/REVIEW-005.md：APK/AAB模板需要Gradle9.1.0-all，但已有固定工具为8.11.1且隔离wrapper缓存未接入，下载尝试被禁网拦住；iOS Runner在SwiftPM嵌套sandbox_apply失败；flutter analyze服务初始化JSON报Unterminated string，含中文路径可能相关但未定位根因。未修改这些新源码行为，未关闭外层禁网。APK/AAB/iOS App完整打包、签名/设备和单VM生命周期、干净完整重建仍未通过。旧REVIEW-004 C的Pub缺包状态已被本条取代。证据build/tests/end-to-end/result.json和build/metadata/pub-update-verification.json。
+
+## FM Release / arm64 产品检查已固定（2026-12-04）
+
+用户要求“不检查 profile 和 debug，架构只允许 arm64”。已授权并保存 0019-release-arm64-product-policy.patch（8 文件，逐文件身份与补丁哈希，native_rebuild_required=false），Android arm64 + iOS 真机 arm64、仅 Release。缓存只检查受支持产品和真实文件，保留 revision/stamp 校验，缺失或过期时拒绝官方下载；APK/AAB 默认且只允许 arm64。build 在缓存/Pub 前拒绝其他模式、模拟器及其他平台；assemble 解码真实 defines 并限制目标，普通/增量底层 build 也检查。只重编译 Tools，直接复用 dm dist 和既有 Engine/host 原生工具。
+
+禁网 Tools Kernel 编译、116 项单元回归、8 项真实字体集成、12 项 CLI 拒绝探针、5 项 Python 补丁测试、8 文件新补丁重放和幂等检查均通过。候选 SDK 五组缓存全部 up-to-date、create 成功；没有创建 Debug/Profile 假目录或下载官方 Engine。证据 fm-offline/build/metadata/product-policy-verification.json、build/tests/end-to-end/result.json、build/tests/flutter-tools/product-policy-fresh-patch.json。REVIEW-004 B 已解决，之前等待该授权的状态失效。
+
+完整 SDK 仍未通过应用验收：framework 旧 Pub pins 与 dm 固定版本不一致，Flutter 独有依赖物料未闭合，app-pub 首先报缺 flutter_lints。APK/AAB/iOS App 尚未运行。签名设备运行、单 VM 生命周期和完整干净禁网重建仍待完成，不扩大本次源码授权。
+
+## FM const_finder 上游回移已完成（2026-12-04）
+
+用户授权“可以尝试回移修改”。新增 fm-offline 0018-record-use-icon-tree-shaking.patch，按 Flutter #190225/#191291/#191702 回移：IconData 的 RecordUse 注解/导出、KernelSnapshot 记录输出与校验、Tools 读取记录、删除旧 const_finder/Artifact/GN 注册。复用 dm 固定 record_use 1.1.2-wip，不新增旧 Kernel/共享依赖或另一份 VM；未修改/重建 dm dist、移动 Engine 和主机原生工具。
+
+禁网完整 Tools Kernel 编译、95 项单元回归、Android/iOS 各 4 项真实 frontend→record_use→font-subset 测试（共 8 项）、5 项 Python 补丁测试、27 文件原始输入重放及重复应用通过。实际导入 framework IconData/foundation 与对应 Product platform，正常图标字体裁至 1040 bytes，动态参数拒绝，未引用图标排除。集成回归接入 sdk/acceptance、在主机工具就绪后运行，避免 tools 构建依赖环；完成后删除样例 Kernel/test runner 缓存。SDK 打包补齐根 pubspec/lock/analysis 元数据。原版 font-subset 缓存检查现通过。清空测试应用目录后原版离线 create 成功，app pub get 被缺失 flutter_lints 缓存拦住。
+
+当前仍未完整应用验收：原版 Android 其他架构/Profile 与 iOS Debug/Profile 缓存需求尚待 REVIEW-004 B 授权适配，framework Pub pins/Flutter 独有包物料仍未闭合。A 已解决；原“const_finder 源码修改尚未实施”状态已被本条取代。证据：fm-offline/build/tests/flutter-tools/{result,compatibility-result,record-use-integration-result,record-use-fresh-patch}.json 与 build/tests/end-to-end/result.json。完整 APK/AAB/iOS App、设备和干净禁网重建仍待验收。
+
+## FM SDK 候选与端到端审查点（2026-12-04）
+
+用户要求以端到端验收为目标继续推进。新增 fm-offline `./build.sh sdk` / `acceptance`，仅消费 FM/dm、统一 sandbox 禁网，SDK 候选为 `build/sdk/flutter`。复用同一 Dec4 dm dist 和两端 Engine，没有重建或修改它们。已组装真实本地 Engine 信息和相对 gen_snapshot 包装器；原版 CLI version/help 退出 0，报告 Flutter 3.44.9 / Dart 3.14.2，移动目录后的启动和两端 snapshot --version 通过。主机 impellerc/font-subset/sky_engine 构建完成，真实字体裁剪、Android/iOS ink_sparkle 着色器探针通过；保留约 20 MB 主机原生产物并删除约 2.8 GB 已完成 Ninja 输出。
+
+新阻塞见 fm-offline/docs/REVIEW-004.md：旧 const_finder 导入的 package:kernel/const_finder.dart 在当前 Dart 已移除；原版缓存还整体要求 Android 其他架构/Profile 及 iOS Debug/Profile，与产品范围不符。未实施新的源码行为修改，遵循原用户先 review 的约定。独立 Pub 探针还确认 vector_math/collection/meta 等固定版本未对齐 dm，characters/material_color_utilities/flutter_lints 等 Flutter 独有材料尚未纳入。未伪造旧版本、stamp 或空模式目录，没有联网/访问参考工程。当前 acceptance 预期非零，证据 build/tests/end-to-end/result.json；APK/AAB/iOS App 尚未开始，签名、设备、单 VM 生命周期、完整干净重建都未通过。此前“SDK 未组装 / engine_stamp.json 缺失”的当前状态已被本条取代。
+
+## FM Tools 上游兼容逐项回移（2026-12-04）
+
+用户明确批准按新版 Flutter 的兼容修改逐项回移 REVIEW-003。已保存 0015 NetworkInterface InterfaceAddress（上游 #186131）、0016 DevTools 路径入口（#190360）、0017 Flutter 自有 NativeAssetsManifest/路径类型（#192800，另按 #191163 删除未使用架构表）。保留 3.44.9 AndroidArch/DarwinArch 和原有合并 hooks 流程，没有整体替换新版 Tools 或引用 dartdev 内部类型。补丁含逐文件输入/输出哈希与新增文件 null 身份，应用器增加缺文件/重复边界校验。
+
+禁网下完整 Tools Kernel 编译退出 0，31 项 Dart 回归及 5 项 Python 补丁测试通过，干净 3.44.9 对应文件重新应用和重复应用通过。来源、范围和证据见 fm-offline/docs/REVIEW-003.md、build/tests/flutter-tools/{result,compatibility-result,fresh-backport-result}.json 与 build/metadata/review-003-verification.json。测试只额外复用同份 dm 的 test/node_preamble，没有新增归档、访问参考工程或重建 dm/移动 Engine。
+
+源码兼容审查门已解除这三项；后续新源码问题仍按原约定先 review。完整 SDK 尚需本地缓存/真实 Engine 信息、Pub 精确约束及离线求解、Gradle/App 闭包和标准构建/设备验收。直接 Kernel --help 探针因尚未准备 engine_stamp.json 尝试网络获取并被禁网拦截；不得把 Kernel/31 项测试通过描述为完整 SDK 启动或 App 构建通过。当前仍用 2026-12-04_18-09-26-322 dm dist，目标 Android arm64 + iOS 真机 arm64，仅 Release，每进程一份 VM。
+
+更新：2026-12-04。本文汇总当前源码、最新发布和现存验收记录；功能细节以链接的专题及实现为准。构建与测试记录均为可删除产物，清理后不要求保留历史副本。
+
+## FM 继续构建与 REVIEW-003（2026-12-04）
+
+用户要求继续 FM。已发现并复用用户新发布、八组默认验收通过的 dm SDK `dm-offline/dist/2026-12-04_18-09-26-322/dart-sdk`，主程序 SHA256 `352e4edeb1bf459b41ca5ccd71d2a9e9d3b1b2d63ae2313d0a3dac03759a9310`。本轮不重编 dm，也不改写 dist。刷新 FM 对 dm patch/offline 元数据的哈希引用，修复已有 Dart patch 缓存从已验证归档升级及已删除旧 dist 的 bootstrap 链接更新逻辑。
+
+通过 FM 禁网入口重建 Android arm64 Release Engine/JAR 和 iOS 真机 arm64 Release Framework/XCFramework，两端关键 VM API 各定义一次，链接闭包无重复目标源码 VM/C++ 实现；完成后自动删除两端 Ninja 对象目录。两端均用新成品前端保留 Flutter platform，最小 dart:ui Kernel 与对应 ELF/Mach-O AOT 生成通过，旧 REVIEW-002 不再阻塞。新增 `./build.sh frontend --target all` 与 `./build.sh tools`。
+
+为 Tools 一次性从已登记哈希的参考 Pub 归档导入 22 个 Flutter 独有包（约 2.8 MB），复用现有 archive 源码和 77 个 dm 固定包；构建只读取 FM/dm 输入。新包锁为 `fm-offline/required/packages.lock.json`。原版 Flutter Tools 编译退出 254，99 条错误归为 NetworkInterface 新 InterfaceAddress 返回类型、Native Assets KernelAsset/Target 类型迁移及 Architecture 常量集合、DevTools 路径 API 三类。未修改相关 Tools 源码，`git diff --exit-code -- packages/flutter_tools` 通过；按用户“实际代码修改先 review”的约定暂停适配，见 [REVIEW-003](../fm-offline/docs/REVIEW-003.md)。显式 package_config 只验证源码兼容，不代表原版 Pub 版本约束已调整并通过求解。
+
+本轮汇总 `fm-offline/build/metadata/fm-resume-2026-12-04.json`；Engine 产物在 `fm-offline/build/artifacts/`，前端/AOT 记录在 `build/tests/flutter-frontend-release/`，Tools 日志与机器记录在 `build/tests/flutter-tools/`。61 项输入记录、Python 语法、YAML helper 静态分析与 diff 检查通过，最终重新校验消费的 dm dist 文件。两端对象缓存及重复初步 Kernel 已删除；构建目录约 9.8 GiB。没有完整 Flutter SDK 发布、标准 APK/AAB/iOS App、设备执行或干净缓存完整重建验收；adb 当前设备 unauthorized，无可用已连接模拟器。后续先 review 三类 Tools 兼容适配，保持不增加旧版本共享依赖和第二份 VM。
+
+## R15 默认验收补正（2026-12-04）
+
+用户完整离线构建暴露 verify_tools 的 bare run --define/--packages 成功旧断言。已恢复锁定 native driver 的 255 拒绝，并增加等号形式实际运行正例；继续完整 tools 复核时另修顶层 verbose 隐藏帮助和 exe optimization_counter_threshold 应拒绝这两条旧预期。新增原生驱动源码对照、直接后端/可执行产物比较与真正未知选项负例，不修改工具实现。原生驱动 237、exe 130；全部 33 tools 子组和 82 条直接检查共 2404 条记录通过，采用同一 SDK 的分段/并行执行，不是一次不中断的全组运行。静态分析、264 输入完整性和 diff 检查通过。
+
+当前候选为用户此次构建的 build/sdk/bin/dm，SHA256 352e4edeb1bf459b41ca5ccd71d2a9e9d3b1b2d63ae2313d0a3dac03759a9310；汇总 build/tests/r15-tools-followup/verification.json。未重编 SDK/runtime、未发布 dist 或跑全部八组/Flutter 设备构建。维护输入哈希已更新，正式构建可用 ./build.sh --resume --skip-version-check 继续。
+
+## R15 测试基线修复（2026-12-04）
+
+用户授权修复 R15 并补防回归。新增 prepare_original_tool_baseline.py 从校验后的离线归档恢复 138 份未经补丁修改的 Dartdev/formatter lib 文件；独立 package_config 编译参考入口，记录归档/逐文件哈希。verify_original_baselines.dart 纳入默认 tools，精确比较 analyze/format 的退出码、两路输出、stdin 与文件变化及 compile/build 参数校验。别名报告仅声明自身路由/产品一致性，进程观察与断言分开；compile/CLI bundle 报告为产物执行，现有 x64/Linux 等缺失不当作上游禁令。基线仍共用 VM、analysis 服务与 SDK 资源，不声称独立官方 SDK 二进制全量等价。
+
+最终同一 R14 候选通过 426 项：上游基线 45、alias 44、compile 69、CLI bundle 71、AOT 断言 90、目标能力 107。共享 format 注入错误 stderr 后四条 dm 路由仍相同，新基线则正确失败。静态分析及 264 输入完整性通过；十份 runtime 与 dist 1117 文件哈希保持一致。本项只改测试/文档/输入哈希，不重编 SDK，不发布 dist；汇总 build/tests/r15-maintenance/verification.json。R01–R15 已完成各自修复/回归，R12 底层物料缺口与设备验证范围继续保留，尚未重跑全部默认组或 Flutter 全流程。
+
+## R14 工具细节修复（2026-12-04）
+
+用户授权修复 R14 并补防回归。doc 恢复完全原版 executeGuarded 执行；raw dart2js 与 compile js 分开调用身份；DDC 用默认 null 的 SDK fallback 保留显式 summary/libraries 推导、compile-sdk、环境与 batch/worker。底层 DDC 异步异常保持原工具退出 255。analysis-server 显式 SDK 规则按锁定 Driver 验证，无额外覆盖修复。SDK 服务按原 POSIX 路径解码后的文件身份分派，允许改名符号链接与 file URI，不接管外部同名文件。新增 verify_tool_details.dart 接入默认 tools；原 patch 0001 移除 doc 段，新增 0012。完整证据见 build/tests/r14-maintenance/verification.json；业务 runtime/C ABI 与 FM 范围不变，dist 未发布，R12 能力物料缺口与 R15 继续保留。
+
+R14 最终结果：99 项专项及相关回归共 737 项，patch 12、恢复 23（跳过 1）、静态分析与 262 输入完整性通过。同一最终候选 `build/tests/r14-maintenance/sdk-verified/bin/dm`，SHA256 `c044b9688315421937af2727d51b6ba4e243c033e0f649bb6e7a9b090eb20828`。清理本轮约 4.71 GiB 逻辑大小中间文件，保留候选及报告；十份 runtime 和 dist 1117 项清单不变。
+
+## R13 原生参数边界修复（2026-12-04）
+
+用户授权修复 R13 并添加防回归测试。维护源码新增 original_dart_arguments.dart，按锁定 native driver 分流参数；删除 Dartdev runner 对 packages/experiments 的二次注入、run 的二次 VM 参数收集及参数规范化。顶层 packages 按原位置转发，compile 组不支持时保留用法错误；顶层 define 不变成编译器 define。`--version` 不再吞掉后续命令。直接文件/认可 URI 按原生路径规则识别（含 percent/#/?），原始 argv 直接 execv 到同一 dm 的 JIT；规范 AOT 服务保留 R07 原 runner。环境回调改为上游 setenv 非覆盖语义，调用者已有 DART_ROOT 保留，只有 Dartdev 在未设置时补 SDK 根目录。data URI 正例通过 dartvm，dart CLI 的原版未知命令诊断保留。
+
+新增 original_dart_driver.py 从校验后的离线源码取原 C++ 参数扫描、注册宏和 URI decoder，编译无 VM 的小型参考；verify_dart_driver.dart 纳入默认 tools，对照原 native parser、原 DartdevRunner 与原链接 VM，并实际检查 JIT/Kernel 常量、断言、PID、argv 和环境。旧测试中空格形式 VM 选项、顶层 verbose/诊断、data URI 的非原版预期同步纠正。最终验证、候选哈希和清理记录见 build/tests/r13-maintenance/verification.json；候选 build/tests/r13-maintenance/sdk-final。业务 runtime、C API/ABI 与 FM 平台/档位不变，dist 未发布；R12 资源缺口与 R14/R15 继续保留。
+
+R13 最终结果：234 项专项、run/analyze 70、JIT 26、SDK 服务 flags 87、编译契约 187、Native Assets 53，共 657 项检查通过；patch 12、恢复 23（跳过 1）、静态分析与 260 输入完整性通过。候选 SHA256 `f64c99e821d82418279f71bc531b0c9d6dba44bcf1d429c70688adbf48bc767c`。旧 R12 候选被新增版本/命令顺序用例拦住。10 份业务 runtime 与 dist 1117 项清单/主程序保持不变；清理约 5.31 GiB 逻辑大小的临时物料及缓存，仅保留最终候选和小型记录。清理后五项版本/Unicode 源码/Kernel 编译执行检查通过。
+
+## R12 目标能力检查修复（2026-12-04）
+
+用户授权修复 R12 并添加回归测试。原工具适配层新增 original_targets.dart，按锁定上游宿主默认值解析 OS/arch，复用原 parser 的重复项和校验规则。aot-snapshot 只要求 SDK 清单中有该目标的 Release CLI 后端；已有 Linux arm64 后端现可直接生成快照，Android/iOS 后端作为 dm 扩展同样可用。exe/build cli/install 共用精确 ABI runtime/归档文件/可执行链接能力预检，在 hooks、编译和删除 bundle 输出之前失败。Linux 不借用 OHOS musl runtime。macOS 上游本就只提供 sanitizer=none，其他 sanitizer 和 install 未提供的选项保持原 parser 的文本/退出码。
+
+本轮没有新增其他架构后端、Linux glibc 或 sanitizer runtime；完整原版交叉编译覆盖仍有底层物料缺口，矩阵见 [问题列表 R12](ORIGINAL-TOOL-ISSUES.md#r12-修复与底层能力边界2026-12-04)。不修改目标业务 runtime、C API/ABI 或 Flutter 平台/档位。为离线维护链接重新恢复 bootstrap 并重建已有 AOT driver/JIT 模块，复用 R04 的十份业务 runtime；并非一整套 SDK 发布或新增原生能力。
+
+维护候选位于 `dm-offline/build/tests/r12-maintenance/sdk`，SHA256 为 `abf1423a6287b5d3baa578bcd9f07541b1ee82404bad53958342553c9dfd6540`；新增 verify_native_targets.dart 接入默认 tools 组。最终验证/清理记录见 `build/tests/r12-maintenance/verification.json`。旧 R11 候选在 Linux arm64 snapshot 正例返回 128，确认新测试可检出原白名单缺陷。跨平台快照只验生成和 ELF/架构，Android bundle 只验链接，均不替代设备运行。dist 保持原发布版本。
+
+最终结果：R12 专项 107、编译参数 38、build/install 71、Native Assets 53、compile 69，共 338 项通过；patch 12、恢复 23（跳过 1）完成，静态分析与 257 输入/121 vendor 包/4838 实现文件完整性检查通过。十份业务 runtime 原样复用，dist 的 1117 清单文件及主程序未变。已清理约 4.23 GiB 逻辑大小的本轮中间物，保留候选及小型记录；清理后版本入口和 Linux snapshot 编译通过。未运行整套默认验收、全目标重建、Flutter 或设备流程。
+
+## R11 修复与回归（2026-12-04）
+
+用户授权修复 R11 并添加测试。宿主改用优化的非 Product JIT，静态嵌入锁定版本的非 Product platform、core 与 Kernel service，恢复运行时源码 isolate、反射、VM Service/调试器/Perfetto。原版 VM 直接处理源码与服务选项；原生入口先于 VM 启动，dartdev 完成 hooks/包解析后 execv 同一 dm，保持 PID/stdio/环境，避免活动 VM 并存。不修改 VM 源码、目标 AOT runtime、C API、ABI 或 Flutter 目标。0011 对上游 JIT snapshot 增加默认空的训练 runner，恢复原版训练/depfile 流程；DAP 默认 argv 前缀适配同 dm 的 dart 命名空间，customTool 保持原行为。普通缓存升级 v3。
+
+新 JIT 接入完整离线构建与 --reuse-native，续建将 helper/vendor 元数据纳入原生凭据；旧模块在最终链接前拒绝。原始最小种子不带 Profile 后端，JIT core 由完整 Stage1 的 Profile gen_snapshot 生成。native prepare 改由 Stage1 先编译独立 AOT 程序再运行，不经过 Stage1 旧 Product JIT 源码入口。真实旧种子已成功构建新源码 Stage1，Profile backend 和 prepare.dart 的 AOT 编译通过，另有布局/资源输出 AOT 运行探针。未完整重建全部目标 runtime。
+
+验证：R11 专项 26、编译契约 187、原选项 38、服务 38、compile 69、frontend 22、Native Assets 53、run/analyze 70，共 503 项通过；patch 12 项、续建/资源硬链接/无 JIT 准备流程 23 项（跳过 1）。专项接入默认 tools，真实验证断点/单步/帧内求值/热重载/CPU/Timeline/DAP 默认 launch+attach/自动 DDS，及源码/Kernel/JIT snapshot 的动态源码 isolate。旧 R09 候选在反射回归上失败。完整性 255 输入/121 vendor/4838 实现文件，发布 SDK 1117 文件+主程序保持不变；候选与汇总见 build/tests/r11-maintenance/sdk、verification.json。候选 SHA256 为 ec947d8f2031acaa510d520e9b1dbe9097a20d4dc8e55f2d42257156316daff7。保留候选及小型记录，清理约 11.82 GiB 本轮恢复物料与测试/编译中间物；清理后启动/帮助通过，未发布 SDK、未运行完整 tools/八组或 Flutter/设备流程。R12/R13 等仍待 review。
+
+## R10 关闭与回归（2026-12-04）
+
+用户授权解决 R10 并增加回归。复核当前数据流确认：R04 已将解析后的 root-package 直接交给上游 DartNativeAssetsBuilder，保留 hooks 图、link 与资产打包；source-only Compiler/Project 不再选图，不要求再经公共 BuildRequest 传递根包。本轮没有修改工具运行时行为，也不需要重建 dm/VM 或发布 SDK，沿用已验证 R09 候选。新增默认 tools 专项 verify_cli_root_package.dart，以离线双根包 workspace、传递/dev/无关依赖和真实 C 动态库验证根包选择、覆盖、bin/lib/test/包外入口、符号链接路径拼写、精确资产清单及主/子 isolate 与搬移后运行。上游 path.canonicalize 为路径文本规范化，不解析符号链接物理归属；保持这个规则。测试每例清空 hooks 缓存并逐一核对 build/link markers，避免缓存掩盖错误。证据汇总在 build/tests/r10-maintenance/verification.json。
+
+最终验证：R10 专项 65、Native Assets 53、CLI bundle/install 71，共 189 项通过；临时源码变异成功触发根包丢失检测。完整性检查 252 输入/121 vendor 包/4838 实现文件通过；38 个工具 bin/lib 源码仍匹配 R09 候选，发布 SDK 1117 清单文件及主程序哈希未变。清理约 3.91 GiB 任务中间物，清理后启动/帮助通过；未发布 SDK、未跑完整 tools/八组或 Flutter/设备流程。
+
+## R09 修复（2026-12-04）
+
+用户授权修复 R09 并增加回归。compile 全部格式继承上游命令 parser/帮助，kernel 完整保留原命令流程，0010 只为内部 generateKernelHelper 添加默认 null 的 process runner；嵌入时调用同一 dm 的 gen_kernel，finally 清除回调。native/wasm 复用 handleRecordedUses，JS 保留原预检；锁定版本 record-use 默认已开，另测试关闭时的门槛。恢复校验顺序/输出流与 Wasm Generated/standalone 信息。JIT 训练采用同一 dm 的链接 VM 子进程，复用原 runProcess 的输出转发；depfile 由训练 VM 在成功时写，源码依赖先私存后合入，失败不改写现有文件，保留转义和 Kernel 输入语义。测试对照原 DartdevRunner/命令（仅重定位 SDK/启动器），覆盖真实静态/包依赖、动态 Kernel isolate 和快照执行，明确不代表独立原版二进制全量对照。最终测试和清理记录见 build/tests/r09-maintenance/verification.json，候选 build/tests/r09-maintenance/sdk；未发布 SDK。R11 动态 .dart frontend/调试能力、R12 目标及 R13 其他参数归属仍保留原 review 状态。
+
+最终验证：R09 专项 187、测试组 import 入口 14、compile 68、原版参数 38、Native Assets 53、R06 42、R08 42，共 444 项通过。补丁 12 项、恢复 20 项（跳过 1）、源码完整性 251 输入通过。最终候选 SHA256 为 `11ae352bc756d900622994303f8ab51bbb04baed5c7eb9dc7cbd9e81223a016b`。已清理约 6.55 GiB 逻辑大小的本轮中间物，保留候选与小型证据；清理后启动/帮助通过，发布 SDK 全清单/主程序无变化。
+
+## R08 修复（2026-12-04）
+
+用户确认默认内置优化、显式 --wasm-opt 执行外部程序，并授权修复/测试。Wasm 包装器复用原 generateWasm 与 IO；0009 patch 仅增加逐次可选 IO/process runner 注入，不传时保持原逻辑。恢复 verbose/dry-run/CFE crash 文本、输出流及退出码；optimizer/IO 异常保留未捕获异常形式及 255，不被 dm 顶层改为 1。默认仍用已链接 Binaryen，显式路径/URI（含 compile wasm -E）按原 Process.run/argv/输出捕获/Pool 执行，不下载、不回退内置。R08 专项 52 项、R06 专项 53 项、compile 68 项通过；R08/R06 分别 5/11 个普通 Wasm 产物在 Node 实际运行，4 个延迟模块在 1/2/-1 限制下实测最大并发 1/2/4。旧 R07 候选在 verbose 对照及外部选择两项专项分别失败，证明可防回归。补丁 12 项、恢复测试 20 项（跳过 1）、源码完整性 249 输入通过。候选 build/tests/r08-maintenance/sdk，汇总 build/tests/r08-maintenance/verification.json；原始归档/vendor 指纹、VM/native runtime/ABI/平台/档位不变，未发布 dist（1118 项全清单/主程序哈希未变）。已清理解包 bootstrap、重复编译与测试产物，只保留候选和小型证据。未运行完整 tools/八组、浏览器延迟加载、Flutter/设备流程，R09/R11 等仍待 review。
+
+## R07 修复（2026-12-04）
+
+用户已授权修复 R07 并添加测试。SDK shell 原样转发 argv，C host 按原版 AOT runner 边界定位规范 SDK 服务路径；0008 driver-only 可选回调仅提供已链接 dm 的快照缓冲区，原版 runner 负责 VM flags/启动/关闭，普通外部 AOT 加载器保留。dm dart/dartdev 识别服务后 execv 替换为同一 dm，保留 PID/stdio/环境和 dart 错误诊断/退出码；LSP/前端进程工厂完整保留 runner argv。原版 AOT 不支持的 -- 分隔及分离 VM 参数值继续拒绝，不新增 VM/runtime/C API/ABI/平台能力。正常源码构建和 --reuse-native 均重建该 driver，恢复缓存输入随之更新；实际完成离线 driver-only 重建，未重新编译 VM 或整套发布 SDK。新增默认 tools 专项 87 项、真实服务传输 38 项、compile 68 项、前端 22 项通过；真实 GC 开关、退出清理及 depfile 证明参数实际生效。patch 12 项、恢复测试 20 项（跳过 1 项）、源码完整性 247 输入通过。相同专项在旧 R06 候选遇到有效服务 VM 前缀时以 255 失败。汇总 build/tests/r07-maintenance/verification.json，候选 build/tests/r07-maintenance/sdk；dist 全清单哈希未变，bootstrap/重复编译/测试缓存已清理。R11 JIT 调试、其余 R 项、完整 tools/八组及 Flutter/设备流程不据此宣布完成。
+
+## R06 修复（2026-12-04）
+
+用户已授权修复 R06 并添加测试。底层 dart2wasm 使用锁定上游选项声明解析参数边界，仅在 platform/libraries-spec 都未显式提供时补 SDK 默认 platform；显式值、重复同项的最后值、双项互斥及错误继续交给原 parser/compiler。标准 dart compile wasm 仍按上游选择普通/standalone platform，-E libraries-spec 与其冲突属于上游行为。新增 verify_wasm_sdk_options.dart 接入默认 tools，禁网对照锁定上游源码并验证实际 Wasm 产物、选项值/-- 边界及优化/延迟模块；Node 为可选执行验证。本轮专项 53 项（其中 11 个 JS-hosted 产物在 Node 实际运行）、既有 compile 68 项通过；旧 R05 候选在上游成功后的同一 libraries-spec 用例退出 64，证明测试可捕获旧缺陷。源码完整性覆盖 244 项输入。汇总见 build/tests/r06-maintenance/verification.json，候选为 build/tests/r06-maintenance/sdk；复用既有 runtime/资源，不改 VM、ABI 或平台，不发布 dist。已清理解包资源、重复编译目录和临时产物，保留候选及小型证据。R08 的日志/dry-run/优化器选择仍待 review，未运行完整 tools/八组或 Flutter/设备流程；standalone 仅验编译产物。
+
+## 宿主 JIT 能力补充复核（2026-12-04）
+
+当前不能完整支持原版 JIT 工具能力。R05 候选的十九次禁网探针确认普通源码/断言/函数 isolate、Kernel/JIT snapshot 可用；调试/VM Service 仍被 Product 配置及封装限制。重要修正：基础 mirrors 实际在 Kernel/JIT snapshot 与包名缓存运行中可用，直接源码入口因 no-support-mirrors 失败，不能笼统归为 VM 底层缺失。Isolate.spawnUri 运行 .dart 缺 frontend，运行 .dill 成功。DAP/DDS 已有测试对接 Profile AOT，不能替代 JIT 调试/重载验收。详见 [JIT 状态](JIT-CAPABILITY-STATUS.md) 及 build/tests/jit-capability-review/verification.json。探针源码/产物已清理；未修改实现、重建或发布 SDK，当时 R11/R07/R09/R13 仍需后续 review；R07 后续进展见本文最新记录。
+
+## R05 修复（2026-12-04）
+
+用户已授权修复 R05 并添加测试。完整 dm 和最小 bootstrap 的原版 gen_kernel 入口改为 runGenKernel；末项 --batch 进入锁定上游 kernel batch_util 的 stdin/逐项响应循环，正常返回的成功/编译错误/用法错误后重建全局 AST 调试名字表。异常继续由上游循环报告 CRASH，空行/EOF/分词/汇总遵循上游；内部 compileKernel 及每程序 Kernel pipeline 保持单次调用。新增 verify_gen_kernel_batch.dart 接入默认 tools，与锁定上游 gen_kernel 源码对照真实交互协议，读取及执行 Kernel 验证选项隔离，并观察名字表重置和 wrapper/bootstrap 维护入口。专项 30 项、compile 68 项、Kernel pipeline 42 项、源码完整性检查（243 输入）全部通过；修复前 R04 候选在新增测试中因 --batch 未识别失败。不改 native runtime/VM/ABI/平台，不发布 SDK 或 bootstrap 二进制。已清理解包资源及测试中间产物，保留候选和小型证据；汇总见 build/tests/r05-maintenance/verification.json。未运行完整 tools/八组或设备/Flutter 全流程。
+
+## R04 修复（2026-12-04）
+
+用户已授权修复 R04 并增加测试。已恢复 run/test 的原版 native/data assets 开关、源码 native_assets.yaml 发现、kernel/JIT 和 AOT compile 各自上游 hooks 条件；build cli/install 复用上游 builder/build/link/bundling 并保留 root-package。实际 AOT bundle 暴露 dm embedder 缺少 NativeAssetsApi 回调，已按上游在 isolate group 创建后注册，按 group 的规范文件路径解析相对动态库；不改 VM/C ABI、不新增平台/档位。prepare.dart 与 rebuild_core.py 同步纳入锁定 native_assets_api_impl.cc，公开 Project/build()/dmr 不开放 hooks 绕过开关。在 build 内重编既有五平台双档 dm core，保留原有上游 VM 机器码；候选 SDK 未发布，dist 未改。新增 verify_native_assets.dart 接入默认 tools，原 tests 的 hooks 拒绝预期已修正。真实 C 动态库、主/子 isolate、test、bundle 搬移/根包/多入口、安装及失败传播等 53 项专项全部通过，修复前候选在新增测试中失败。最终候选同时通过 compile 68 项、CLI bundle 71 项、run 43 项、R03 断言 90 项、dm build 56 项参数/19 条命令及宿主 runtime 65 条命令；十份 runtime 归档通过哈希、关键符号和单 VM 检查。源码完整性检查通过。已清理本轮解包资源和测试中间产物，保留候选及小型证据；未做移动设备/Flutter 全流程或完整 tools/八组验收。汇总见 build/tests/r04-maintenance/verification.json，最终范围见问题列表 R04。
+
+## R03 修复（2026-12-04）
+
+用户已授权修复 R03 并添加防回归测试。原版 exe/aot-snapshot/build cli 的 --enable-asserts 已贯通到前端和原版 gen_snapshot，缺省仍关闭。build cli 使用共享 Compiler 的原版内部入口；public BuildRequest/build()/dmr 继续保留断言限制。实际 Product runtime 探针已确认断言可以在主/子 isolate 中执行，不需要 runtime enable_asserts 配置，不修改 native/runtime ABI、不新增 Debug 库。新增 verify_aot_assertions.dart 并接入默认 tools，旧 compile/CLI bundle/exe 测试不再把拒绝原版断言当作正确行为。build 内最终候选通过 R03 专项 90 项、compile 68 项、CLI bundle 71 项、R02 专项 38 项、dm build 56 项参数检查/19 条命令及源码完整性检查；修复前候选不能通过新增专项。Android arm64 Release 交叉编译通过，AVD 配置缺失，未完成设备运行及 Flutter/APK 全流程。已清理解包资源和本轮测试中间产物，保留候选与小型证据；dist 未修改，未运行完整 tools/八组验收。汇总见 build/tests/r03-maintenance/verification.json，范围见问题列表 R03。
+
+## R02 修复（2026-12-04）
+
+用户已授权修复 R02 并添加回归测试。原版 compile 的四种 native 格式不再进入 dmr flags/define 策略，exe 使用共享 Compiler 的内部原版入口；公共 build() 与 dmr 保留产品校验及 ABI/资源校验。额外参数放在默认值之后，不再强制 no-support-mirrors；上游自身不支持的组合仍由 CFE/native CLI 判断。原版 AOT 改为同一 dm 程序子进程调用已链接原版 gen_snapshot CLI，因为定制可返回后端在 strip/debug/VM 参数组合下出现了直接原版 CLI 不存在的产物崩溃，且其手写 parser 不具备完整原版语义。dm 专属构建继续使用进程内后端。本次不修改 native runtime，不联网、不发布 dist。新增 verify_compile_options.dart 并归入默认 tools，测试实际编译/执行四种产物和公共 API 负例。最终候选通过 R02 专项 38 项、既有 compile 67 项、dm 专属 build 56 项参数检查/19 条命令、R01 前端 22 项与离线源码完整性检查；修复前用例失败。证据见 build/tests/r02-verified-final、r02-compile-final、r02-build-final、r02-frontend-final、r02-maintenance。已清理解包资源、重复工具编译目录及测试二进制，保留候选和小型记录；未重跑 Flutter/APK 全流程。
+
+## R01 修复（2026-12-04）
+
+用户已明确授权先修 R01 并添加防回归测试。维护源码已移除 frontend 的 platform/mirrors/product 强制覆盖，resident 上游 patch 仅重定位 SDK；未改变其他 R 项策略。包缓存标记升级至 dm-linked-jit-v2，旧策略产物自动失效。新增 verify_frontend.dart 并接入默认 tools，verify_run_analyze.dart 增加旧缓存用例。使用已发布 runtime/后端在 build 内重编 dm 工具进行验证，未构建新 native runtime、未发布新 SDK。检查包含本地 Flutter patched platform 的 dart:ui Release AOT 编译；这不代表 APK/设备全流程已完成。旧发布 SDK 仍有 R01，FM 正式构建要等修复版成品发布。最终候选前端专项 23 项（含 Flutter dart:ui Release AOT）、运行/缓存专项 43 项、patch 11 项与源码完整性检查通过；旧 SDK 回归断言失败，证明测试能捕获原问题。证据见 build/tests/r01-verified、r01-run-final 和 r01-maintenance；本轮解包和重复编译中间目录已清理。实际测试证据和路径以本轮复核列表为准。
+
+## 原工具封装审计（最新进展）
+
+用户确认新约定：dm 专属命令和业务构建/嵌入 API 保留产品限制，不得扩散到集成的原版工具；底层 VM/后端确实缺失的能力单列 review，不自动新增目标 Debug runtime、平台或改变 VM 架构。权威边界见[新约定](ORIGINAL-TOOL-CONTRACT.md)，按此重新梳理的 15 项问题/候选见[复核列表](ORIGINAL-TOOL-ISSUES.md)。此前 74 次探针和两次 JIT 断言验证沿用，本轮补充五次禁网边界探针：未引用 hooks 也会被 compile kernel 拒绝，显式 product=true define 仍被 dmr validator 拒绝。已确认宿主 Product JIT 可启用 Dart assert；上游 compile kernel 默认也用 Product platform，不能只据此判回归。实际问题包括 frontend 覆盖、共享 validators/hooks/AOT 断言策略扩散、gen_kernel batch 遗漏、Wasm 和 snapshot 路由缺陷，另列宿主 JIT/目标能力缺口与待对照项。原八组验收不能证明原工具全量兼容。初次审计只更新文档/文本证据。当前 R01、R02、R03、R04、R05、R06、R07、R08 已授权修复并通过各自回归，其他项仍先一起 review；已发布 SDK 尚未包含修复，Flutter Android 全流程尚未恢复验证。
 
 ## 最新发布与验证范围
 
-唯一维护源码工程为 `dm-offline/`，设计说明在 `docs/`；旧 Go/Godot 工程属于父工作区，当前不触碰。
+Dart SDK 维护源码工程为 `dm-offline/`，设计说明在 `docs/`；旧 Go/Godot 工程属于父工作区，当前不触碰。
+
+2026-12-03 正在实施 [fm-offline](../fm-offline/README.md)：官方 Flutter 3.44.9 + dm 锁定的 Dart 3.14.2，Android arm64-v8a + iOS 真机 arm64，仅 Release。Flutter 独有依赖采用已导入的固定版本，共享依赖仅保留 dm 锁定的单份物料，不联网、不读取参考工程。
+
+用户已批准 Flutter 侧 VM snapshot API 迁移，保存为 0005 patch；0006/0007 引用 dm runtime 归档和集成 gen_snapshot；0011 保留 dm 为唯一 bundled C++ 提供者。用户最新决定统一采用 Flutter 的 libc++ ABI namespace `__fl`，此前临时采用 `_d` 的 0012-dm-cxx-abi-config-path.patch 已撤除。dm 已正式新增 runtime patch 0007，并在资源准备、缓存复用和 FM 成品选择中检查 ABI 元数据。本次 dm 全量离线原生重建、SDK 生成和默认八组验收全部完成，新成品已发布到 `2026-12-03_21-59-27-991/dart-sdk`。新 Android/iOS/OHOS Release 合并 runtime 归档均含 `std::__fl` 定义、不含 `std::_d` 定义；Android/iOS 使用 Flutter 原配置的编译探针通过。Android/iOS arm64 Release Engine 动态库均已成功链接；不能将旧 `_d` 探针当作新成品验收。
+
+FM 始终只消费 `dm-offline/dist` 中通过校验的已发布 SDK，缺失或 ABI 不符即失败，绝不隐式重建 dm。旧发布目录保持原样；FM 已选中新发布 SDK，三组 GN 配置再次通过。集成 frontend 强制覆盖 Flutter platform 的独立行为问题已复现，见 [REVIEW-002](../fm-offline/docs/REVIEW-002.md)，已于 2026-12-04 获授权并修复维护源码，但尚未发布修复版 SDK；本段所述 ABI 发布本身不包含前端修复。
+
+源码 VM 目标已从目标 Engine 链接闭包移除；目标必须只有一份 VM。三组 GN 配置、两端八个 VM 接口对象和 Android Flutter platform Kernel 曾通过，单 VM 生命周期、SDK/Tools/前端/离线 Pub 与 Gradle 闭包、打包及真机验收仍未完成。主机 CLI 在启动 dm host VM 前选择目标后端，不代表已证明宿主二进制的严格实现数量。后续新增实际源码或工具行为修改仍须先 review；构建版本、路径及不改变语义的脚本调整可直接改并保存 patch。
 
 | 项目 | 当前记录 |
 | --- | --- |
-| 最新已发布 SDK | `dm-offline/dist/2026-12-02_13-57-47-501/dart-sdk/` |
+| 最新已发布 SDK | `dm-offline/dist/2026-12-03_21-59-27-991/dart-sdk/` |
 | Dart 基线 | 3.14.2，revision `00891b1a251ec6b56a9819c6e2fedad7a9de5372` |
 | C ABI / 内部协议 | ABI 8 / protocol 4 |
-| `bin/dm` SHA-256 | `61be94e757aa82d032dcd573ca813dda8ccb2d4b6f31cc3b6571fc6c745d20ac` |
+| `bin/dm` SHA-256 | `348f53e9a11a01c9df58f7d6da3f15216d13e06624b6622d47916ac2ffe310e7` |
 | `bin/dm` 大小 | 136,546,176 bytes |
 | 发布索引 | `dm-offline/build/metadata/publication.json` |
-| 发布时的详细记录 | `dm-offline/build/metadata/distributions/2026-12-02_13-57-47-501/` |
+| 发布时的详细记录 | `dm-offline/build/metadata/distributions/2026-12-03_21-59-27-991/` |
 | 默认验收汇总 | `dm-offline/build/tests/default/verification.json` |
 
 发布的 `package.json` 与默认验收汇总记录同一 dm 哈希，source、patches、smoke、tools、aot、layout、minimal、ohos 八组均通过。最新产品已包含命令帮助与简写、`.dmsym` / `dmr symbolize`、混淆默认值、Kernel pipeline 选择器和报告、工具链自动发现，以及 3.14.2 的 macOS 子进程路径修复。此前 `build/tests/pipeline-options/dart-sdk/`、`dmsym-sdk/` 等临时 SDK 不再作为当前入口。发布完成后 `build/sdk/` 已删除，使用上述 dist 目录。
 
-3.14.2 升级先从新源码重建原生模块，记录在 `build/metadata/distributions/2026-12-02_12-44-09-792/source-build.json`；最新发布的 `source-build.json` 记录 `native_commands_reused=true`，复用同一新源码锁和维护输入下已校验的原生命令归档，不表示再次全量编译所有命令。构建阶段及验收组是否复用由 `build/metadata/resume/` 的内容指纹记录。
+本次 ABI 调整全量重建原生模块，最新发布的 `source-build.json` 记录 `native_commands_reused=false`。默认八组验收均针对新 `bin/dm` 哈希通过，包括 Android/iOS 双档最终交叉链接和 macOS 执行；OHOS 双档 archive/exe/FFI 最终链接通过，未执行设备运行。构建阶段和验收组复用由 `build/metadata/resume/` 内容指纹记录；本次空间清理已删除该缓存。
 
 最新默认验收包含 macOS 实际执行、四目标双档 AOT 构建及 OHOS 双档 archive/exe/FFI 最终链接，OHOS 报告为 `device_execution=false`。3.14.2 升级另有 Android ARM64 和 iOS ARM64 Simulator 的 Profile/Release 四组应用运行通过，记录在 `build/tests/upgrade-3.14.2-devices/verification.json`；其 dm 哈希为 `c58df0a79ad1cbe7ab5a5791c729e48e37028b77fb662e92930bd6dba7cbcd0c`，与最新发布不同，不能写成最新二进制重新完成设备验收。此前 OHOS 模拟器执行发生在 2026-11-28，亦不替代最新版本的设备运行。
 
 iOS 真机签名和运行、16 KiB 真机、OHOS 真机签名/安装及长时间压力测试仍待验证。当前 macOS 子进程路径回归运行于 macOS 27.2.1，不能替代上游问题涉及的 macOS 26 之前系统验证。更多范围见 [平台状态](CROSS-PLATFORM-STATUS.md)和 [OHOS](OHOS.md)。
+
+2026-12-03 按用户要求清理空间：已删除 dm/FM 的展开源码与工具链副本、对象文件、Stage1/Stage2、解包资源、重复测试二进制和续建缓存。保留 required、所有 dist、发布时的详细记录、日志和默认验收 verification.json 汇总。FM 两端已链接 Engine 及少量生成资源移至 `fm-offline/build/artifacts/fm_android_release_arm64/` 与 `fm-offline/build/artifacts/fm_ios_release_arm64/`，哈希和当前位置见 `fm-offline/build/metadata/engine-final-abi.json`，清理清单见 `fm-offline/build/metadata/cache-cleanup.json`。后续 FM 先运行 `./build.sh configure --target all` 从本地离线归档恢复；旧 Ninja 输出目录和 dm 的阶段/验收缓存已不可复用。上述产品仅证明原生链接通过，仍非完整 Flutter SDK。
+
+2026-12-03 用户随后要求继续构建 Engine：已从清理后的离线物料恢复并通过 `fm-offline/build.sh engine --target all` 完成 Android arm64 Release 的 libflutter.so、embedding/native JAR，以及 iOS 真机 arm64 Release 的 Flutter.framework / Flutter.xcframework；两端 platform Kernel 与集成 gen_snapshot 包装入口通过。产物在 `fm-offline/build/artifacts/fm_android_release_arm64/` 和 `fm-offline/build/artifacts/fm_ios_release_arm64/`，目录 manifest 和 engine-final-abi.json 记录现行哈希。JAR 内库哈希、XCFramework 真机 arm64/Release、三项关键 VM API 各定义一次检查通过。新增构建补丁 0014 以 shlex.quote 替代 Python 已移除的 pipes.quote；未修改实际 Engine/VM/前端行为。Engine 入口会在验收并保存产物后自动删除对应 Ninja 输出和对象缓存；此次亦已清理，源码/工具 workspace 为下一步 SDK 对接保留。产物包装器仍依赖当前 dm SDK 路径，完整 Flutter SDK、App 构建和真机生命周期仍待完成，REVIEW-002 保持未授权。
 
 ## 工程与构建
 
@@ -39,9 +251,9 @@ iOS 真机签名和运行、16 KiB 真机、OHOS 真机签名/安装及长时间
 
 宿主为 macOS arm64；完整 Xcode、Android NDK、OHOS Native SDK、Git、Python >=3.10、Ninja >=1.12、CMake >=3.16.3 使用宿主安装，GN 固定携带。默认及 `--reuse-native` 均预检完整 Xcode、三个 Apple SDK、NDK 和 OHOS Native SDK；复用模式跳过 GN/Ninja/CMake 与维护用 LLVM 检查。缺失、版本或配置问题逐项报告安装/修复方法，不自动安装。
 
-源码锁定 Dart 3.14.2、Binaryen 133 revision `1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d`，另有 29 份 DEPS 依赖，共 30 份依赖源码归档。`required/sources.lock.json` 保存提交及归档哈希，`required/metadata/upstream.json` 保存版本，`required/metadata/vendor.json` 保存 121 个依赖包的原始路径、离线元数据与文件哈希。依赖源码在 workspace 阶段还原至 `build/vendor/`，required 不重复保存展开副本。当前 `required/offline.json` 索引 236 项输入；维护文件修改后同步其中对应哈希。无全局代理配置修改。
+源码锁定 Dart 3.14.2、Binaryen 133 revision `1c0c9f3836e858e01c4f94ac2e5a936d16a6ba1d`，另有 29 份 DEPS 依赖，共 30 份依赖源码归档。`required/sources.lock.json` 保存提交及归档哈希，`required/metadata/upstream.json` 保存版本，`required/metadata/vendor.json` 保存 121 个依赖包的原始路径、离线元数据与文件哈希。依赖源码在 workspace 阶段还原至 `build/vendor/`，required 不重复保存展开副本。当前 `required/offline.json` 索引 237 项输入；维护文件修改后同步其中对应哈希。无全局代理配置修改。
 
-五份 Dart 工具 patch 覆盖 9 个文件，OHOS 的 `dart-runtime` 组件另有一份 patch 覆盖 3 个 GN 文件；Binaryen 有一份成功退出改返回 patch。补丁严格校验基线、patch 和输入/输出哈希，仅应用到构建副本，不改写原始归档。独立 C++/Dart 适配、生成配置及升级检查见 [patches README](../dm-offline/required/patches/README.md)。源码构建身份记录实际维护代码与 patch 哈希。
+五份 Dart 工具 patch 覆盖 9 个文件，`dart-runtime` 组件另有 OHOS patch 覆盖 3 个 GN 文件和 libc++ ABI patch 覆盖 1 个配置文件；Binaryen 有一份成功退出改返回 patch。补丁严格校验基线、patch 和输入/输出哈希，仅应用到构建副本，不改写原始归档。独立 C++/Dart 适配、生成配置及升级检查见 [patches README](../dm-offline/required/patches/README.md)。源码构建身份记录实际维护代码与 patch 哈希。
 
 Bootstrap 种子当前 99,069,536 bytes，约 94.5 MiB；链接资源为 `required/tools/bootstrap/resources.tar.xz` 与 `resources.json`，构建时解包到 `build/resources/bootstrap/`。资源包含五目标双档 runtime 和十一个原生命令静态库，原生 DWARF 保留；两份重复 platform Kernel 从标准路径恢复，两个未使用的内部头文件不收录。SDK 产品通过 `-link-tools` 构建，不含 `__dm_resources`，直接读取相邻 SDK 数据；产品及用户业务构建不需要维护端 Python/GN。
 
@@ -49,7 +261,7 @@ Bootstrap 种子当前 99,069,536 bytes，约 94.5 MiB；链接资源为 `requir
 
 ## 公共构建 API 与产物
 
-官方 `dart compile exe` 支持且不与既定产品设计冲突的能力均由公共 API 承接。`package:dm/build.dart` 提供有类型的 `BuildRequest`、`MainBehavior` / `ExportBehavior` 和 `ExecutableEmitter` / `ArchiveEmitter`，独立于 CLI 解析。支持源文件或已链接 Kernel、defines、实验、depfile、recorded uses、三组 flags，以及精确输出/符号路径。`MainBehavior` 可与静态库组合，自定义 host/emitter 可复用公共编译链。见 [行为 API](BUILD-BEHAVIOR-API.md)和[能力审计](EXE-CAPABILITY-AUDIT.md)。
+原版 `dart compile exe` 保持上游契约，不能因复用 dm 公共 API 而继承业务限制；现有策略扩散仍待修复。`package:dm/build.dart` 提供有类型的 `BuildRequest`、`MainBehavior` / `ExportBehavior` 和 `ExecutableEmitter` / `ArchiveEmitter`，独立于 CLI 解析。支持源文件或已链接 Kernel、defines、实验、depfile、recorded uses、三组 flags，以及精确输出/符号路径。`MainBehavior` 可与静态库组合，自定义 host/emitter 可复用公共编译链。见 [行为 API](BUILD-BEHAVIOR-API.md)和[能力审计](EXE-CAPABILITY-AUDIT.md)。
 
 目标为 macOS、Android、iOS 真机、iOS Simulator、OHOS 的 arm64；`exe` 支持 macOS/Android/OHOS，iOS 使用 `c-archive`。五目标双档 runtime 和八套 snapshot 后端默认交付；所有后端运行在 macOS arm64 宿主，OHOS 使用 Linux ARM64 生成后端，iOS Simulator 复用 iOS 生成后端但使用独立链接 ABI。OHOS 的 `Platform.operatingSystem` 为 `linux`，系统 ABI 为 OHOS musl，不使用 Android Bionic。
 
@@ -91,7 +303,7 @@ language-server、debug-adapter（含别名）、devtools、development-service�
 
 main 经官方 `_startMainIsolate` 启动，不等待无活动端口的 Future；独立 host 等待 Timer/端口/IO 空闲后退出，支持 exit/exitCode，嵌入默认禁止 exit。`standalone.c` 只使用公共头，切分 `DART_VM_OPTIONS` 后交给公共 runtime 配置；`ArchiveEmitter` 不合入 C main。Profile 首次 session 前可配置进程内 VM Service，URI 含认证 token，session 关闭后服务保留；Release 不支持。六类 RPC 通过不代表完整 DevTools UI 或非空 CPU 采样。业务 runtime 仍拒绝自动启动配套 DDS/DevTools/DTD，SDK 的显式服务命令单独提供。
 
-根 Pubspec 的 `dart_mobile.libraries` 声明顶层/static 路由，签名从 Kernel 推导；不用 exports.json 或手写 parameters/returns，依赖工程声明不自动合并。标准 `executables` 驱动 exe 多入口。普通 FFI 和同程序业务子 isolate 保留；不支持 mirrors、Native Assets hooks、断点、热重载、动态加载另一个 AOT 程序或任意对象/实例/命名参数 C 调用。Flutter 只参考，字节码后置，不支持 Windows。宿主自行适配平台语言与事件循环，不交付 Kotlin/Swift/JNI/Looper/RunLoop 或 Godot wrapper。详见 [C SDK 设计](C-SDK-DESIGN.md)。
+根 Pubspec 的 `dart_mobile.libraries` 声明顶层/static 路由，签名从 Kernel 推导；不用 exports.json 或手写 parameters/returns，依赖工程声明不自动合并。标准 `executables` 驱动 exe 多入口。dm 专属业务 API 保留普通 FFI 和同程序业务子 isolate；不支持 mirrors、Native Assets hooks、断点、热重载、动态加载另一个 AOT 程序或任意对象/实例/命名参数 C 调用。这些业务限制不得作为原工具入口的统一禁令。Flutter 只参考，字节码后置，不支持 Windows。宿主自行适配平台语言与事件循环，不交付 Kotlin/Swift/JNI/Looper/RunLoop 或 Godot wrapper。详见 [C SDK 设计](C-SDK-DESIGN.md)。
 
 ## 测试与后续工作
 
@@ -102,3 +314,7 @@ SDK 维护测试入口在 `dm/test/`，Dart fixtures 和 C/平台宿主分别在
 手动重跑默认验收时，从离线根目录令 `DM_SDK` 指向已发布 SDK，执行 `"$DM_SDK/bin/dart" run build/workspace/test/run.dart --out build/tests/recheck`；Android/iOS 模拟器、应用和 OHOS 设备执行需显式选择。`verify_offline.dart` 检查禁网、空 Pub 缓存与禁止 SDK helper 执行下的自举，`--forbid-read` 可指定外部禁读目录。纯 Python 源码完整性入口为 `python3 -B dm/test/source_integrity.py`。具体操作见 [测试说明](../dm-offline/dm/test/README.md)。
 
 仍待完成：自动上游升级流程、体积分析命令、iOS/16 KiB/OHOS 真机范围验证，以及带版本/大小的原生命令函数指针表。后者计划替代 NativeCommands 的 `DynamicLibrary.process()` / dlsym，减少内部符号导出；业务 FFI 的显式名称导出仍保留。上述项目不能因已有交叉构建或模拟器通过而计为完成。
+
+2026-12-03 后续决定：用户要求统一使用 Flutter 的 libc++ ABI 形式，且必须回写 dm 离线构建流程。两份 __config_site 的唯一有效宏差异为 namespace，ABI_VERSION 均为 1。dm 已新增正式 runtime patch 0007 将 _d 改为 __fl，prepare.dart 输出 bundled_cxx_abi，reuse-native 校验配置并拒绝旧 bootstrap；FM 撤除 0012 的 _d 配置路径并校验新成品 __fl/v1。此 ABI 变更需要显式生成新 dm 产品，旧 dist 不改写；FM 仍不得自动重建 dm。REVIEW-002 前端 platform 行为问题尚未授权，保持未修改。
+
+本次 FM 另存 0012-single-boringssl-provider.patch 和 0013-dm-android-unwind-link.patch，分别移除目标 Engine 重复 BoringSSL 实现、显式引用固定 NDK 的 arm64 libunwind。最终 Android/iOS Release 动态库均在禁网沙箱链接成功，三个关键 VM API 各定义一次；记录见 fm-offline/build/metadata/engine-final-abi.json。无本任务构建进程继续运行。

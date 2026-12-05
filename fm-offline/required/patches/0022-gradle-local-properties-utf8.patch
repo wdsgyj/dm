@@ -1,0 +1,33 @@
+--- a/packages/flutter_tools/templates/app/android.tmpl/settings.gradle.kts.tmpl
++++ b/packages/flutter_tools/templates/app/android.tmpl/settings.gradle.kts.tmpl
+@@ -2,7 +2,7 @@
+     val flutterSdkPath =
+         run {
+             val properties = java.util.Properties()
+-            file("local.properties").inputStream().use { properties.load(it) }
++            file("local.properties").reader(Charsets.UTF_8).use { properties.load(it) }
+             val flutterSdkPath = properties.getProperty("flutter.sdk")
+             require(flutterSdkPath != null) { "flutter.sdk not set in local.properties" }
+             flutterSdkPath
+--- a/packages/flutter_tools/gradle/src/main/kotlin/FlutterAppPluginLoaderPlugin.kt
++++ b/packages/flutter_tools/gradle/src/main/kotlin/FlutterAppPluginLoaderPlugin.kt
+@@ -30,7 +30,7 @@
+         if (!settings.extraProperties.has(FLUTTER_SDK_PATH)) {
+             val properties = Properties()
+             val localPropertiesFile = File(settings.rootProject.projectDir, "local.properties")
+-            localPropertiesFile.inputStream().use { properties.load(it) }
++            localPropertiesFile.reader(Charsets.UTF_8).use { properties.load(it) }
+             settings.extraProperties.set(FLUTTER_SDK_PATH, properties.getProperty("flutter.sdk"))
+             assert(
+                 settings.extraProperties.get(FLUTTER_SDK_PATH) != null
+--- a/packages/flutter_tools/templates/module/android/host_app_ephemeral/settings.gradle.tmpl
++++ b/packages/flutter_tools/templates/module/android/host_app_ephemeral/settings.gradle.tmpl
+@@ -3,7 +3,7 @@
+ pluginManagement {
+     def flutterSdkPath = {
+         def properties = new Properties()
+-        file("local.properties").withInputStream { properties.load(it) }
++        file("local.properties").withReader("UTF-8") { properties.load(it) }
+         def flutterSdkPath = properties.getProperty("flutter.sdk")
+         assert flutterSdkPath != null, "flutter.sdk not set in local.properties"
+         return flutterSdkPath

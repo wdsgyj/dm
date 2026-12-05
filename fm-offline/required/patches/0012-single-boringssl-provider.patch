@@ -1,0 +1,38 @@
+--- a/engine/src/flutter/third_party/boringssl/BUILD.gn
++++ b/engine/src/flutter/third_party/boringssl/BUILD.gn
+@@ -7,6 +7,7 @@
+ import("//build/config/compiler/compiler.gni")
+ import("//build/config/sanitizers/sanitizers.gni")
+ import("//build_overrides/build.gni")
++import("//flutter/common/config.gni")
+ import("src/gen/sources.gni")
+ 
+ # Config for us and everybody else depending on BoringSSL.
+@@ -76,13 +77,22 @@
+ }
+ 
+ source_set("boringssl") {
+-  sources = rebase_path(all_sources, ".", "src")
++  use_dm_boringssl =
++      fm_dm_runtime_supplies_cxx && current_toolchain == default_toolchain
++  if (!use_dm_boringssl) {
++    sources = rebase_path(all_sources, ".", "src")
++  }
++  if (use_dm_boringssl) {
++    not_needed([ "all_sources" ])
++  }
+   public = rebase_path(all_headers, ".", "src")
+ 
+-  if (is_win) {
+-    configs += [ ":no_asm_config" ]
+-  } else {
+-    deps = [ ":boringssl_asm" ]
++  if (!use_dm_boringssl) {
++    if (is_win) {
++      configs += [ ":no_asm_config" ]
++    } else {
++      deps = [ ":boringssl_asm" ]
++    }
+   }
+ 
+   public_configs = [ ":external_config" ]

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "status": "Android-end-to-end-passed; iOS-native-packaging-blocked",
+  "review": "../docs/REVIEW-005.md",
+  "reason": "Android Unicode readers, Maven/tool closure, cold offline APK/AAB builds and arm64 emulator lifecycle passed. iOS SwiftPM nested sandbox remains.",
+  "source_change_applied": true,
+  "patch": "0022-gradle-local-properties-utf8.patch",
+  "review_gate_origin": "explicit-user-instruction",
+  "new_source_changes_require_review": true,
+  "sdk_complete": false,
+  "approved_history": [
+    {
+      "id": "REVIEW-001",
+      "status": "approved-and-applied",
+      "review": "../docs/REVIEW-001.md",
+      "source_change_applied": true,
+      "patch": "0005-dart-isolate-group-snapshots.patch"
+    },
+    {
+      "id": "REVIEW-004",
+      "status": "approved-applied-and-verified",
+      "review": "../docs/REVIEW-004.md",
+      "source_change_applied": true,
+      "patches": [
+        "0018-record-use-icon-tree-shaking.patch",
+        "0019-release-arm64-product-policy.patch",
+        "0020-authoritative-shared-pub-versions.patch"
+      ]
+    },
+    {
+      "id": "REVIEW-005-C",
+      "status": "approved-applied-and-verified",
+      "review": "../docs/REVIEW-005.md",
+      "source_change_applied": true,
+      "patch": "0021-analysis-lsp-utf8-content-length.patch",
+      "dm_runtime_changes": false
+    },
+    {
+      "id": "REVIEW-005-A-encoding",
+      "status": "approved-applied-and-verified",
+      "review": "../docs/REVIEW-005.md",
+      "source_change_applied": true,
+      "patch": "0022-gradle-local-properties-utf8.patch",
+      "dm_runtime_changes": false
+    }
+  ],
+  "dm_sdk_rebuilt": false,
+  "current_source_review": null
+}
