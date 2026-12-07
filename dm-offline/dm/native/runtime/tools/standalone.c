@@ -8,7 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "dm_runtime.h"
+#include "internal/dm_session.h"
 
 #ifdef __APPLE__
 #include <mach-o/dyld.h>

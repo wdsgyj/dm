@@ -20,28 +20,29 @@ Python 构建工具不在 clang-format 的处理范围。格式化工具不是 S
 
 | 文件 | 职责 |
 | --- | --- |
-| `runtime/core/include/dm_runtime.h` | 公共 C API、ABI、所有权和宿主线程约定 |
+| `runtime/core/include/dm_api.h` | 公共宿主扩展 API，复用 Dart 的类型、错误与生命周期约定 |
 | `runtime/core/src/dm_runtime.cc` | 进程生命周期策略、会话、请求/事件和宿主 pump；不调用 SDK 私有 bootstrap |
-| `runtime/core/src/dart_adapter.cc` | 固定 Dart 版本的初始化、IO/VM 回滚、标准库、root/child isolate、Profile service 适配 |
+| `runtime/core/src/dm_api.cc` | 固定 Dart 版本的私有宿主支持、标准库、Native Assets、服务及分阶段清理 |
+| `runtime/core/src/dart_adapter.cc` | 基于 DM_* / Dart_* 的内部工具/会话策略，标准 main、root/child、退出动作 |
 | `runtime/core/src/process_initialization.cc` / `icu_data.cc` | 启动线程信号和固定 ICU 数据注册 |
 | `runtime/core/src/c_executor.cc` | C 宿主 executor、wake token 注册与失效 |
 | `runtime/core/src/task_runner.cc` | 回调/超时线程、排空或取消任务、join |
 | `runtime/core/src/runtime_arguments.cc` | 独立宿主 argv 到公共配置的转换 |
-| `runtime/tools/standalone.c` | 可选独立宿主；通过公共 API 驱动会话和最终 shutdown |
+| `runtime/tools/standalone.c` | 可选独立宿主；通过内部 session 策略驱动会话和最终 shutdown |
 | `commands/backend.cc` | SDK 内置编译器后端入口，与业务 runtime 宿主分开 |
 
 ## 初始化与退出如何阅读
 
-从 `dart_adapter::Initialize()` 开始，按调用顺序阅读：
+公开嵌入从 `DM_InitializeEmbedder()` 开始；内部工具从 `dart_adapter::Initialize()` 开始，按调用顺序阅读：
 
-1. `InitializeProcessSignals()` / `InitializeICU()` / `InitializeProcessIdentity()`：VM/IO 线程创建前的进程设置。
-2. `InitializeIO()`：设置 IO 选项并初始化上游 embedder；成功才登记 `io_ready`。
-3. `SetVMFlags()` / `InitializeVM()`：flags 与 VM 回调/初始化参数；成功才登记 `vm_ready`。
-4. `InitializeVMCallbacks()`：Profile 后置注册。VM flags、VM 初始化或后置注册失败都走 `RollbackInitialization()`，保留原始错误并附加回滚错误。
+1. `DM_InitializeEmbedder()`：封装进程信号/身份、ICU 与上游 IO；参数和字符串由扩展层保存。
+2. `DM_SetExitHook()`（可选）、`Dart_SetVMFlags()`、`DM_ApplyVMDefaults()`、`Dart_Initialize()`：adapter 保留命令策略与 VM owner。
+3. Profile 的 `DM_InitializeVMHooks()`：按原版规则注册服务流和 embedder information。
+4. 任何失败转入 `CleanupVMAndIO()`：先 Dart_Cleanup，再以实际 disposition 调用 DM_CleanupEmbedder。VM cleanup 失败保留 IO，终态不能重试擦除。
 
-adapter 的 `InitializationStage` 表示当前实际持有的资源：`empty → io_ready → vm_ready`。`CleanupVMAndIO()` 反向释放；VM cleanup 失败时停在 `vm_ready`，保留 IO。`Cleanup()` 只在持有资源时读取 IO 的退出码，再清理 VM/IO 和宿主明确配置的退出动作。
+扩展层的进程状态为 fresh/failed/ready/blocked/closed，isolate 初始化状态为 fresh/core_ready/ready/failed/shutdown。adapter 只记录自己直接调用 Dart_Initialize/Cleanup 的结果；不重复实现私有 bootstrap。
 
-`dm_runtime.cc` 的 `VMPhase` 表示公开 API 的进程生命周期，和 adapter 的资源阶段职责不同：
+`dm_runtime.cc` 的 `VMPhase` 表示内部 session 策略的进程生命周期，和 adapter 的资源阶段职责不同：
 
 ```mermaid
 stateDiagram-v2
@@ -72,3 +73,5 @@ stateDiagram-v2
 - 回调线程不执行最终 shutdown 的 self-join；宿主 wake 不得在 SDK 锁内同步重入 pump/session API。
 
 这些是已有同步协议，重构没有扩大锁区或改变回调线程。完整所有权、失败路径、平台验证和升级检查见仓库的 [初始化与退出流程](../../../docs/DM-RUNTIME-INITIALIZATION.md)。
+
+公共 API 与直接嵌入示例见 [扩展 API](../../../docs/DM-EXTENSION-API-DESIGN.md)。旧会话/RPC 声明位于 `runtime/core/include/internal/dm_session.h`，用于工具内部与兼容回归。c-archive 交付 `dm_api.h`、Dart 公共头文件和 `dm_program.h`，不交付旧 dm_runtime.h。

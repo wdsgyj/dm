@@ -1,5 +1,7 @@
 # 编译行为与宿主行为 API 设计
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 更新：2026-12-02。编译行为与宿主行为分离、公共 Kernel pipeline、工具链自动发现和 Dart 符号包已实现，API/平台回归纳入默认验收。当前基线为 Dart 3.14.2，公共 C 接口为 ABI 8 / protocol 4，旧产物需使用匹配 SDK 重建。对应能力清单见 [EXE-CAPABILITY-AUDIT.md](EXE-CAPABILITY-AUDIT.md)，最新发布及设备验证范围见 [当前上下文](CONTEXT.md#最新发布与验证范围)。
 
 ## 接纳原则

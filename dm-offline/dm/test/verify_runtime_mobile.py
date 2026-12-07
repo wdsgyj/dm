@@ -71,10 +71,11 @@ def main():
     sys.path.insert(0, str(PROJECT / 'native/tool'))
     from rebuild_core import restore_headers
     headers = restore_headers()
-    adapter = out / 'instrumented_adapter.cc'
-    adapter.write_text('void dm_test_io_cleanup();\n' +
-                       (CORE / 'src/dart_adapter.cc').read_text().replace(
-                           'dart::embedder::Cleanup()', 'dm_test_io_cleanup()'))
+    adapter = CORE / 'src/dart_adapter.cc'
+    extension = out / 'instrumented_extension.cc'
+    extension.write_text('void dm_test_io_cleanup();\n' +
+                         (CORE / 'src/dm_api.cc').read_text().replace(
+                             'dart::embedder::Cleanup()', 'dm_test_io_cleanup()'))
     installed_android, installed_ios = set(), set()
 
     try:
@@ -97,7 +98,7 @@ def main():
             cflags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-O2']
             base = [*cxx, '-std=c++20', '-Wall', '-Wextra', '-Werror', '-O2',
                     '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', '-DDART_PRECOMPILED_RUNTIME',
-                    '-DSUPPORT_PERFETTO', '-isystem', headers / 'runtime',
+                    '-DSUPPORT_PERFETTO', '-isystem', headers / 'runtime', '-isystem', headers / 'runtime/include',
                     '-isystem', headers / 'third_party/boringssl/src/include',
                     '-I', CORE / 'include', '-I', CORE / 'src']
             if android:
@@ -126,6 +127,7 @@ def main():
                 binary = folder / host
                 obj = folder / (host + '.o')
                 run([*cc, *cflags, '-I', main_archive.parent,
+                     '-I', resources / 'include',
                      *(['-DDM_TEST_STANDALONE'] if host == 'standalone' else []),
                      '-c', NATIVE / 'initialization_mobile_host.c', '-o', obj])
                 run([*cxx, obj, main_archive, *flags, '-o', binary])
@@ -238,15 +240,23 @@ def main():
             checks_obj.unlink()
 
             if mode == 'profile':
+                base += ['-DDM_RUNTIME_BUILD_ID=' + json.dumps(entry['build_id']),
+                         '-DDM_PUBLIC_HEADERS_ID=' + json.dumps(sdk['extension_api']['public_headers_id']),
+                         '-DDM_DART_REVISION=' + json.dumps(sdk['dart_revision']),
+                         '-DDM_TARGET_ABI=' + json.dumps(target)]
+                extension_obj = folder / 'instrumented_extension.o'
+                run([*base, '-DDart_SetServiceStreamCallbacks=dm_test_stream_callbacks',
+                     '-c', extension, '-o', extension_obj])
                 obj = folder / 'instrumented_adapter.o'
                 run([*base, '-DDart_SetServiceStreamCallbacks=dm_test_stream_callbacks',
                      '-DDart_Cleanup=dm_test_vm_cleanup', '-c', adapter, '-o', obj])
                 binary = folder / 'failure-test'
-                run([*base, NATIVE / 'initialization_failure.cc', obj, runtime, *flags, '-o', binary])
+                run([*base, NATIVE / 'initialization_failure.cc', obj, extension_obj, runtime, *flags, '-o', binary])
                 execute(binary, contains='POST_VM_ROLLBACK_OK')
                 execute(binary, ['invalid-flags'], 'PRE_VM_ROLLBACK_OK')
                 execute(binary, ['cleanup-failure'], 'VM_CLEANUP_FAILURE_RETAINED_IO_OK')
                 obj.unlink()
+                extension_obj.unlink()
                 binary = folder / 'task-runner-test'
                 run([*base, NATIVE / 'task_runner_shutdown.cc', CORE / 'src/task_runner.cc',
                      runtime, *flags, '-o', binary])
@@ -269,7 +279,7 @@ def main():
                     subprocess.run([str(llvm / 'llvm-strip'), '--strip-unneeded', str(binary)], check=True)
         proof['complete'] = True
         save()
-        adapter.unlink()
+        extension.unlink()
         print(f'DM_RUNTIME_MOBILE_PASS {len(checks)} checks', flush=True)
     finally:
         for package in installed_android:

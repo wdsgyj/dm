@@ -1,6 +1,8 @@
 # DM runtime 初始化与退出流程
 
-本文描述 dm 自定义 AOT 宿主的实际调用顺序，与 [审查记录](DM-RUNTIME-INITIALIZATION-AUDIT.md) 配套。入口为 `dm_runtime.h`；SDK 私有调用集中在 `dart_adapter.cc`。Release/Profile 共用流程，Profile 额外支持 VM Service 和诊断。原版 JIT 工具使用自己的上游宿主，不经过这套启动代码。
+本文描述 dm 自定义 AOT 宿主的实际调用顺序，与 [审查记录](DM-RUNTIME-INITIALIZATION-AUDIT.md) 配套。公共入口为 `dm_api.h`，SDK 私有调用集中在 `dm_api.cc`。`dart_adapter.cc` 使用公开 DM_* / Dart_*，保留下述工具内部会话策略；旧头文件已移为 internal/dm_session.h。Release/Profile 共用流程，Profile 额外支持 VM Service 和诊断。原版 JIT 工具使用自己的上游宿主，不经过这套启动代码。
+
+公共宿主的直接流程：DM_InitializeEmbedder → DM_ApplyVMDefaults / 宿主生命周期 callbacks → Dart_SetVMFlags / Dart_Initialize → 可选 DM_InitializeVMHooks → 创建 DM native contexts 与 Dart group/isolate → DM_SetupNativeAssets → scope 内 DM_InitializeIsolate / DM_StartMain → 宿主消息循环 → shutdown callback 调 DM_OnIsolateShutdown → cleanup callback 调 DM_OnIsolateCleanup → group callback 调 DM_OnIsolateGroupCleanup → Dart_Cleanup → DM_CleanupEmbedder。初始化前/清理后的错误复用 char* + free，scope 内错误复用 Dart_Handle。完整参数和失败所有权见 [扩展 API](DM-EXTENSION-API-DESIGN.md)。
 
 ## 责任边界
 

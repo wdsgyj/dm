@@ -10,7 +10,7 @@
 | `dm dart ...` 中的 compile、run、test、build cli、install 等 | 都属于原版工具空间；名称中有 build/test 不会因此变成 dm 专属命令 |
 | `dmr build/test/gen_snapshot/symbolize`，等价 `dm run ...` | 可以施加 dm 自身的目标/档位、业务 AOT、断言、hooks、反射、链接和产物约束 |
 | `dmr analyze/format` 及简写 | 虽在专属命名空间中，既有约定是原工具别名，继续保留对应原行为 |
-| `package:dm/build.dart` 与 `dm_runtime.h` | dm 专属构建/嵌入 API，可以保留其明确的能力边界；原工具包装器复用 API 时必须隔离策略，不能让这些边界改变原工具行为 |
+| `package:dm/build.dart` 与内部 `internal/dm_session.h` | dm 专属构建/嵌入 API，可以保留其明确的能力边界；原工具包装器复用 API 时必须隔离策略，不能让这些边界改变原工具行为 |
 
 原工具适配层可以改变内部调用和 SDK 定位方式以适应静态集成、可移动目录；仅当对外可观察行为与上游一致时才可视为兼容。`internal` 的名字也不能使标准 SDK 服务入口绕过此要求。
 

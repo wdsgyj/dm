@@ -177,7 +177,8 @@ class OfflineBuild:
                        ['build/vendor'], lambda: self.host_command('vendor'), source=True)
         self.state.run('bootstrap', self.inputs([
             'required/tools/bootstrap/resources.tar.xz', 'required/tools/bootstrap/resources.json',
-            'dm/native/tool/bootstrap_resources.py']), ['build/resources/bootstrap'],
+            'dm/native/tool/bootstrap_resources.py', 'dm/native/tool/offline_host.py',
+            'dm/native/runtime/core/include/internal/dm_session.h']), ['build/resources/bootstrap'],
             lambda: self.host_command('bootstrap'))
         self.state.run('workspace', self.inputs(['dm', 'dm/native/tool/offline_host.py',
                                                  'required/metadata/vendor.json']),
@@ -324,7 +325,7 @@ class OfflineBuild:
             return ['dm/native', 'required/patches', 'required/metadata', 'required/offline.json'] + [
                 str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.py')]
         if suite == 'tools':
-            return common + ['dm/test/verify_runtime_initialization.py'] + [str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.dart')
+            return common + ['dm/test/verify_runtime_initialization.py', 'dm/test/verify_extension_api.py'] + [str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.dart')
                              if path.name not in ('verify.dart', 'run.dart')]
         scripts = {'smoke': 'smoke.dart', 'aot': 'verify.dart', 'layout': 'verify_sdk_layout.dart',
                    'minimal': 'verify_minimal.dart', 'ohos': 'verify_ohos.dart'}

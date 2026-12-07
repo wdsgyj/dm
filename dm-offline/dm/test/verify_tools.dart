@@ -1,6 +1,8 @@
 // Verify statically linked commands while sandboxing out SDK helper execution.
 import 'dart:convert';
 
+import 'support.dart' show projectRoot;
+
 import 'verify_aot_test.dart' as aot_test;
 import 'verify_dartdev.dart' as dartdev;
 import 'verify_services.dart' as services;
@@ -651,6 +653,17 @@ printf '%s\0' "$@"
     resources.root,
     '--out',
     p.join(out, 'runtime-initialization'),
+  ]);
+  await run([
+    'python3',
+    '-B',
+    p.join(projectRoot, 'test/verify_extension_api.py'),
+    '--dm',
+    originalDm,
+    '--resources',
+    resources.root,
+    '--out',
+    p.join(out, 'extension-api'),
   ]);
   await build_analysis.main([
     '--dm',

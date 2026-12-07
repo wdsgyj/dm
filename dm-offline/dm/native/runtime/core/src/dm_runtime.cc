@@ -1,5 +1,3 @@
-#include "dm_runtime.h"
-
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
@@ -18,6 +16,7 @@
 #include "host_executor.h"
 #include "include/dart_api.h"
 #include "include/dart_native_api.h"
+#include "internal/dm_session.h"
 #include "task_runner.h"
 
 namespace {
@@ -127,8 +126,6 @@ struct Session : std::enable_shared_from_this<Session> {
 
   // Below are exclusively accessed on the selected loop's thread.
   Dart_Isolate isolate = nullptr;
-  Dart_PersistentHandle isolate_library = nullptr;
-  Dart_PersistentHandle drain_name = nullptr;
   Dart_Port port = ILLEGAL_PORT;
 
   // Caller holds lock; callback scheduling order is the event ordering.
@@ -331,12 +328,7 @@ struct Session : std::enable_shared_from_this<Session> {
   }
 
   void Drain(bool recover_unhandled = false) {
-    if (!drain_name) {
-      return;
-    }
-    auto result = dm::dart_adapter::DrainMicrotasks(
-        Dart_HandleFromPersistent(isolate_library),
-        Dart_HandleFromPersistent(drain_name));
+    auto result = dm::dart_adapter::DrainMicrotasks();
 
     // Direct Dart_Invoke errors bypass the VM's isolate error listener. After
     // an uncaught microtask, the SDK reschedules remaining microtasks; give the
@@ -360,14 +352,6 @@ struct Session : std::enable_shared_from_this<Session> {
             standalone, script_uri.c_str(), packages_uri.c_str()))) {
       return;
     }
-    auto library =
-        Dart_LookupLibrary(Dart_NewStringFromCString("dart:isolate"));
-    if (Error(library)) {
-      return;
-    }
-    isolate_library = Dart_NewPersistentHandle(library);
-    drain_name = Dart_NewPersistentHandle(
-        Dart_NewStringFromCString(dm::dart_adapter::DrainFunctionName()));
     auto core = Dart_LookupLibrary(Dart_NewStringFromCString("dart:core"));
     auto string_type = Dart_GetNonNullableType(
         core, Dart_NewStringFromCString("String"), 0, nullptr);
@@ -529,12 +513,6 @@ struct Session : std::enable_shared_from_this<Session> {
       // though the public API documents no current-isolate requirement.
       dm::dart_adapter::BeginClose(group);
       Dart_SetMessageNotifyCallback(nullptr);
-      if (isolate_library) {
-        Dart_DeletePersistentHandle(isolate_library);
-      }
-      if (drain_name) {
-        Dart_DeletePersistentHandle(drain_name);
-      }
       Dart_ShutdownIsolate();  // ports/IO notifications cannot outlive this
                                // session
       isolate = nullptr;

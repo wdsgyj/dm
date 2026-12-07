@@ -186,6 +186,8 @@ void main(Object? raw, [Object? message, int optional = 42]) async {
     jsonDecode(File(p.join(directory, 'uses.json')).readAsStringSync());
     if (mode == RuntimeMode.profile && target == 'macos-arm64') {
       final info = p.join(directory, 'service.json');
+      // Each process chooses a new port; a previous run's URI is invalid.
+      if (File(info).existsSync()) File(info).deleteSync();
       final process = await Process.start(
         binary,
         ['service'],
@@ -287,6 +289,55 @@ void main(Object? raw, [Object? message, int optional = 42]) async {
       obj,
     ]);
     final manifest = readJson(archive.artifacts.single.manifestPath);
+    if (File(p.join(include, 'dm_runtime.h')).existsSync() ||
+        Directory(p.join(include, 'internal')).existsSync()) {
+      fail('Archive exposes the internal session interface');
+    }
+    final publicSource = File(p.join(out, 'public-program.c'));
+    publicSource.writeAsStringSync('''
+#include "dm_program.h"
+int main(void) {
+  const void* volatile snapshots[] = {
+    dm_program_snapshot_data, dm_program_snapshot_instructions
+  };
+  return DM_GetApiVersion().major == DM_API_VERSION_MAJOR &&
+         snapshots[0] != NULL && snapshots[1] != NULL ? 0 : 1;
+}
+''');
+    final publicObject = p.join(out, 'public-program.o');
+    final publicBinary = p.join(out, 'public-program');
+    await run([
+      '/usr/bin/xcrun',
+      'clang',
+      '-std=c11',
+      '-Wall',
+      '-Wextra',
+      '-Werror',
+      '-isystem',
+      include,
+      '-c',
+      publicSource.path,
+      '-o',
+      publicObject,
+    ]);
+    await run([
+      '/usr/bin/xcrun',
+      'clang++',
+      publicObject,
+      archive.artifacts.single.path,
+      ...(manifest['system_link_flags'] as List).cast<String>(),
+      '-o',
+      publicBinary,
+    ]);
+    await run([publicBinary]);
+    final publicSymbols = await run([
+      '/usr/bin/xcrun',
+      'nm',
+      '-g',
+      publicBinary,
+    ]);
+    if (publicSymbols.contains('_dm_session_'))
+      fail('Public program linking pulled in the internal session runtime');
     await run([
       '/usr/bin/xcrun',
       'clang++',

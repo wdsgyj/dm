@@ -138,7 +138,7 @@ Future<String> aotTestCompilerFingerprint(String mode) async {
         'platform/vm_platform${mode == 'release' ? '_product' : ''}.dill',
       ),
       resources.path(runtime['archive'] as String),
-      resources.path('include/dm_runtime.h'),
+      resources.path('include/internal/dm_session.h'),
       resources.path('standalone.c'),
     ];
     final inputs = <String, Object?>{

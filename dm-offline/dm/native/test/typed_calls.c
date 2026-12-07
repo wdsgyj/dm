@@ -6,7 +6,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 /* Regression host: drive the executor and assert each typed reply. */
 static struct {

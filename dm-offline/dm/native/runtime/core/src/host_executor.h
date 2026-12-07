@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-#include "dm_runtime.h"
+#include "internal/dm_session.h"
 
 namespace dm {
 

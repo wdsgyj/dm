@@ -4,6 +4,7 @@
 Used by --reuse-native: reuse upstream/command machine code, never stale dm core
 objects. Headers come exclusively from the locked offline source archives.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -26,6 +27,12 @@ def digest(path):
 def run(args):
     subprocess.run(list(map(str, args)), check=True)
 
+def digest_public_headers(sdk):
+    headers = {name: digest(sdk / 'runtime/include' / name)
+               for name in ['dart_api.h', 'dart_native_api.h', 'dart_tools_api.h']}
+    headers['dm_api.h'] = digest(CORE / 'include/dm_api.h')
+    return hashlib.sha256(json.dumps(dict(sorted(headers.items())), separators=(',', ':')).encode()).hexdigest()
+
 def restore_headers():
     sdk = OUT / 'headers/sdk'
     lock = json.loads((ROOT / 'required/sources.lock.json').read_text())
@@ -47,10 +54,11 @@ def restore_headers():
                     raise RuntimeError('Invalid source member')
                 if not member.isfile():
                     continue
+                relative = name.as_posix()
                 if entry['id'] == 'dart-sdk':
-                    keep = member.name in patched_files or member.name == 'runtime/bin/native_assets_api_impl.cc' or (member.name.startswith(('runtime/', 'build/')) and member.name.endswith(('.h', '.inc'))) or member.name.startswith('build/secondary/third_party/libcxx/config/')
+                    keep = relative in patched_files or relative == 'runtime/bin/native_assets_api_impl.cc' or (relative.startswith(('runtime/', 'build/')) and relative.endswith(('.h', '.inc'))) or relative.startswith('build/secondary/third_party/libcxx/config/')
                 elif entry['id'] == 'third_party/icu':
-                    keep = member.name == 'flutter/icudtl.dat' or (member.name.startswith('source/common/unicode/') and member.name.endswith('.h'))
+                    keep = relative == 'flutter/icudtl.dat' or (relative.startswith('source/common/unicode/') and relative.endswith('.h'))
                 else:
                     keep = name.parts[0] == 'include'
                 if keep:
@@ -107,14 +115,31 @@ def cached_ohos():
                        'no OHOS path or enable option is required.')
 
 def main():
-    source = OUT / 'resources/bootstrap'
-    target = OUT / 'resources/rebuilt'
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', type=Path, default=OUT / 'resources/bootstrap')
+    parser.add_argument('--out', type=Path, default=OUT / 'resources/rebuilt')
+    parser.add_argument('--core-only', action='store_true', help='Keep verified command modules unchanged; rebuild only embedder/session objects.')
+    args = parser.parse_args()
+    source, target = args.source.resolve(), args.out.resolve()
+    if source == target:
+        raise RuntimeError('Source and output must differ')
     metadata = json.loads((source / 'sdk.json').read_text())
     for variants in metadata['runtimes'].values():
         for runtime in variants.values():
             if digest(source / runtime['archive']) != runtime['sha256']:
                 raise RuntimeError('Runtime archive checksum mismatch')
-    cache, ohos_info, ohos_proof = cached_ohos()
+    if args.core_only:
+        # Explicit source already contains all five verified runtime variants.
+        cache, ohos_info, ohos_proof = source, metadata, source / 'sdk.json'
+        lock = json.loads((ROOT / 'required/sources.lock.json').read_text())
+        revision = next(s['revision'] for s in lock['sources'] if s['id'] == 'dart-sdk')
+        if metadata['dart_revision'] != revision:
+            raise RuntimeError('Candidate resources differ from the locked Dart revision')
+        for entry in metadata['native_commands'].values():
+            if digest(source / entry['archive']) != entry['sha256']:
+                raise RuntimeError('Native command archive checksum mismatch')
+    else:
+        cache, ohos_info, ohos_proof = cached_ohos()
     if ohos_info['dart_revision'] != metadata['dart_revision']:
         raise RuntimeError('Cached OHOS runtime uses a different Dart revision')
     native = ohos_native_sdk()
@@ -138,7 +163,7 @@ def main():
     for name, entry in ohos_info['native_commands'].items():
         if name.startswith('dm_gen_snapshot_linux_'):
             metadata['native_commands'][name] = entry
-    for path in cache.rglob('*.a'):
+    for path in ([] if args.core_only else cache.rglob('*.a')):
         destination = target / path.relative_to(cache)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, destination)
@@ -147,10 +172,13 @@ def main():
         if dest.exists():
             dest.unlink()
         shutil.copy2(src, dest)
-    replace_copy(CORE / 'include/dm_runtime.h', 'include/dm_runtime.h')
+    for header in (CORE / 'include').rglob('*.h'):
+        replace_copy(header, 'include/' + header.relative_to(CORE / 'include').as_posix())
+    (target / 'include/dm_runtime.h').unlink(missing_ok=True)
     replace_copy(ROOT / 'dm/native/runtime/tools/standalone.c', 'standalone.c')
     files = sorted(path for path in CORE.rglob('*') if path.is_file())
     core_hash = hashlib.sha256(b''.join(path.relative_to(CORE).as_posix().encode() + path.read_bytes() for path in files)).hexdigest()
+    public_headers_id = digest_public_headers(sdk)
     android_sdk = Path(os.environ.get('ANDROID_HOME', os.environ.get('ANDROID_SDK_ROOT', str(Path.home() / 'Library/Android/sdk'))))
     explicit_ndk = os.environ.get('ANDROID_NDK_HOME') or os.environ.get('ANDROID_NDK_ROOT')
     if explicit_ndk:
@@ -180,8 +208,10 @@ def main():
             objects = []
             for file in [*sorted((CORE / 'src').glob('*.cc')), sdk / 'runtime/bin/native_assets_api_impl.cc']:
                 obj = work / (file.stem + '.o')
-                flags = ['-std=c++20', '-Wall', '-Wextra', '-Werror', '-O2', '-g', '-fvisibility=hidden',
+                flags = ['-std=c++20', '-fno-exceptions', '-fno-rtti', '-Wall', '-Wextra', '-Werror', '-O2', '-g', '-fvisibility=hidden',
                          '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', '-DDART_PRECOMPILED_RUNTIME', '-DDM_RUNTIME_BUILD_ID=' + json.dumps(build_id),
+                         '-DDM_PUBLIC_HEADERS_ID=' + json.dumps(public_headers_id), '-DDM_DART_REVISION=' + json.dumps(metadata['dart_revision']),
+                         '-DDM_TARGET_ABI=' + json.dumps(platform), '-isystem', str(sdk / 'runtime/include'),
                          '-DPRODUCT' if mode == 'release' else '-DSUPPORT_PERFETTO',
                          '-isystem', str(sdk / 'runtime'), '-isystem', str(sdk / 'third_party/boringssl/src/include'), '-I' + str(CORE / 'include'), '-I' + str(CORE / 'src')]
                 flags += ['-isystem', str(sdk / 'third_party/icu/source/common')]
@@ -200,7 +230,7 @@ def main():
             shutil.copy2((cache if platform == 'ohos-arm64' else source) / runtime['archive'], upstream)
             ar = str(llvm / 'llvm-ar') if elf else '/usr/bin/ar'
             members = subprocess.check_output([ar, 't', str(upstream)], text=True).splitlines()
-            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o', 'native_assets_api_impl.o', 'process_initialization.o', 'icu_data.o'} or re.fullmatch(r'input\d+\.o', name)]
+            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o', 'native_assets_api_impl.o', 'process_initialization.o', 'icu_data.o', 'dm_api.o'} or re.fullmatch(r'input\d+\.o', name)]
             named_core = {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o'}
             positional_core = {f'input{i}.o' for i in range(5)}
             old_core = set(obsolete)
@@ -219,13 +249,14 @@ def main():
             for obj in objects:
                 obj.unlink()
             print('DM_CORE_REBUILT', platform, mode, flush=True)
-    metadata.update(abi=8, protocol=4, core_sha256=core_hash, icu_data_sha256=icu_hash)
+    metadata.update(abi=8, protocol=4, core_sha256=core_hash, icu_data_sha256=icu_hash, extension_api={'major': 1, 'minor': 0, 'public_headers_id': public_headers_id})
     (target / 'sdk.json').unlink()
     (target / 'sdk.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    from rebuild_aot_driver import rebuild as rebuild_driver
-    rebuild_driver(target)
-    from rebuild_jit import rebuild as rebuild_jit
-    rebuild_jit(target)
+    if not args.core_only:
+        from rebuild_aot_driver import rebuild as rebuild_driver
+        rebuild_driver(target)
+        from rebuild_jit import rebuild as rebuild_jit
+        rebuild_jit(target)
     metadata = json.loads((target / 'sdk.json').read_text())
     proof = {'complete': True, 'scope': 'current dm core with verified upstream caches',
              'source_lock_sha256': digest(ROOT / 'required/sources.lock.json'),
@@ -233,10 +264,11 @@ def main():
              'resources_sha256': digest(target / 'sdk.json'),
              'ohos_cache_proof': str(ohos_proof.relative_to(ROOT)),
              'runtimes': metadata['runtimes'], 'native_modules': metadata['native_commands']}
-    proof_path = OUT / 'metadata/core-rebuild.json'
+    proof_path = (target.parent / 'core-rebuild.json') if args.core_only else OUT / 'metadata/core-rebuild.json'
     proof_path.parent.mkdir(parents=True, exist_ok=True)
     proof_path.write_text(json.dumps(proof, indent=2) + '\n')
-    shutil.rmtree(cache)
+    if not args.core_only:
+        shutil.rmtree(cache)
     print('DM_CORE_RESOURCES_READY', target, flush=True)
 
 if __name__ == '__main__':

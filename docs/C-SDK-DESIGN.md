@@ -1,5 +1,7 @@
 # 统一 Dart C SDK：当前设计与实现
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 更新：2026-12-02。本文替代旧 Kotlin/Swift wrapper 交付方案。用户自行实现各平台和 Godot 等宿主的适配。当前阶段专注完成独立移动 AOT SDK；字节码后置，不计入本阶段验收。当前基线为 stable 3.14.2 AOT，ABI 8 / protocol 4。
 
 Pubspec 驱动构建、Kernel 签名推导、单一合并静态库和 executables 多入口均已实现，配置与设计见 [Pubspec 驱动构建](PUBSPEC-BUILD-PLAN.md)。下文描述当前 ABI 8 实现；最新发布及验证范围见 [当前上下文](CONTEXT.md#最新发布与验证范围)。

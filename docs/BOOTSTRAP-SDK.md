@@ -1,5 +1,7 @@
 # 最小 dm 与离线 SDK
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 目标交付采用 Dart SDK 的目录习惯。`bin/dm` 是唯一含工具实现的可执行文件；`bin/dmr`、`bin/dart`、`bin/dartaotruntime`、`bin/dartvm`、`bin/utils/gen_snapshot`、`bin/utils/gen_kernel` 和 `bin/utils/wasm-opt` 均为 shell 转发脚本；`dmr ...` 转发为 `dm run ...`，其他脚本转发为 `dm <工具名> ...`。`lib/` 保存 SDK 标准库及 Kernel 数据，`include/` 提供统一嵌入头和 Dart 公共头，`version`/`revision` 记录上游版本。
 
 目录兼容与 CLI 完整兼容是两件事。目前支持的命令范围见 OFFLINE-AND-SDK-TOOLS.md；没有实现的 dartdev 命令不会因新增脚本而自动支持。

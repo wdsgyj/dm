@@ -1,5 +1,6 @@
-#ifndef DM_RUNTIME_H
-#define DM_RUNTIME_H
+/* Internal session/RPC host policy. Not the public DM embedder API. */
+#ifndef DM_INTERNAL_SESSION_H
+#define DM_INTERNAL_SESSION_H
 
 #include <stdint.h>
 

@@ -59,7 +59,14 @@ Future<void> main(List<String> args) async {
     final name = 'vm_platform${mode.isEmpty ? '' : '_$mode'}.dill';
     copy(p.join(dart, 'lib/_internal', name), 'platform/$name');
   }
-  copy(p.join(core, 'include/dm_runtime.h'), 'include/dm_runtime.h');
+  for (final file in Directory(
+    p.join(core, 'include'),
+  ).listSync(recursive: true).whereType<File>()) {
+    copy(
+      file.path,
+      p.join('include', p.relative(file.path, from: p.join(core, 'include'))),
+    );
+  }
   final publicHeaders = p.join(source, 'runtime/include');
   for (final file in Directory(
     publicHeaders,
@@ -71,6 +78,19 @@ Future<void> main(List<String> args) async {
       copy(file.path, 'include/$relative');
     }
   }
+  final publicHeadersId = hashBytes(
+    utf8.encode(
+      jsonEncode({
+        for (final name in [
+          'dart_api.h',
+          'dart_native_api.h',
+          'dart_tools_api.h',
+          'dm_api.h',
+        ])
+          name: hashFile(p.join(output, 'include', name)),
+      }),
+    ),
+  );
   copy(p.join(root, 'projects/runtime/tools/standalone.c'), 'standalone.c');
   copy(p.join(source, 'LICENSE'), 'licenses/Dart-LICENSE');
   copy(
@@ -180,6 +200,11 @@ Future<void> main(List<String> args) async {
     );
   sdk['bundled_cxx_abi'] = cxxAbi;
   sdk['icu_data_sha256'] = icuHash;
+  sdk['extension_api'] = {
+    'major': 1,
+    'minor': 0,
+    'public_headers_id': publicHeadersId,
+  };
   if (ohosOnly && sdk['core_sha256'] != coreHash)
     fail('Incremental OHOS preparation requires matching core sources');
   for (final platform
@@ -344,6 +369,8 @@ Future<void> main(List<String> args) async {
           cc,
           ...flags,
           '-std=c++20',
+          '-fno-exceptions',
+          '-fno-rtti',
           '-Wall',
           '-Wextra',
           '-Werror',
@@ -356,6 +383,11 @@ Future<void> main(List<String> args) async {
           if (mode == 'release') '-DPRODUCT',
           '-DDART_PRECOMPILED_RUNTIME',
           '-DDM_RUNTIME_BUILD_ID=${jsonEncode(buildId)}',
+          '-DDM_PUBLIC_HEADERS_ID=${jsonEncode(publicHeadersId)}',
+          '-DDM_DART_REVISION=${jsonEncode(sdk['dart_revision'])}',
+          '-DDM_TARGET_ABI=${jsonEncode(target)}',
+          '-isystem',
+          p.join(source, 'runtime/include'),
           '-isystem',
           p.join(source, 'runtime'),
           '-isystem',

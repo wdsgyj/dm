@@ -1,6 +1,6 @@
 #include <cstdio>
 
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 int main() {
   // Shutdown is terminal even if the first session/VM was never started.

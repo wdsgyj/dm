@@ -1,8 +1,12 @@
-#include "dm_runtime.h"
+#include "dm_api.h"
 
 void header_probe(void) {
-  DmValue values[] = {dm_value_null(),        dm_value_bool(1),
-                      dm_value_int64(42),     dm_value_double(1.5),
-                      dm_value_utf8("hi", 2), dm_value_bytes(0, 0)};
-  (void)values;
+  Dart_FileOpenCallback open_file = DM_OpenFile;
+  Dart_EntropySource entropy = DM_GetEntropy;
+  Dart_ServiceStreamListenCallback listen = DM_ServiceStreamListen;
+  Dart_EmbedderInformationCallback information = DM_GetIOEmbedderInformation;
+  (void)open_file;
+  (void)entropy;
+  (void)listen;
+  (void)information;
 }

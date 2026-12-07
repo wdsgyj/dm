@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 #define _POSIX_C_SOURCE 200809L
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 static int configurations;
 static int deferred_shutdowns;

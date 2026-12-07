@@ -6,13 +6,12 @@
 #include <string>
 #include <vector>
 
-#include "dm_runtime.h"
 #include "include/dart_api.h"
+#include "internal/dm_session.h"
 
 namespace dm::dart_adapter {
 
-// The only layer allowed to reference SDK-private C++/Dart bootstrap hooks.
-// Compiled with the exact same upstream revision/config as the static VM.
+// Internal session policy adapter. Uses only dm_api.h and public Dart APIs.
 bool Initialize(std::string* failure, const uint8_t* data, const uint8_t* text);
 
 int32_t ConfigureService(uint16_t port);
@@ -44,9 +43,6 @@ Dart_Handle StartMain(Dart_Handle arguments);
 
 int64_t ExitCode();
 
-Dart_Handle DrainMicrotasks(Dart_Handle isolate_library,
-                            Dart_Handle drain_name);
-
-const char* DrainFunctionName();
+Dart_Handle DrainMicrotasks();
 
 }  // namespace dm::dart_adapter

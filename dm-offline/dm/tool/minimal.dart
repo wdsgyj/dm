@@ -40,7 +40,8 @@ Future<void> main(List<String> arguments) async {
     Directory(minimal.root).createSync();
     final allowed = <String>{
       'standalone.c',
-      'include/dm_runtime.h',
+      'include/internal/dm_session.h',
+      'include/dm_api.h',
       'dart-sdk/version',
       'platform/vm_platform_product.dill',
       sdk['runtimes']['macos-arm64']['release']['archive'],
@@ -52,6 +53,7 @@ Future<void> main(List<String> arguments) async {
       final relative = p.relative(file.path, from: source.root);
       if (!allowed.contains(relative) &&
           !relative.startsWith('licenses/') &&
+          !relative.startsWith('include/') &&
           !(relative.startsWith('dart-sdk/lib/') &&
               !relative.endsWith('.dill')))
         continue;

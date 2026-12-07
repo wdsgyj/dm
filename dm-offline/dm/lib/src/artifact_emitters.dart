@@ -211,8 +211,31 @@ class ArchiveEmitter implements ArtifactEmitter {
     late String artifact;
 
     artifact = program.archivePath;
-    File(native.resources.path('include/dm_runtime.h'))
-        .copySync(p.join(native.outputDirectory, 'dm_runtime.h'));
+    final legacyHeader = File(p.join(native.outputDirectory, 'dm_runtime.h'));
+    if (legacyHeader.existsSync()) legacyHeader.deleteSync();
+    final headers = Directory(native.resources.path('include'));
+    for (final file in headers.listSync(recursive: true).whereType<File>()) {
+      final relative = p.relative(file.path, from: headers.path);
+      if (relative.startsWith('internal/')) continue;
+      final output = File(p.join(native.outputDirectory, relative));
+      output.parent.createSync(recursive: true);
+      file.copySync(output.path);
+    }
+    File(p.join(native.outputDirectory, 'dm_program.h')).writeAsStringSync('''
+#ifndef DM_GENERATED_PROGRAM_H_
+#define DM_GENERATED_PROGRAM_H_
+#include "dm_api.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Snapshot bytes/instructions are owned by the linked program image. */
+extern const uint8_t dm_program_snapshot_data[] __asm__(kSnapshotDataAsmSymbol);
+extern const uint8_t dm_program_snapshot_instructions[] __asm__(kSnapshotTextAsmSymbol);
+#ifdef __cplusplus
+}
+#endif
+#endif
+''');
     saveJson(p.join(native.outputDirectory, 'bindings.json'), {
       'bindings': program.bindings,
     });

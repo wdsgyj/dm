@@ -1,5 +1,7 @@
 # AOT 可执行文件能力对照
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 更新：2026-12-02。基线为 Dart 3.14.2，revision `00891b1a251ec6b56a9819c6e2fedad7a9de5372`。逐项对照官方 CompileNativeCommand、dart2native、CFE 与 standalone runtime 源码；以下为此次落地后的状态。
 
 2026-12-03 原则更新：官方 `dart compile exe` 保留原用法，不能再以“与 dm 既定设计冲突”为包装层限制的豁免。下表记录已实现的 dm 构建/API 能力及旧状态，并非原版全量兼容结论。dm 专属能力边界继续保留，原工具适配器复用时应隔离策略；见[新约定](ORIGINAL-TOOL-CONTRACT.md)和[问题列表](ORIGINAL-TOOL-ISSUES.md)。API 见 [BUILD-BEHAVIOR-API.md](BUILD-BEHAVIOR-API.md)。

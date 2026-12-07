@@ -1,3 +1,13 @@
+## DM 宿主扩展 API 实现（2026-12-07）
+
+已实现 `dm-offline/dm/native/runtime/core/include/dm_api.h` 与 `src/dm_api.cc`，38 个 DM_* API；公开接口直接复用 dart_api.h/dart_tools_api.h 类型及错误约定：native 返回 char*（NULL 成功，错误由 free 释放），Dart 操作返回 Dart_Handle（Dart_IsError/GetError），callback 维持原版 ABI。没有新增状态码、错误分配器或 last-error。完整说明见 [设计与契约](DM-EXTENSION-API-DESIGN.md)、[Review](DM-EXTENSION-API-REVIEW.md)。
+
+原公开 dm_runtime.h 已删除；session/RPC ABI 8 原样移入 `include/internal/dm_session.h`，作为工具内部策略保留。dart_adapter.cc 不再引用 SDK 私有头文件，基于 DM_* 与 Dart_* 实现原有 root/child、main、服务及退出。c-archive 交付公开头及 dm_program.h 快照声明，不交付内部会话头；完整 SDK 保留内部头用于内置编译器生成程序描述与独立 host。公开 API 宿主链接不会带入 session 实现。
+
+宿主仍负责 Dart_SetVMFlags、Dart_Initialize/Cleanup、调度与 callback data。DM 提供进程/ICU/IO、默认回调、显式 group/isolate context、Native Assets、标准库/builtin、main/微任务、服务、库加载及分阶段清理。child 初始化失败不能自行 shutdown：DM_AbortIsolateInitialization 仅释放尚未发布的 context，VM 外层负责 shutdown。VM cleanup 失败保持 IO，不允许重试擦除失败。五目标 Release/Profile 仍是 AOT 静态库；kernel 服务接口明确返回不支持、对应 capability 关闭，不改变集成原版 JIT 工具的能力。
+
+离线构建的 prepare/reuse/minimal/SDK/header 身份与回归入口已接入；锁定 bootstrap 解包后补充重命名的内部头，保持种子 session ABI 不变。完整 Dart API 动态导出方案继续暂缓，Flutter 符号隐藏/单 VM 约定保持。既有 dist 不覆盖，候选与验证证据在 `dm-offline/build/tests/extension-api-implementation/`。公开 API 回归 120 项（含远端清理）、原初始化回归 49 项通过；macOS/Android/iOS 模拟器真实执行，iOS 真机仅链接；OHOS arm64 模拟器补充普通应用沙箱验证，Release/Profile 各 6 个公开 API 用例通过。另有移动端 203 项、构建 API 35 项和禁网候选 SDK CLI 6 项通过；Dart analyze 无问题，源码完整性 293 个输入通过。汇总见该目录 verification.json。候选 sdk/ 使用本次 runtime/命令程序与匹配符号；未覆盖 dist，未重跑完整 clean bootstrap/发布验收。
+
 ## DM Dart 格式与声明留白（2026-12-07）
 
 用户要求继续整理 dm Dart 代码。检查全部 115 个自有 Dart 文件（bin/lib/tool/packages/test，含 fixtures），101 个更新官方格式或声明留白：顶层声明、构造器/方法/访问器、局部辅助函数分隔，数据字段保持分组，注释/注解紧贴声明，import 按 URI scheme 分组；不调整导入顺序，不改第三方依赖，也不改字符串中的生成代码。规则和维护命令加入 dm/README.md。与本轮开始时的快照逐文件比对，除官方 formatter 自动增删的可选尾逗号外，所有代码 token（含字符串）不变，注释内容不变；官方 format 检查 115 文件 0 变化，额外声明留白重复处理稳定。证据 build/tests/dart-formatting/{before,verification.json}。本次仅格式整理，不重建 SDK/VM/Engine，不替换 dist；先前 native 产物与移动端测试仍对应其原始源码指纹，不宣称已基于后续格式变化重建。
@@ -335,11 +345,11 @@ language-server、debug-adapter（含别名）、devtools、development-service�
 
 ## C API、宿主与生命周期
 
-一个公共头 `dm_runtime.h`，每进程固定一个 AOT 程序、同时一个活动根 session；close 不卸载 VM 或停止宿主循环，同程序可重开，不可逆 `dm_runtime_shutdown` 单独执行。活跃根 isolate 固定在线程，后台子 isolate 由 VM 工作线程调度、归属 session 并在关闭时清理。executor 的 wake/is_current 禁止重入、内联 pump 或阻塞等待；callback 串行，过期 token 安全忽略。
+公共宿主扩展为 `dm_api.h`，直接配合 Dart 公开 API 管理 VM/isolate。以下 session 规则属于 `internal/dm_session.h` 的工具内部策略：每进程固定一个 AOT 程序、同时一个活动根 session；close 不卸载 VM 或停止宿主循环，同程序可重开，不可逆 `dm_runtime_shutdown` 单独执行。活跃根 isolate 固定在线程，后台子 isolate 由 VM 工作线程调度、归属 session 并在关闭时清理。executor 的 wake/is_current 禁止重入、内联 pump 或阻塞等待；callback 串行，过期 token 安全忽略。
 
 `dm_session_send` 支持 0..32 个位置参数、可空 bool/int64/double/String/Uint8List 和尾部可选参数，返回另支持 void/Future。输入复制，输出借用到 callback 返回；每个已接受请求恰好一次 REPLY，CLOSED 最后。根 isolate 未处理异常通过 `DM_EVENT_UNHANDLED_EXCEPTION`（request_id=0）报告 message/stack，默认 session 继续；请求异常保留在对应 REPLY。
 
-main 经官方 `_startMainIsolate` 启动，不等待无活动端口的 Future；独立 host 等待 Timer/端口/IO 空闲后退出，支持 exit/exitCode，嵌入默认禁止 exit。`standalone.c` 只使用公共头，切分 `DART_VM_OPTIONS` 后交给公共 runtime 配置；`ArchiveEmitter` 不合入 C main。Profile 首次 session 前可配置进程内 VM Service，URI 含认证 token，session 关闭后服务保留；Release 不支持。六类 RPC 通过不代表完整 DevTools UI 或非空 CPU 采样。业务 runtime 仍拒绝自动启动配套 DDS/DevTools/DTD，SDK 的显式服务命令单独提供。
+main 经官方 `_startMainIsolate` 启动，不等待无活动端口的 Future；独立 host 等待 Timer/端口/IO 空闲后退出，支持 exit/exitCode，嵌入默认禁止 exit。`standalone.c` 使用内部会话头，切分 `DART_VM_OPTIONS` 后交给内部 runtime 配置；`ArchiveEmitter` 不合入 C main。Profile 首次 session 前可配置进程内 VM Service，URI 含认证 token，session 关闭后服务保留；Release 不支持。六类 RPC 通过不代表完整 DevTools UI 或非空 CPU 采样。业务 runtime 仍拒绝自动启动配套 DDS/DevTools/DTD，SDK 的显式服务命令单独提供。
 
 根 Pubspec 的 `dart_mobile.libraries` 声明顶层/static 路由，签名从 Kernel 推导；不用 exports.json 或手写 parameters/returns，依赖工程声明不自动合并。标准 `executables` 驱动 exe 多入口。dm 专属业务 API 保留普通 FFI 和同程序业务子 isolate；不支持 mirrors、Native Assets hooks、断点、热重载、动态加载另一个 AOT 程序或任意对象/实例/命名参数 C 调用。这些业务限制不得作为原工具入口的统一禁令。Flutter 只参考，字节码后置，不支持 Windows。宿主自行适配平台语言与事件循环，不交付 Kotlin/Swift/JNI/Looper/RunLoop 或 Godot wrapper。详见 [C SDK 设计](C-SDK-DESIGN.md)。
 
@@ -356,3 +366,5 @@ SDK 维护测试入口在 `dm/test/`，Dart fixtures 和 C/平台宿主分别在
 2026-12-03 后续决定：用户要求统一使用 Flutter 的 libc++ ABI 形式，且必须回写 dm 离线构建流程。两份 __config_site 的唯一有效宏差异为 namespace，ABI_VERSION 均为 1。dm 已新增正式 runtime patch 0007 将 _d 改为 __fl，prepare.dart 输出 bundled_cxx_abi，reuse-native 校验配置并拒绝旧 bootstrap；FM 撤除 0012 的 _d 配置路径并校验新成品 __fl/v1。此 ABI 变更需要显式生成新 dm 产品，旧 dist 不改写；FM 仍不得自动重建 dm。REVIEW-002 前端 platform 行为问题尚未授权，保持未修改。
 
 本次 FM 另存 0012-single-boringssl-provider.patch 和 0013-dm-android-unwind-link.patch，分别移除目标 Engine 重复 BoringSSL 实现、显式引用固定 NDK 的 arm64 libunwind。最终 Android/iOS Release 动态库均在禁网沙箱链接成功，三个关键 VM API 各定义一次；记录见 fm-offline/build/metadata/engine-final-abi.json。无本任务构建进程继续运行。
+
+OHOS 补充验收（2026-12-07）：本次候选 SDK 在 HarmonyOS 6.1.1 / emulator 6.1.0.126 arm64 模拟器中通过公开扩展 API 的 12 个独立应用进程用例（Release/Profile 各 6 个），21 项编译/链接/应用驱动检查，以及原 runtime 的 18 项检查（含 4 个业务/FFI App 用例和 Profile VM Service RPC）与 53 项可执行文件检查（另有 1 条设备清理记录）。应用处于 normal_hap、SELinux Enforcing，不修改安全策略。产品代码/runtime 不需额外修改；新增回归使用 `verify_extension_api.py --target ohos-arm64 --ohos-device ...` 和 `verify_ohos_app.dart --extension-api`。报告位于 `dm-offline/build/tests/extension-api-implementation/ohos/`，应用已卸载，中间归档已清理；不代表 OHOS 真机验收。

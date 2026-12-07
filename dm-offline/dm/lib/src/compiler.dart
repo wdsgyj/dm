@@ -528,7 +528,7 @@ class Compiler {
     ], '$name-aot-undefined.txt')).trim().isNotEmpty)
       fail('AOT introduced unexpected external link symbols');
     final descriptor = p.join(work.path, 'program.c');
-    File(descriptor).writeAsStringSync('''#include "dm_runtime.h"
+    File(descriptor).writeAsStringSync('''#include "internal/dm_session.h"
 extern const uint8_t dm_data[] __asm__(${sdk['snapshot_symbols']['data']});
 extern const uint8_t dm_text[] __asm__(${sdk['snapshot_symbols']['text']});
 static const DmProgram program = {sizeof(DmProgram), DM_ABI_VERSION, DM_PROTOCOL_VERSION,
@@ -669,7 +669,7 @@ const DmProgram* dm_program_get(void) { return &program; }
       p.join(project.root, 'pubspec.yaml'),
       project.packages,
       resources.path('sdk.json'),
-      resources.path('include/dm_runtime.h'),
+      resources.path('include/internal/dm_session.h'),
       resources.path(runtime['archive']),
       if (executable) resources.path('standalone.c'),
       ...nativeLibraries,

@@ -65,6 +65,8 @@ static void Execute(napi_env, void* context) {
   auto* test = static_cast<Test*>(context);
   const bool service = !strcmp(test->name, "profile-service");
   const bool ffi = strstr(test->name, "-ffi") != nullptr;
+  const bool extension = strstr(test->name, "-extension-") != nullptr;
+  int stage = 0, assets = 0;
   const char* library = nullptr;
   if (!strcmp(test->name, "release-api")) {
     library = "libdm_release_api.so";
@@ -77,6 +79,21 @@ static void Execute(napi_env, void* context) {
   }
   if (!strcmp(test->name, "profile-ffi")) {
     library = "libdm_profile_ffi.so";
+  }
+  if (extension) {
+    int end = 0;
+    if (sscanf(test->name, "release-extension-%d-%d%n", &stage, &assets,
+               &end) == 2 &&
+        test->name[end] == '\0') {
+      library = "libdm_release_extension.so";
+    } else if (sscanf(test->name, "profile-extension-%d-%d%n", &stage, &assets,
+                      &end) == 2 &&
+               test->name[end] == '\0') {
+      library = "libdm_profile_extension.so";
+    }
+    if (stage < 0 || stage > 3 || assets < 0 || assets > 2) {
+      return;
+    }
   }
   if (!library) {
     return;
@@ -123,7 +140,13 @@ static void Execute(napi_env, void* context) {
   dup2(channel[1], STDOUT_FILENO);
   dup2(channel[1], STDERR_FILENO);
   close(channel[1]);
-  if (ffi) {
+  if (extension) {
+    char executable[] = "dm-extension-test", stage_arg[8], assets_arg[8];
+    snprintf(stage_arg, sizeof(stage_arg), "%d", stage);
+    snprintf(assets_arg, sizeof(assets_arg), "%d", assets);
+    char* argv[] = {executable, stage_arg, assets_arg, nullptr};
+    test->result = reinterpret_cast<int (*)(int, char**)>(entry)(3, argv);
+  } else if (ffi) {
     test->result = reinterpret_cast<int (*)(void)>(entry)();
   } else {
     char executable[] = "dm-ohos-test", option[] = "--service";

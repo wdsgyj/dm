@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 #ifdef DM_TEST_STANDALONE
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 // ArchiveEmitter deliberately omits process-exit permission. This test-owned
 // descriptor grants it only to the standalone host, matching ExecutableEmitter;

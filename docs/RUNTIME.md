@@ -1,6 +1,6 @@
 # Dart C SDK runtime
 
-统一 C API 位于 `dm/native/runtime/core/include/dm_runtime.h`，当前 ABI 8 / protocol 4。宿主自行适配事件循环；不维护 Kotlin、Swift、JNI、Looper 或 RunLoop wrapper。共同核心和固定版本的 Dart 私有适配位于 `dm/native/runtime/core/src/`。
+公共嵌入接口位于 `dm/native/runtime/core/include/dm_api.h`，扩展 ABI 1，直接使用 Dart 公开类型与错误约定，详见 [扩展 API](DM-EXTENSION-API-DESIGN.md)。旧会话/RPC ABI 8 / protocol 4 已降为 `internal/dm_session.h` 中的工具内部实现。宿主自行适配事件循环；不维护 Kotlin、Swift、JNI、Looper 或 RunLoop wrapper。共同核心和固定版本的 Dart 私有适配位于 `dm/native/runtime/core/src/`。
 
 2026-12-07 [初始化审查](DM-RUNTIME-INITIALIZATION-AUDIT.md)中的 ICU 数据、平台信号、VM 文件回调、进程身份并发写入和失败回滚已补齐，显式 shutdown 同时负责停止 dm 工作线程。完整顺序、宿主调用约定与失败清理见 [初始化与退出流程](DM-RUNTIME-INITIALIZATION.md)。源码及候选资源更新不代表既有 dist 已替换；Android/iOS arm64 模拟器 Release/Profile 已完成实际运行与应用沙箱验收；iOS 真机及 OHOS 尚未运行。
 
@@ -23,7 +23,7 @@ TMPDIR="$PWD/build/tmp/" "$DM_SDK/bin/dart" run build/workspace/test/run.dart --
 
 静态库宿主最终链接时，应同时采用构建清单的 `system_link_flags` 和 `ffi_link_flags`。`-native-library` 的归档已合入业务库；`-export-symbol` 生成保留和导出参数，确保 `@Native` 与 `DynamicLibrary.process()` 能查到符号。`-buildmode exe` 自动应用这些参数。macOS、Android 模拟器及 iOS Simulator 已验证双档 FFI 和原生回调。
 
-`dm/native/runtime/tools/standalone.c` 是独立程序的 C 宿主；运行至端口/Timer/IO 空闲后退出，传播 `exitCode`，允许 `exit()`。默认嵌入策略禁用 Dart 退出宿主。main 启动不 await 返回 Future；同程序子 isolate 由 VM 线程调度，并在 session 关闭时清理。可用 dm_runtime_configure、DmSessionContext/Behavior 显式选择运行配置；独立 host 在 CLOSED 后调用 dm_runtime_shutdown。`dm/native/test/checks.c` 是共同类型、异步、全局异常和生命周期检查；`dm/native/test/typed_calls.c` 断言宿主循环和类型化返回。`dm-offline/dm/test/verify.dart` 使用交付工具运行构建、链接和执行验收，日志和命令摘要写入指定目录：
+以下会话函数属于内部工具策略。`dm/native/runtime/tools/standalone.c` 是独立程序的内部 C 宿主；运行至端口/Timer/IO 空闲后退出，传播 `exitCode`，允许 `exit()`。默认嵌入策略禁用 Dart 退出宿主。main 启动不 await 返回 Future；同程序子 isolate 由 VM 线程调度，并在 session 关闭时清理。可用 dm_runtime_configure、DmSessionContext/Behavior 显式选择运行配置；独立 host 在 CLOSED 后调用 dm_runtime_shutdown。`dm/native/test/checks.c` 是共同类型、异步、全局异常和生命周期检查；`dm/native/test/typed_calls.c` 断言宿主循环和类型化返回。`dm-offline/dm/test/verify.dart` 使用交付工具运行构建、链接和执行验收，日志和命令摘要写入指定目录：
 
 ```sh
 cd dm-offline

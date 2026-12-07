@@ -158,7 +158,7 @@ ${toolChecks.map((e) => '| `${e['path']}` | ${e['same_relative_path']} | ${e['pa
 原版的 ${snapshots.length} 份工具 snapshot 未交付。已有功能通过 dm 直接调用；未集成的分析服务、DDS、DDC、frontend server 等不具有路径或协议兼容性。
 
 原版 lib 共 ${originalLib.length} 个文件，当前 ${currentLib.length} 个。缺失 ${missingLib.length} 个，内容改变 ${changedLib.length} 个；新增 `${extraLib.join('`, `')}`。
-原版 ${originalsHeaders.length} 份公共头文件/配套 C 源文件均保留；额外提供 dm_runtime.h。
+原版 ${originalsHeaders.length} 份公共头文件/配套 C 源文件均保留；额外提供 dm_api.h；会话/RPC 兼容实现放在 internal/dm_session.h。
 sdk_packages.yaml 保留原版空 SDK 包声明，供 Pub 查询。README 采用 README.md；不支持 dart doc，未携带 dartdoc_options.yaml 和文档工具资源。
 
 验证证据放在 SDK 之外；最终 SDK 不含重复的 layout.json。

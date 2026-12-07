@@ -121,6 +121,12 @@ def stage_bootstrap():
     from bootstrap_resources import restore
     restore(REQUIRED / 'tools/bootstrap/resources.tar.xz',
             REQUIRED / 'tools/bootstrap/resources.json', OUT / 'resources/bootstrap')
+    # The locked seed predates the public dm_api.h split. Its session ABI is
+    # unchanged; make the relocated internal declaration available to stage1
+    # without modifying the verified archive or exposing it as the public API.
+    internal = OUT / 'resources/bootstrap/include/internal/dm_session.h'
+    internal.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(PROJECT / 'native/runtime/core/include/internal/dm_session.h', internal)
 
 def run(command, label, *, env=None, cwd=None):
     log = OUT / 'logs/native' / (label + '.log')

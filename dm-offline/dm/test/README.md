@@ -169,3 +169,18 @@ R15 的基线分为三类：`locked-unpatched-source` 是直接上游命令对�
 
 
 Native 格式检查：`python3 -B dm/native/tool/format_native.py`（本离线根目录执行），加 `--write` 可统一改写；只处理自有 C/C++/Objective-C，不处理上游。生命周期专项同时覆盖 VM cleanup 失败保留 IO、公开会话首次初始化失败后配置冻结/失败缓存和 shutdown 终态；源码结构与线程边界见 `native/README.md`。
+
+`dm_api.h` 的 OHOS 模拟器公开接口回归使用普通 Release HAP，在每个用例前重启应用进程，确保每进程只有一个 VM：
+
+```sh
+<候选SDK>/bin/dm dart run --packages=dm-offline/build/workspace/.dart_tool/package_config.json \
+  dm-offline/dm/test/verify_ohos.dart --dm <候选SDK>/bin/dm \
+  --out dm-offline/build/tests/ohos-runtime --ohos-device <hdc-target>
+python3 -B dm-offline/dm/test/verify_extension_api.py \
+  --dm <候选SDK>/bin/dm --resources <候选离线资源目录> \
+  --out dm-offline/build/tests/ohos-extension --target ohos-arm64 \
+  --ohos-device <hdc-target> \
+  --packages dm-offline/build/workspace/.dart_tool/package_config.json
+```
+
+命令在仓库根目录运行，使用新的输出目录。`--target` 可重复选择平台；`--ohos-device` 启用真实 HAP 安装、运行、卸载，不把交叉链接算作运行。公开接口的 Release/Profile 各运行正常路径、三个 child 初始化失败阶段、CUSTOM 和 HOST_INSTALLED Native Assets，共 12 个独立进程；同时覆盖默认资产、Dart 错误/堆栈、回调数据、ICU、微任务、socket 和最终清理。HAP 构建仅用本地 DevEco 包并禁止联网；不改变 SELinux。OHOS 普通 runtime 套件另外覆盖业务 API/FFI 与 Profile VM Service。测试宿主新增扩展路径，产品 API 和 runtime 无需修改。

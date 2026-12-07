@@ -14,6 +14,7 @@ Future<Map<String, dynamic>> verifyOhosApp({
   required String hdc,
   required String device,
   String? studio,
+  bool extensionApi = false,
 }) async {
   studio ??=
       Platform.environment['DEVECO_HOME'] ??
@@ -84,6 +85,11 @@ Future<Map<String, dynamic>> verifyOhosApp({
   final libs = Directory(p.join(app, 'entry/libs/arm64-v8a'))
     ..createSync(recursive: true);
   for (final mode in ['release', 'profile']) {
+    if (extensionApi) {
+      File(p.join(artifacts, 'ohos-arm64', mode, 'libextension-test.so'))
+          .copySync(p.join(libs.path, 'libdm_${mode}_extension.so'));
+      continue;
+    }
     for (final kind in ['api', 'ffi']) {
       File(p.join(artifacts, '$mode-$kind/libhost.so'))
           .copySync(p.join(libs.path, 'libdm_${mode}_$kind.so'));
@@ -154,6 +160,7 @@ Future<Map<String, dynamic>> verifyOhosApp({
     'software': software,
     'selinux': enforcement,
     'execution_context': 'application',
+    'public_extension_api': extensionApi,
     'bundle': bundle,
     'hap_sha256': hashFile(saved.path),
     'security_policy_modified': false,
@@ -171,13 +178,20 @@ Future<Map<String, dynamic>> verifyOhosApp({
     if (!metadata.contains('"debug": false') ||
         !metadata.contains('ohos.permission.INTERNET'))
       fail('Unexpected test application metadata');
-    for (final name in [
-      'release-api',
-      'release-ffi',
-      'profile-api',
-      'profile-ffi',
-      'profile-service',
-    ]) {
+    final cases = extensionApi
+        ? [
+            for (final mode in ['release', 'profile'])
+              for (final variant in ['0-0', '1-0', '2-0', '3-0', '0-1', '0-2'])
+                '$mode-extension-$variant',
+          ]
+        : [
+            'release-api',
+            'release-ffi',
+            'profile-api',
+            'profile-ffi',
+            'profile-service',
+          ];
+    for (final name in cases) {
       await shell(['aa', 'force-stop', bundle]);
       final runId = DateTime.now().microsecondsSinceEpoch.toString();
       final start = await shell([
@@ -230,7 +244,11 @@ Future<Map<String, dynamic>> verifyOhosApp({
           text.contains('END $runId $name exit=0') &&
           text.contains('normal_hap:') &&
           text.contains(
-            name.endsWith('-ffi') ? 'IOS_FFI_PASS' : 'MULTILIB_PASS',
+            extensionApi
+                ? 'DM_EXTENSION_OK'
+                : name.endsWith('-ffi')
+                ? 'IOS_FFI_PASS'
+                : 'MULTILIB_PASS',
           ) &&
           (name != 'profile-service' || text.contains('VM_SERVICE_RPC_PASS'));
       (result['cases'] as List).add({
@@ -272,6 +290,7 @@ Future<void> main(List<String> arguments) async {
             ..addOption('ohos-sdk', mandatory: true)
             ..addOption('ohos-device', mandatory: true)
             ..addOption('hdc')
+            ..addFlag('extension-api', negatable: false)
             ..addOption('deveco-home'))
           .parse(arguments);
   final out = Directory(args['out']).absolute.path;
@@ -283,6 +302,7 @@ Future<void> main(List<String> arguments) async {
     native: args['ohos-sdk'],
     device: args['ohos-device'],
     studio: args['deveco-home'],
+    extensionApi: args['extension-api'],
     hdc: args['hdc'] ?? p.join(p.dirname(args['ohos-sdk']), 'toolchains/hdc'),
   );
 }

@@ -1,8 +1,10 @@
 # 第一期类型化调用示例
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 当前为 C ABI 8 / protocol 4，增加运行配置、session上下文/策略和最终清理；protocol4回复包含错误文本与堆栈，替换旧ABI。业务代码不需要 `@pragma`，由工具生成内部入口和静态调用。仍通过统一 `dm_session_send` 调用，没有为每个业务方法生成独立 C 符号。
 
-完整源码：[Dart 函数](../dm-offline/dm/test/fixtures/business/lib/business.dart)、[Pubspec 配置](../dm-offline/dm/test/fixtures/business/pubspec.yaml)、[可运行 C 宿主](../dm-offline/dm/native/test/typed_calls.c)、[公共头文件](../dm-offline/dm/native/runtime/core/include/dm_runtime.h)。
+完整源码：[Dart 函数](../dm-offline/dm/test/fixtures/business/lib/business.dart)、[Pubspec 配置](../dm-offline/dm/test/fixtures/business/pubspec.yaml)、[可运行 C 宿主](../dm-offline/dm/native/test/typed_calls.c)、[公共头文件](../dm-offline/dm/native/runtime/core/include/internal/dm_session.h)。
 
 ## 两个位置参数
 

@@ -76,20 +76,29 @@ def main():
     base = [cc, '-std=c++20', '-Wall', '-Wextra', '-Werror', '-O2',
             '-target', 'arm64-apple-macos14.0', '-isysroot', sysroot,
             '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', '-DDART_PRECOMPILED_RUNTIME',
-            '-DSUPPORT_PERFETTO', '-isystem', sdk / 'runtime',
+            '-DSUPPORT_PERFETTO', '-isystem', sdk / 'runtime', '-isystem', sdk / 'runtime/include',
             '-isystem', sdk / 'third_party/boringssl/src/include',
             '-I', CORE / 'include', '-I', CORE / 'src']
     # Instrument a temporary translation unit, keeping production code free of
     # failure switches. Calls still forward to real VM and IO cleanup routines.
-    adapter = out / 'instrumented_adapter.cc'
-    adapter.write_text('void dm_test_io_cleanup();\n' +
-                       (CORE / 'src/dart_adapter.cc').read_text().replace(
-                           'dart::embedder::Cleanup()', 'dm_test_io_cleanup()'))
+    adapter = CORE / 'src/dart_adapter.cc'
+    extension = out / 'instrumented_extension.cc'
+    extension.write_text('void dm_test_io_cleanup();\n' +
+                         (CORE / 'src/dm_api.cc').read_text().replace(
+                             'dart::embedder::Cleanup()', 'dm_test_io_cleanup()'))
+    metadata = json.loads((resources / 'sdk.json').read_text())
+    base += ['-DDM_RUNTIME_BUILD_ID=' + json.dumps(metadata['runtimes']['macos-arm64']['profile']['build_id']),
+             '-DDM_PUBLIC_HEADERS_ID=' + json.dumps(metadata['extension_api']['public_headers_id']),
+             '-DDM_DART_REVISION=' + json.dumps(metadata['dart_revision']),
+             '-DDM_TARGET_ABI="macos-arm64"']
+    extension_obj = out / 'instrumented_extension.o'
+    run([*base, '-DDart_SetServiceStreamCallbacks=dm_test_stream_callbacks',
+         '-c', extension, '-o', extension_obj])
     obj = out / 'instrumented_adapter.o'
     run([*base, '-DDart_SetServiceStreamCallbacks=dm_test_stream_callbacks',
          '-DDart_Cleanup=dm_test_vm_cleanup', '-c', adapter, '-o', obj])
     failure_exe = out / 'failure-test'
-    run([*base, PROJECT / 'native/test/initialization_failure.cc', obj,
+    run([*base, PROJECT / 'native/test/initialization_failure.cc', obj, extension_obj,
          resources / 'runtimes/macos-arm64/profile/libdm_runtime.a',
          '-framework', 'CoreFoundation', '-framework', 'Foundation',
          '-framework', 'Security', '-framework', 'CoreServices', '-lc++', '-o', failure_exe])
@@ -111,7 +120,7 @@ def main():
     business = out / 'business'
     checks_obj = out / 'session-checks.o'
     native = [cc, '-target', 'arm64-apple-macos14.0', '-isysroot', sysroot]
-    run([*native, '-x', 'c', '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', business,
+    run([*native, '-x', 'c', '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', business, '-I', CORE / 'include',
          '-c', PROJECT / 'native/test/checks.c', '-o', checks_obj])
     checks_exe = out / 'session-checks'
     run([*native, checks_obj, business / 'libbusiness.a',
@@ -119,7 +128,7 @@ def main():
          '-framework', 'Security', '-framework', 'CoreServices', '-lc++', '-o', checks_exe])
     run([checks_exe], 'DM_C_SDK_CHECKS=0')
     checks_obj.unlink()
-    run([*native, '-x', 'c', '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', business,
+    run([*native, '-x', 'c', '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', business, '-I', CORE / 'include',
          '-c', PROJECT / 'native/test/initialization_failed_session.c', '-o', checks_obj])
     failed_exe = out / 'failed-session-test'
     run([*native, checks_obj, business / 'libbusiness.a',
@@ -129,7 +138,8 @@ def main():
     checks_obj.unlink()
     (business / 'libbusiness.a').unlink()  # executable + logs retain the proof
     obj.unlink()
-    adapter.unlink()
+    extension.unlink()
+    extension_obj.unlink()
     (out / 'verification.json').write_text(json.dumps(dict(complete=True, checks=checks), indent=2) + '\n')
     print(f'DM_RUNTIME_INITIALIZATION_PASS {len(checks)} checks')
 

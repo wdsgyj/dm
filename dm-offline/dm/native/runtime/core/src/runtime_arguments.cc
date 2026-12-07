@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "dm_runtime.h"
+#include "internal/dm_session.h"
 
 /* Converts standalone options to the same typed configuration used by hosts.
  * Classification is checked against the pinned main_options.h audit. */

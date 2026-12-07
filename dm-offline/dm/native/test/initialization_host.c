@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 static void custom_pipe(int signo) {
   (void)signo;

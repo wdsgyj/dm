@@ -4,9 +4,10 @@
 #include <stdlib.h>
 #include <time.h>
 
-#include "dm_runtime.h"
-/* A user-owned main host using only the public C header. The archive contains
- * the main entry behavior, with no process-exit permission or standalone host.
+#include "../runtime/core/include/internal/dm_session.h"
+/* Internal session-policy regression host. Public embedding uses
+ * extension_api.c. The archive contains the main entry behavior, with no
+ * process-exit permission or standalone host.
  */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;

@@ -4,7 +4,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "dm_runtime.h"
+#include "../runtime/core/include/internal/dm_session.h"
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;

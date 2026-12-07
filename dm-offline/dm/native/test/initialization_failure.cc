@@ -53,15 +53,14 @@ int main(int argc, char** argv) {
         vm_cleanups != 1 || io_cleanups != 0) {
       return 7;
     }
-    // The adapter retains the live VM and IO stage on cleanup failure. This
-    // test alone retries adapter cleanup to release its real VM; public runtime
-    // shutdown remains terminal and returns its first result without retrying.
-    if (!dm::dart_adapter::Cleanup(&failure) || vm_cleanups != 2 ||
-        io_cleanups != 1) {
+    // The extension records cleanup failure as terminal and retains IO. A
+    // later call must not retry VM cleanup or claim that IO can be released.
+    if (dm::dart_adapter::Cleanup(&failure) || vm_cleanups != 1 ||
+        io_cleanups != 0) {
       return 8;
     }
-    if (!dm::dart_adapter::Cleanup(&failure) || vm_cleanups != 2 ||
-        io_cleanups != 1) {
+    if (dm::dart_adapter::Cleanup(&failure) || vm_cleanups != 1 ||
+        io_cleanups != 0) {
       return 9;
     }
     puts("VM_CLEANUP_FAILURE_RETAINED_IO_OK");

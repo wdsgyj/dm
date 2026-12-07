@@ -1,5 +1,7 @@
 # Pubspec 驱动的 AOT 构建调整清单
 
+2026-12-07 更新：公共嵌入接口已改为 [dm_api.h](DM-EXTENSION-API-DESIGN.md)，复用 Dart API；下文的旧会话/RPC 接口现为内部实现。归档产物改交付 dm_api.h、Dart 公共头文件及 dm_program.h。
+
 更新：2026-12-02。本文记录已实现的 Pubspec 驱动构建与后续边界；当前基线为 Dart 3.14.2，ABI 8 / protocol 4，已实现 Pubspec 配置、Kernel 签名推导、单一合并静态库、默认五目标（含 OHOS）的 Profile/Release runtime、Dart 自举和 Profile VM Service 基础 RPC 验证。最新发布与验证范围见 [当前上下文](CONTEXT.md#最新发布与验证范围)和[平台状态](CROSS-PLATFORM-STATUS.md)。本文优先于旧文档中的 exports.json、分离业务/runtime 产物及 main/main_args 配置方案。
 
 ## 用户目标
