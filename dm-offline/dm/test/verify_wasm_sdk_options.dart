@@ -35,6 +35,7 @@ Future<void> main(List<String> arguments) async {
   final nodeOptions = List<String>.from(args['node-option']);
   final checks = <Map<String, dynamic>>[];
   final hash = hashFile(dm);
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hash,
@@ -44,6 +45,7 @@ Future<void> main(List<String> arguments) async {
     'node_options': nodeOptions,
     'checks': checks,
   });
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     save(false);
@@ -133,6 +135,7 @@ instance.invokeMain();
     if (original) ...['dart', '--packages=$config', upstream] else 'dart2wasm',
     ...argv,
   ];
+
   Future<void> artifact(String label, {bool standalone = false}) async {
     final file = File(p.join(work.path, '$label.wasm'));
     final bytes = file.readAsBytesSync();

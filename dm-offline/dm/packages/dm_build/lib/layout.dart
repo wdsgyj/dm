@@ -3,6 +3,7 @@ import 'dart:io';
 /// Locations in the relocatable offline source project, independent of cwd.
 class OfflineLayout {
   final Directory root;
+
   OfflineLayout(String path) : root = Directory(path).absolute;
 
   factory OfflineLayout.fromScript(Uri script) {
@@ -22,7 +23,10 @@ class OfflineLayout {
   }
 
   String get project => root.uri.resolve('dm').toFilePath();
+
   String get required => root.uri.resolve('required').toFilePath();
+
   String get workspace => root.uri.resolve('build/workspace').toFilePath();
+
   String get output => root.uri.resolve('build').toFilePath();
 }

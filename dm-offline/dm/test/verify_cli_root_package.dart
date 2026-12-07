@@ -24,6 +24,7 @@ Future<void> main(List<String> arguments) async {
   }
   Directory(out).createSync(recursive: true);
   final checks = <Map<String, Object?>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hashFile(dm),
@@ -33,6 +34,7 @@ Future<void> main(List<String> arguments) async {
     'sandbox': 'network and independent SDK helpers denied',
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({'name': name, 'passed': passed, 'evidence': evidence});
     save(false);
@@ -61,6 +63,7 @@ Future<void> main(List<String> arguments) async {
 (deny network*)
 (deny process-exec (regex #"/(dartvm|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
+
   Future<String> run(
     List<String> argv, {
     required String cwd,
@@ -110,7 +113,9 @@ Future<void> main(List<String> arguments) async {
     ])
       'r10_$name': p.join(out, 'packages', name),
   };
+
   Map<String, Object> local(String name) => {'path': assets[name]!};
+
   final overrides = <String, Object>{
     for (final name
         in (readJson(

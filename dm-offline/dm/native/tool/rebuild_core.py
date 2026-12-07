@@ -34,7 +34,7 @@ def restore_headers():
     component = manifest()['components']['dart-runtime']
     patched_files = {name for patch in component['patches'] for name in patch['files']}
     for entry in lock['sources']:
-        if entry['id'] not in ['dart-sdk', 'third_party/libcxx', 'third_party/libcxxabi', 'third_party/boringssl/src']:
+        if entry['id'] not in ['dart-sdk', 'third_party/libcxx', 'third_party/libcxxabi', 'third_party/boringssl/src', 'third_party/icu']:
             continue
         archive = ROOT / 'required' / entry['archive']
         if digest(archive) != entry['sha256']:
@@ -49,6 +49,8 @@ def restore_headers():
                     continue
                 if entry['id'] == 'dart-sdk':
                     keep = member.name in patched_files or member.name == 'runtime/bin/native_assets_api_impl.cc' or (member.name.startswith(('runtime/', 'build/')) and member.name.endswith(('.h', '.inc'))) or member.name.startswith('build/secondary/third_party/libcxx/config/')
+                elif entry['id'] == 'third_party/icu':
+                    keep = member.name == 'flutter/icudtl.dat' or (member.name.startswith('source/common/unicode/') and member.name.endswith('.h'))
                 else:
                     keep = name.parts[0] == 'include'
                 if keep:
@@ -117,6 +119,10 @@ def main():
         raise RuntimeError('Cached OHOS runtime uses a different Dart revision')
     native = ohos_native_sdk()
     sdk = restore_headers()
+    icu_data = sdk / 'third_party/icu/flutter/icudtl.dat'
+    icu_hash = (CORE / 'icu_data.sha256').read_text().strip()
+    if digest(icu_data) != icu_hash:
+        raise RuntimeError('Locked runtime ICU data checksum mismatch')
     import re
     cxx_config = sdk / 'build/secondary/third_party/libcxx/config/__config_site'
     cxx_abi = {'namespace': re.search(r'^#define _LIBCPP_ABI_NAMESPACE (\S+)$', cxx_config.read_text(), re.M)[1],
@@ -178,6 +184,9 @@ def main():
                          '-DHOST_ARCH_ARM64', '-DTARGET_ARCH_ARM64', '-DDART_PRECOMPILED_RUNTIME', '-DDM_RUNTIME_BUILD_ID=' + json.dumps(build_id),
                          '-DPRODUCT' if mode == 'release' else '-DSUPPORT_PERFETTO',
                          '-isystem', str(sdk / 'runtime'), '-isystem', str(sdk / 'third_party/boringssl/src/include'), '-I' + str(CORE / 'include'), '-I' + str(CORE / 'src')]
+                flags += ['-isystem', str(sdk / 'third_party/icu/source/common')]
+                if file.name == 'icu_data.cc':
+                    flags += ['-DDM_ICU_DATA_FILE=' + json.dumps(str(icu_data), ensure_ascii=False)]
                 if elf:
                     flags += ['-fno-exceptions', '-fno-rtti', '-nostdinc++', '-D_LIBCPP_DISABLE_AVAILABILITY=1',
                               '-isystem', str(sdk / 'third_party/libcxx/include'), '-isystem', str(sdk / 'third_party/libcxxabi/include'),
@@ -191,7 +200,7 @@ def main():
             shutil.copy2((cache if platform == 'ohos-arm64' else source) / runtime['archive'], upstream)
             ar = str(llvm / 'llvm-ar') if elf else '/usr/bin/ar'
             members = subprocess.check_output([ar, 't', str(upstream)], text=True).splitlines()
-            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o', 'native_assets_api_impl.o', 'input0.o', 'input1.o', 'input2.o', 'input3.o', 'input4.o', 'input5.o'}]
+            obsolete = [name for name in members if name in {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o', 'native_assets_api_impl.o', 'process_initialization.o', 'icu_data.o'} or re.fullmatch(r'input\d+\.o', name)]
             named_core = {'dm_runtime.o', 'dart_adapter.o', 'runtime_arguments.o', 'c_executor.o', 'task_runner.o'}
             positional_core = {f'input{i}.o' for i in range(5)}
             old_core = set(obsolete)
@@ -207,8 +216,10 @@ def main():
                 run(['xcrun', 'libtool', '-static', '-o', archive, *objects, upstream])
             runtime.update(sha256=digest(archive), build_id=build_id)
             upstream.unlink()
+            for obj in objects:
+                obj.unlink()
             print('DM_CORE_REBUILT', platform, mode, flush=True)
-    metadata.update(abi=8, protocol=4, core_sha256=core_hash)
+    metadata.update(abi=8, protocol=4, core_sha256=core_hash, icu_data_sha256=icu_hash)
     (target / 'sdk.json').unlink()
     (target / 'sdk.json').write_text(json.dumps(metadata, indent=2) + '\n')
     from rebuild_aot_driver import rebuild as rebuild_driver

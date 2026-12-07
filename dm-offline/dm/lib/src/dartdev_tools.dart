@@ -294,6 +294,7 @@ Future<int> runDartdevTool(
 class _LinkedDartdevRunner extends DartdevRunner {
   final Resources resources;
   final List<String> runVmArgs;
+
   _LinkedDartdevRunner(List<String> args, this.resources, this.runVmArgs)
     : super(args, vmArgs: runVmArgs);
 
@@ -319,6 +320,7 @@ class _LinkedCompileCommand extends CompileCommand {
   final Resources resources;
   final List<String> vmArgs;
   final bool helpVerbose;
+
   _LinkedCompileCommand(this.resources, this.vmArgs, {required bool verbose})
     : helpVerbose = verbose,
       super(verbose: verbose);
@@ -347,8 +349,10 @@ class _LinkedCompileCommand extends CompileCommand {
 
 class _LinkedCompileJs extends CompileJSCommand {
   final Resources resources;
+
   _LinkedCompileJs(this.resources, {required bool verbose})
     : super(verbose: verbose);
+
   @override
   Future<int> run() async {
     final args = argResults!;
@@ -367,16 +371,20 @@ class _LinkedCompileJs extends CompileJSCommand {
 
 class _LinkedCompileDdc extends CompileDDCCommand {
   final Resources resources;
+
   _LinkedCompileDdc(this.resources, {required bool verbose})
     : super(verbose: verbose);
+
   @override
   Future<int> run() => compileDdc(argResults!.rest, resources);
 }
 
 class _LinkedCompileWasm extends CompileWasmCommand {
   final Resources resources;
+
   _LinkedCompileWasm(this.resources, {required bool verbose})
     : super(verbose: verbose);
+
   @override
   Future<int> run() {
     handleRecordedUses(argResults!);
@@ -391,6 +399,7 @@ class _LinkedCompileWasm extends CompileWasmCommand {
 
 class _LinkedCompileNative extends CompileNativeCommand {
   final Resources resources;
+
   _LinkedCompileNative(
     CompileNativeCommand command,
     this.resources,
@@ -403,6 +412,7 @@ class _LinkedCompileNative extends CompileNativeCommand {
          help: command.help,
          nativeAssetsExperimentEnabled: assets,
        );
+
   @override
   Future<int> run() {
     handleRecordedUses(argResults!);

@@ -34,6 +34,7 @@ Future<void> main(List<String> arguments) async {
 (deny network-outbound (remote ip "*:443"))
 (deny process-exec (regex #"/(dart|dartvm|dartaotruntime|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
+
   Future<ProcessResult> run(
     List<String> argv, {
     int code = 0,

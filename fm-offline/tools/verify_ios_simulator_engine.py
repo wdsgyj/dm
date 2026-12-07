@@ -75,7 +75,9 @@ def build():
     run(["xcrun", "--sdk", "iphonesimulator", "clang", "-target", "arm64-apple-ios14.0-simulator",
          "-isysroot", apple_sdk, "-fobjc-arc", "-fmodules", "-framework", "UIKit", "-framework", "Foundation",
          "-F" + str(frameworks), "-framework", "Flutter", "-Wl,-rpath,@executable_path/Frameworks",
-         "-fmodules-cache-path=" + str(OUT / "modules"), fixture / "main.m", "-o", app / "Probe"])
+         "-fmodules-cache-path=" + str(OUT / "modules"), "-I" + str(sdk / "include"),
+         "-Wl,-exported_symbol,_FMCheckDartDL", fixture / "main.m", fixture / "check_dl.c",
+         sdk / "include/dart_api_dl.c", "-o", app / "Probe"])
     headers = {}
     for binary in (app / "Probe", aot / "App", frameworks / "Flutter.framework/Flutter"):
         header = subprocess.check_output(["xcrun", "vtool", "-show-build", str(binary)], text=True)
@@ -85,6 +87,7 @@ def build():
     for binary in (aot, frameworks / "Flutter.framework", app):
         run(["codesign", "--force", "--sign", "-", "--timestamp=none", binary])
     report = {"engine_build": "passed", "probe_build": "passed", "simulator_execution": "not-run",
+              "api_dl": "not-run", "original_dart_dlsym": "not-run",
               "engine_sha256": manifest["sha256"], "dm_package_sha256": provider["package_sha256"],
               "defined_vm_api_counts": manifest["defined_vm_api_counts"], "binary_platforms": headers,
               "app": str(app.relative_to(ROOT)), "complete_flutter_sdk": False}
@@ -122,7 +125,8 @@ def launch(device):
                     (OUT / "unified.log").write_text(unified.stdout)
                     contents += unified.stdout
                 if all(token in contents for token in ("FM_SIM_RELEASE_NATIVE_RUN=1", "version=3.14.2",
-                       "assertions=false", "FM_SIM_RELEASE_FRAME", "FM_SIM_RELEASE_NATIVE_CHANNEL", "FM_SIM_RELEASE_CHANNEL_OK")):
+                       "assertions=false", "FM_SIM_RELEASE_FRAME", "FM_SIM_RELEASE_NATIVE_CHANNEL", "FM_SIM_RELEASE_CHANNEL_OK",
+                       "FM_SIM_RELEASE_DL_POSTED", "FM_SIM_RELEASE_DL_OK")):
                     break
                 if process.poll() is not None:
                     raise RuntimeError("Simulator probe exited before passing; see application.log")
@@ -130,7 +134,8 @@ def launch(device):
             else:
                 raise RuntimeError("Simulator Release probe timed out; see application.log")
             run(["xcrun", "simctl", "io", device, "screenshot", OUT / "frame.png"])
-            report["simulator_execution"] = "passed"
+            report.update(simulator_execution="passed", api_dl="passed-initialize-isolate-port-message",
+                          original_dart_dlsym="not-found")
     except Exception as error:
         report.update(simulator_execution="failed", error=str(error))
         raise

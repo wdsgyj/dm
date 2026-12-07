@@ -37,6 +37,7 @@ Future<void> main(List<String> arguments) async {
   Directory(out).createSync(recursive: true);
   final work = Directory(p.join(out, '工作 目录'))..createSync();
   final checks = <Map<String, dynamic>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hashFile(dm),
@@ -47,6 +48,7 @@ Future<void> main(List<String> arguments) async {
     'sandbox': 'Network and independent SDK helper execution denied; explicit test optimizer delegates only to this dm wasm-opt',
     'checks': checks,
   });
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     save(false);
@@ -70,6 +72,7 @@ Future<void> main(List<String> arguments) async {
   for (final name in ['HOME', 'TMPDIR']) {
     Directory(environment[name]!).createSync(recursive: true);
   }
+
   Future<({int code, String stdout, String stderr})> run(
     String label,
     List<String> argv, {
@@ -113,6 +116,7 @@ Future<void> main(List<String> arguments) async {
     if (original) ...['dart', '--packages=$config', upstream] else 'dart2wasm',
     ...values,
   ];
+
   final platform = p.join(sdk, 'lib/_internal/dart2wasm_platform.dill');
   File(p.join(work.path, 'main.dart'))
       .writeAsStringSync("void main() { print('R08_PASS'); }\n");
@@ -235,13 +239,16 @@ Future<void> main(List<String> args) async {
   file.writeAsStringSync(jsonEncode(data));
 }
 ''');
+
     String quote(String s) => "'${s.replaceAll("'", "'\"'\"'")}'";
+
     final proxy = File(p.join(work.path, 'selected optimizer with spaces'))
       ..writeAsStringSync(
         '#!/bin/sh\nexec ${quote(dm)} dart ${quote('--packages=$config')} ${quote(proxySource.path)} "\$@"\n',
       );
     final chmod = await Process.run('/bin/chmod', ['755', proxy.path]);
     if (chmod.exitCode != 0) fail('Cannot prepare optimizer fixture');
+
     List<Map<String, dynamic>> events(String label) =>
         !Directory(p.join(work.path, label)).existsSync()
         ? []
@@ -252,6 +259,7 @@ Future<void> main(List<String> args) async {
                 (f) => jsonDecode(f.readAsStringSync()) as Map<String, dynamic>,
               )
               .toList();
+
     Future<void> artifact(
       String name, {
       bool maps = false,

@@ -141,3 +141,19 @@ bundled libc++ 由正式 `0007-flutter-libcxx-abi-namespace.patch` 固定为 ABI
 原版 `dart compile exe/aot-snapshot --enable-asserts` 与 `dart build cli --enable-asserts` 保留上游选项，使用现有 Release runtime 执行编译进产物的断言，默认仍关闭。dm 专属构建/API 保留断言关闭和运行时参数限制，详见问题列表 R03 及 `test/verify_aot_assertions.dart`。本次维护修复尚未发布到 dist。
 
 R04 已恢复原版 run/test 的 hooks 开关及资产加载、build cli/install 的上游 build/link hooks 和动态库/数据打包流程。原版 compile 按自身规则处理 hooks，dm 专属构建/API 仍拒绝 hooks。专项见 `test/verify_native_assets.dart`；本次维护修复尚未发布到 dist。
+
+### Dart 源码格式
+
+`bin/`、`lib/`、`tool/`、`packages/` 和 `test/`（含 fixtures）统一使用固定 SDK 内的官方 Dart formatter，2 空格缩进、默认 80 列。顶层函数、类型及声明之间留一个空行；类中的构造器、方法和访问器逐项分隔，数据成员按职责分组，与方法之间留空行。局部辅助函数与相邻语句分隔；说明注释和注解紧贴对应声明，与前一声明留空行。import 按 `dart:`、`package:`、相对路径分组，与 export 和实际声明分隔。formatter 会保留这些声明分组的空行，新增代码也需遵循这一布局。
+
+以下命令从离线根目录执行，使用已有 SDK，不下载工具；只整理自有源码，第三方依赖保留原样：
+
+```sh
+DM_SDK="$PWD/dist/<构建日期时间>/dart-sdk"
+# 整理格式
+"$DM_SDK/bin/dart" format dm
+# 仅检查，格式不符时返回非零退出码
+"$DM_SDK/bin/dart" format --output=none --set-exit-if-changed dm
+```
+
+native 源码规则与检查入口见 [native/README.md](native/README.md)。

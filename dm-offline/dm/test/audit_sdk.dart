@@ -1,73 +1,143 @@
 // Compare the delivered SDK with the pinned official SDK without changing it.
 import 'dart:io';
+
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 import 'package:dm/src/util.dart';
 
 Future<void> main(List<String> arguments) async {
-  final args = (ArgParser()
-    ..addOption('reference', mandatory: true)
-    ..addOption('sdk', mandatory: true)
-    ..addOption('out', mandatory: true)).parse(arguments);
+  final args =
+      (ArgParser()
+            ..addOption('reference', mandatory: true)
+            ..addOption('sdk', mandatory: true)
+            ..addOption('out', mandatory: true))
+          .parse(arguments);
   final reference = Directory(args['reference']).absolute.path;
   final sdk = Directory(args['sdk']).absolute.path;
   final out = Directory(args['out']).absolute.path;
-  if (Directory(out).existsSync() || p.isWithin(sdk, out)) fail('Use a new audit output outside the SDK');
+  if (Directory(out).existsSync() || p.isWithin(sdk, out))
+    fail('Use a new audit output outside the SDK');
   Directory(out).createSync(recursive: true);
+
   Map<String, Map<String, dynamic>> inventory(String root) => {
-    for (final file in Directory(root).listSync(recursive: true, followLinks: false).whereType<File>())
-      if (p.basename(file.path) != '.DS_Store') p.relative(file.path, from: root): {
-        'bytes': file.lengthSync(), 'sha256': hashFile(file.path),
-      },
+    for (final file in Directory(
+      root,
+    ).listSync(recursive: true, followLinks: false).whereType<File>())
+      if (p.basename(file.path) != '.DS_Store')
+        p.relative(file.path, from: root): {
+          'bytes': file.lengthSync(),
+          'sha256': hashFile(file.path),
+        },
   };
+
   final original = inventory(reference), current = inventory(sdk);
-  List<String> under(Map<String, dynamic> files, String folder) => files.keys.where((name) => name.startsWith('$folder/')).toList()..sort();
-  final originalLib = under(original, 'lib'), currentLib = under(current, 'lib');
-  final missingLib = originalLib.where((name) => !current.containsKey(name)).toList();
-  final changedLib = originalLib.where((name) => current.containsKey(name) && current[name]!['sha256'] != original[name]!['sha256']).toList();
-  final extraLib = currentLib.where((name) => !original.containsKey(name)).toList();
-  const tools = ['bin/dart', 'bin/dartvm', 'bin/dartaotruntime', 'bin/utils/gen_snapshot', 'bin/utils/wasm-opt'];
+
+  List<String> under(Map<String, dynamic> files, String folder) =>
+      files.keys.where((name) => name.startsWith('$folder/')).toList()..sort();
+
+  final originalLib = under(original, 'lib'),
+      currentLib = under(current, 'lib');
+  final missingLib = originalLib
+      .where((name) => !current.containsKey(name))
+      .toList();
+  final changedLib = originalLib
+      .where(
+        (name) =>
+            current.containsKey(name) &&
+            current[name]!['sha256'] != original[name]!['sha256'],
+      )
+      .toList();
+  final extraLib = currentLib
+      .where((name) => !original.containsKey(name))
+      .toList();
+  const tools = [
+    'bin/dart',
+    'bin/dartvm',
+    'bin/dartaotruntime',
+    'bin/utils/gen_snapshot',
+    'bin/utils/wasm-opt',
+  ];
   final toolChecks = <Map<String, dynamic>>[];
   for (final tool in tools) {
-    final record = <String, dynamic>{'path': tool, 'same_relative_path': original.containsKey(tool) && current.containsKey(tool)};
+    final record = <String, dynamic>{
+      'path': tool,
+      'same_relative_path':
+          original.containsKey(tool) && current.containsKey(tool),
+    };
     for (final entry in {'reference': reference, 'sdk': sdk}.entries) {
-      final result = await Process.run(p.join(entry.value, tool), ['--version']);
+      final result = await Process.run(p.join(entry.value, tool), [
+        '--version',
+      ]);
       record['${entry.key}_exit_code'] = result.exitCode;
-      record['${entry.key}_version'] = '${result.stdout}${result.stderr}'.trim();
+      record['${entry.key}_version'] = '${result.stdout}${result.stderr}'
+          .trim();
     }
-    record['passed'] = record['same_relative_path'] == true && record['reference_exit_code'] == 0 && record['sdk_exit_code'] == 0;
+    record['passed'] =
+        record['same_relative_path'] == true &&
+        record['reference_exit_code'] == 0 &&
+        record['sdk_exit_code'] == 0;
     toolChecks.add(record);
   }
-  final originalsHeaders = under(original, 'include'), sdkHeaders = under(current, 'include');
+  final originalsHeaders = under(original, 'include'),
+      sdkHeaders = under(current, 'include');
   final groups = <String, List<String>>{};
   for (final entry in current.entries) {
     groups.putIfAbsent(entry.value['sha256'], () => []).add(entry.key);
   }
-  final duplicates = [for (final paths in groups.values)
-    if (paths.length > 1 && current[paths.first]!['bytes'] > 0)
-      {'bytes_per_file': current[paths.first]!['bytes'], 'paths': paths..sort()}];
+  final duplicates = [
+    for (final paths in groups.values)
+      if (paths.length > 1 && current[paths.first]!['bytes'] > 0)
+        {
+          'bytes_per_file': current[paths.first]!['bytes'],
+          'paths': paths..sort(),
+        },
+  ];
   final totals = <String, Map<String, int>>{};
   for (final entry in current.entries) {
     final folder = entry.key.split('/').first;
     final item = totals.putIfAbsent(folder, () => {'files': 0, 'bytes': 0});
-    item['files'] = item['files']! + 1; item['bytes'] = item['bytes']! + entry.value['bytes'] as int;
+    item['files'] = item['files']! + 1;
+    item['bytes'] = item['bytes']! + entry.value['bytes'] as int;
   }
   final snapshots = under(original, 'bin/snapshots');
-  final passed = missingLib.isEmpty && changedLib.isEmpty &&
-      originalsHeaders.every(current.containsKey) && toolChecks.every((e) => e['passed'] == true);
+  final passed =
+      missingLib.isEmpty &&
+      changedLib.isEmpty &&
+      originalsHeaders.every(current.containsKey) &&
+      toolChecks.every((e) => e['passed'] == true);
   saveJson(p.join(out, 'comparison.json'), {
-    'complete': passed, 'reference': reference, 'sdk': sdk, 'dm_sha256': hashFile(p.join(sdk, 'bin/dm')),
-    'tool_paths': toolChecks, 'extra_tool_paths': ['bin/dm', 'bin/dmr', 'bin/utils/gen_kernel'],
+    'complete': passed,
+    'reference': reference,
+    'sdk': sdk,
+    'dm_sha256': hashFile(p.join(sdk, 'bin/dm')),
+    'tool_paths': toolChecks,
+    'extra_tool_paths': ['bin/dm', 'bin/dmr', 'bin/utils/gen_kernel'],
     'gen_kernel_reference': 'bin/snapshots/gen_kernel_aot.dart.snapshot',
     'official_snapshot_files_not_shipped': snapshots,
-    'official_lib_files': originalLib.length, 'sdk_lib_files': currentLib.length,
-    'missing_lib_files': missingLib, 'changed_lib_files': changedLib, 'extra_lib_files': extraLib,
-    'missing_public_headers': originalsHeaders.where((name) => !current.containsKey(name)).toList(),
-    'extra_public_headers': sdkHeaders.where((name) => !original.containsKey(name)).toList(),
-    'missing_optional_root_files': ['dartdoc_options.yaml'].where((name) => !current.containsKey(name)).toList(),
+    'official_lib_files': originalLib.length,
+    'sdk_lib_files': currentLib.length,
+    'missing_lib_files': missingLib,
+    'changed_lib_files': changedLib,
+    'extra_lib_files': extraLib,
+    'missing_public_headers': originalsHeaders
+        .where((name) => !current.containsKey(name))
+        .toList(),
+    'extra_public_headers': sdkHeaders
+        .where((name) => !original.containsKey(name))
+        .toList(),
+    'missing_optional_root_files': ['dartdoc_options.yaml']
+        .where((name) => !current.containsKey(name))
+        .toList(),
     'sdk_packages_metadata_present': current.containsKey('sdk_packages.yaml'),
-    'original_top_level_entries': Directory(reference).listSync().map((e) => p.basename(e.path)).where((n) => n != '.DS_Store').toList()..sort(),
-    'sdk_top_level_totals': totals, 'duplicates': duplicates,
+    'original_top_level_entries':
+        Directory(reference)
+            .listSync()
+            .map((e) => p.basename(e.path))
+            .where((n) => n != '.DS_Store')
+            .toList()
+          ..sort(),
+    'sdk_top_level_totals': totals,
+    'duplicates': duplicates,
     'notes': [
       'Matching command paths does not imply full dartdev CLI or SDK snapshot protocol compatibility.',
       'Official lib files are retained, including DDC/JS/Wasm/VM platform data and source metadata.',
@@ -99,5 +169,7 @@ runtime 约 2.0 GiB，包含四个目标 ABI 的 Profile/Release 优化归档及
 全部可重复核对的数据见 comparison.json。
 ''');
   if (!passed) fail('SDK layout audit failed; see comparison.json');
-  print('DM_SDK_AUDIT_PASS ${toolChecks.length} original tool paths; ${originalLib.length} identical library files');
+  print(
+    'DM_SDK_AUDIT_PASS ${toolChecks.length} original tool paths; ${originalLib.length} identical library files',
+  );
 }

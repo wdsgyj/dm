@@ -7,6 +7,7 @@ class ConstantObfuscationEntry {
   final int? line, column;
   final String locationPrecision, kind, constantPath, reason;
   final bool converted;
+
   const ConstantObfuscationEntry({
     required this.file,
     required this.line,
@@ -17,7 +18,9 @@ class ConstantObfuscationEntry {
     required this.reason,
     required this.converted,
   });
+
   String get reasonText => _reasons[reason] ?? reason;
+
   Map<String, Object?> toJson() => {
     'file': file,
     'line': line,
@@ -58,6 +61,7 @@ class _AuditOccurrence {
   final String? file;
   final int? line, column;
   final String precision;
+
   _AuditOccurrence(
     this.source,
     this.kind,
@@ -80,6 +84,7 @@ class _ConstantAudit extends RecursiveVisitor {
   final _occurrences = <_AuditOccurrence>[];
   final _bySource = Map<Expression, List<_AuditOccurrence>>.identity();
   String? _context;
+
   _ConstantAudit(this.options, Component component)
     : core = CoreTypes(component);
 
@@ -130,6 +135,7 @@ class _ConstantAudit extends RecursiveVisitor {
   void _annotations(List<Expression> annotations) => _within('annotation', () {
     for (final value in annotations) value.accept(this);
   });
+
   void _add(Expression source, String kind, String reason, [String path = '']) {
     Location? location;
     try {
@@ -170,6 +176,7 @@ class _ConstantAudit extends RecursiveVisitor {
       : value.length < options.minimumStringLength
       ? 'below_minimum'
       : 'not_rewritten';
+
   String _bytesReason(List<int> values) => !options.bytes
       ? 'disabled'
       : values.any((v) => v < 0 || v > 255)
@@ -267,21 +274,27 @@ class _ConstantAudit extends RecursiveVisitor {
   @override
   void visitConstantPattern(ConstantPattern node) =>
       _within('constant_pattern', () => node.visitChildren(this));
+
   @override
   void visitStringLiteral(StringLiteral node) =>
       _add(node, 'string', _stringReason(node.value));
+
   @override
   void visitIntLiteral(IntLiteral node) =>
       _add(node, 'int', 'unsupported_type');
+
   @override
   void visitDoubleLiteral(DoubleLiteral node) =>
       _add(node, 'double', 'unsupported_type');
+
   @override
   void visitBoolLiteral(BoolLiteral node) =>
       _add(node, 'bool', 'unsupported_type');
+
   @override
   void visitNullLiteral(NullLiteral node) =>
       _add(node, 'null', 'unsupported_type');
+
   @override
   void visitSymbolLiteral(SymbolLiteral node) =>
       _add(node, 'symbol', 'unsupported_type');
@@ -289,15 +302,19 @@ class _ConstantAudit extends RecursiveVisitor {
   @override
   void visitTypeLiteral(TypeLiteral node) =>
       _add(node, 'type', 'unsupported_type');
+
   @override
   void visitStaticTearOff(StaticTearOff node) =>
       _add(node, 'tear_off', 'unsupported_type');
+
   @override
   void visitConstructorTearOff(ConstructorTearOff node) =>
       _add(node, 'tear_off', 'unsupported_type');
+
   @override
   void visitRedirectingFactoryTearOff(RedirectingFactoryTearOff node) =>
       _add(node, 'tear_off', 'unsupported_type');
+
   @override
   void visitTypedefTearOff(TypedefTearOff node) =>
       _add(node, 'tear_off', 'unsupported_type');
@@ -305,6 +322,7 @@ class _ConstantAudit extends RecursiveVisitor {
   @override
   void visitConstantExpression(ConstantExpression node) =>
       _constant(node.constant, node, '', <Constant>{});
+
   void _constant(
     Constant value,
     Expression source,

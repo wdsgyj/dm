@@ -78,6 +78,10 @@ REVIEW-003 的三类兼容修改已通过编译与专项回归。SDK 候选已�
 
 Android 使用 `flutter build apk/appbundle --release`，默认且仅允许 `android-arm64`；iOS 使用 `flutter build ios --release`，模拟器添加 `--simulator`，均仅支持 arm64。0019/0024 补丁固定缓存、命令入口及底层构建检查，Debug/Profile 和其他目标架构会明确拒绝；版本标记仍校验，缺失或过期的受支持物料不会触发官方 Engine 下载。
 
+0027 补丁在 iOS 真机/模拟器 `Flutter.framework/Flutter` 的最终链接阶段隐藏 `Dart_*` 动态导出，与 Android 保持一致。不修改 dm runtime 静态库、Dart API 原型或实现；Engine 内部仍直接链接同一份 VM，原版 DL 继续从 `NativeApi.initializeApiDLData` 取地址。Engine 产物检查同时要求原 API 不对外导出、公共 Flutter 入口保留、关键 VM 定义各一份。`python3 -B tools/verify_ios_simulator_engine.py --device <UDID>` 还会实测原名动态查询失败、DL 初始化、当前 isolate 查询和 DL 端口消息往返，以及 Release 启动/渲染/原生通道。完整 API 扩展表仍处于设计阶段，隐藏导出不代表该扩展已经实现。
+
+用户已决定暂缓实施[完整 API 暴露方案](../docs/DM-EMBEDDER-API-EXPORT-DESIGN.md)，仅保留设计文档。后续升级 dm SDK 内置 Dart SDK、切换 FM 的 dm 成品或同步 Dart/Flutter 源码，必须保留上述导出策略：迁移并验证 0027 链接规则，重建后检查两种 iOS 动态库的全部 `Dart_*` 导出为零，并复验公共 Flutter 入口、单 VM、静态库原符号及原版 DL。规则按名称前缀检查，不固定 API 总数；升级新增的同前缀 API 同样隐藏。补丁失配或导出/DL 验收失败时应修复适配，不能通过移除隐藏规则或删除静态库定义绕过；版本同步不自动引入完整 API 桥接实现。
+
 ## 来源和设计资料
 
 | 内容 | 位置 |

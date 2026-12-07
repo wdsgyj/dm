@@ -16,6 +16,7 @@ class ConstantObfuscationReport {
       cachedValues,
       preservedContexts;
   final List<ConstantObfuscationEntry> entries;
+
   ConstantObfuscationReport({
     required this.strings,
     required this.immutableBytes,
@@ -26,14 +27,19 @@ class ConstantObfuscationReport {
   }) : entries = List.unmodifiable(entries);
 
   int get converted => entries.where((e) => e.converted).length;
+
   int get skipped => entries.length - converted;
+
   int get targetConstants => entries
       .where((e) => e.kind == 'string' || e.kind.endsWith('bytes'))
       .length;
+
   double get convertedPercent =>
       entries.isEmpty ? 0 : 100 * converted / entries.length;
+
   double get targetConvertedPercent =>
       targetConstants == 0 ? 0 : 100 * converted / targetConstants;
+
   Map<String, Object?> toJson() => {
     'schema': 1,
     'scope': 'non-dart libraries before TFA; original IR occurrences, not source literal counts; generated recovery code excluded',
@@ -182,6 +188,7 @@ class _GeneratedLocations extends RecursiveVisitor {
 }
 
 final _runtimeUri = Uri.parse('dm-constant-obfuscation:runtime');
+
 // A synthetic SDK extension source, not a filesystem input for depfiles.
 final _generatedSource = Uri.parse(
   'org-dartlang-sdk:///dm_constant_obfuscation/generated.dart',
@@ -317,6 +324,7 @@ class _Rewrite extends Transformer {
   }
 
   bool _intType(DartType type) => type == intType;
+
   bool _byteValues(List<int> values) =>
       values.length >= options.minimumByteLength &&
       values.every((value) => value >= 0 && value <= 255);
@@ -557,14 +565,18 @@ class _Rewrite extends Transformer {
         ),
       ),
     );
+
     Expression stateGet() => VariableGet(state);
+
     Statement update(Expression value) =>
         ExpressionStatement(VariableSet(state, _op(stateGet(), '^', value)));
+
     Expression shiftMasked(int bits) => _op(
       _op(stateGet(), '<<', IntLiteral(bits)),
       '&',
       IntLiteral(0xffffffff),
     );
+
     final get = InstanceInvocation(
       InstanceAccessKind.Instance,
       VariableGet(input),
@@ -624,6 +636,7 @@ class _Rewrite extends Transformer {
       ReturnStatement(VariableGet(output)),
     ]);
     decodeUnits = _procedure('_decodeUnits', listType, [input, seed], body);
+
     Procedure wrapper(String name, bool string) {
       final input = PositionalParameter(parameterName: 'input', type: listType);
       final seed = PositionalParameter(parameterName: 'seed', type: intType);

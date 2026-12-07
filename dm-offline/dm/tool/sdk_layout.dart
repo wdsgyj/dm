@@ -1,5 +1,6 @@
 // Build the SDK product with linked commands and external, standard-layout data.
 import 'dart:io';
+
 import 'package:dm_build/layout.dart';
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
@@ -9,100 +10,211 @@ import 'package:dm/src/tool_wrappers.dart';
 import 'package:dm/src/util.dart';
 
 Future<void> main(List<String> arguments) async {
-  final args = (ArgParser()
-    ..addOption('dm', mandatory: true, help: 'Self-contained bootstrap dm used to build the SDK product.')
-    ..addOption('sdk', help: 'Bootstrap resource directory; defaults to resources carried by dm.')
-    ..addOption('evidence-out', help: 'Build records outside the SDK; defaults to <out>-evidence.')
-    ..addOption('out', mandatory: true)).parse(arguments);
+  final args =
+      (ArgParser()
+            ..addOption(
+              'dm',
+              mandatory: true,
+              help:
+                  'Self-contained bootstrap dm used to build the SDK product.',
+            )
+            ..addOption(
+              'sdk',
+              help: 'Bootstrap resource directory; defaults to resources carried by dm.',
+            )
+            ..addOption(
+              'evidence-out',
+              help:
+                  'Build records outside the SDK; defaults to <out>-evidence.',
+            )
+            ..addOption('out', mandatory: true))
+          .parse(arguments);
   final project = OfflineLayout.fromScript(Platform.script).workspace;
   final out = Directory(args['out']).absolute.path;
   if (Directory(out).existsSync()) fail('Output already exists: $out');
-  final evidence = Directory(args['evidence-out'] ?? '$out-evidence').absolute.path;
-  if (p.equals(out, evidence) || p.isWithin(out, evidence) || Directory(evidence).existsSync()) fail('Use a new evidence directory outside the SDK');
+  final evidence = Directory(args['evidence-out'] ?? '$out-evidence')
+      .absolute
+      .path;
+  if (p.equals(out, evidence) ||
+      p.isWithin(out, evidence) ||
+      Directory(evidence).existsSync())
+    fail('Use a new evidence directory outside the SDK');
   final dm = File(args['dm']).absolute;
-  final resources = Resources.open(development: args['sdk'], executablePath: dm.path);
+  final resources = Resources.open(
+    development: args['sdk'],
+    executablePath: dm.path,
+  );
   try {
-    if (resources.sdkLayout) fail('Use bootstrap resources to build an SDK product.');
+    if (resources.sdkLayout)
+      fail('Use bootstrap resources to build an SDK product.');
     requireFullSdkPlatforms(readJson(resources.path('sdk.json')));
+
     void copy(String source, String relative) {
-      final target = File(p.join(out, relative))..parent.createSync(recursive: true);
+      final target = File(p.join(out, relative))
+        ..parent.createSync(recursive: true);
       File(source).copySync(target.path);
     }
-    for (final file in Directory(resources.path('dart-sdk')).listSync(recursive: true).whereType<File>()) {
+
+    for (final file in Directory(
+      resources.path('dart-sdk'),
+    ).listSync(recursive: true).whereType<File>()) {
       if (p.basename(file.path) == '.DS_Store') continue;
       copy(file.path, p.relative(file.path, from: resources.path('dart-sdk')));
     }
     // Dart 3.14.2 ships no SDK-vendored packages. Older bootstrap inputs
     // predate this metadata file, so preserve that empty declaration explicitly.
     if (!File(p.join(out, 'sdk_packages.yaml')).existsSync()) {
-      File(p.join(out, 'sdk_packages.yaml')).writeAsStringSync('version: 1\nsdk: dart\npackages: []\n');
+      File(p.join(out, 'sdk_packages.yaml'))
+          .writeAsStringSync('version: 1\nsdk: dart\npackages: []\n');
     }
     for (final folder in ['include', 'runtimes', 'licenses']) {
-      for (final file in Directory(resources.path(folder)).listSync(recursive: true).whereType<File>()) {
+      for (final file in Directory(
+        resources.path(folder),
+      ).listSync(recursive: true).whereType<File>()) {
         if (p.basename(file.path) == '.DS_Store') continue;
-        if (folder == 'include' && ['analyze_snapshot_api.h', 'dart_embedder_api.h'].contains(p.basename(file.path))) continue;
+        if (folder == 'include' &&
+            [
+              'analyze_snapshot_api.h',
+              'dart_embedder_api.h',
+            ].contains(p.basename(file.path)))
+          continue;
         copy(file.path, p.relative(file.path, from: resources.root));
       }
     }
     // Platform Kernel files already live in lib/_internal; copy only if missing
     // and reject mismatches instead of silently selecting a different platform.
-    for (final file in Directory(resources.path('platform')).listSync().whereType<File>()) {
+    for (final file in Directory(
+      resources.path('platform'),
+    ).listSync().whereType<File>()) {
       final target = p.join(out, 'lib/_internal', p.basename(file.path));
-      if (File(target).existsSync() && hashFile(target) != hashFile(file.path)) fail('Platform Kernel mismatch: $target');
-      if (!File(target).existsSync()) copy(file.path, p.join('lib/_internal', p.basename(file.path)));
+      if (File(target).existsSync() && hashFile(target) != hashFile(file.path))
+        fail('Platform Kernel mismatch: $target');
+      if (!File(target).existsSync())
+        copy(file.path, p.join('lib/_internal', p.basename(file.path)));
     }
     copy(resources.path('standalone.c'), 'lib/_internal/dm/standalone.c');
     final sdk = readJson(resources.path('sdk.json'));
     sdk['layout'] = 'sdk-directory';
     sdk['bootstrap_archives'] = false;
     // Native command archives are needed to build dm, not to use its commands.
-    sdk['native_commands'] = {for (final entry in (sdk['native_commands'] as Map).entries)
-      entry.key: {...Map<String, dynamic>.from(entry.value)..remove('archive')..remove('sha256')}};
+    sdk['native_commands'] = {
+      for (final entry in (sdk['native_commands'] as Map).entries)
+        entry.key: {
+          ...Map<String, dynamic>.from(entry.value)
+            ..remove('archive')
+            ..remove('sha256'),
+        },
+    };
     saveJson(p.join(out, 'sdk.json'), sdk);
     final vendor = p.join(p.dirname(project), 'vendor');
     final docResources = p.join(vendor, 'dartdoc/lib/resources');
-    for (final file in Directory(docResources).listSync(recursive: true).whereType<File>()) {
-      copy(file.path, p.join('bin/resources/dartdoc/resources', p.relative(file.path, from: docResources)));
+    for (final file in Directory(
+      docResources,
+    ).listSync(recursive: true).whereType<File>()) {
+      copy(
+        file.path,
+        p.join(
+          'bin/resources/dartdoc/resources',
+          p.relative(file.path, from: docResources),
+        ),
+      );
     }
-    final devtoolsAssets = p.join(vendor, 'devtools_shared/sdk-assets/devtools');
-    for (final file in Directory(devtoolsAssets).listSync(recursive: true).whereType<File>()) {
-      copy(file.path, p.join('bin/resources/devtools', p.relative(file.path, from: devtoolsAssets)));
+    final devtoolsAssets = p.join(
+      vendor,
+      'devtools_shared/sdk-assets/devtools',
+    );
+    for (final file in Directory(
+      devtoolsAssets,
+    ).listSync(recursive: true).whereType<File>()) {
+      copy(
+        file.path,
+        p.join(
+          'bin/resources/devtools',
+          p.relative(file.path, from: devtoolsAssets),
+        ),
+      );
     }
     for (final package in Directory(vendor).listSync().whereType<Directory>()) {
       final license = File(p.join(package.path, 'LICENSE'));
-      if (license.existsSync()) copy(license.path, 'licenses/${p.basename(package.path)}-LICENSE');
+      if (license.existsSync())
+        copy(license.path, 'licenses/${p.basename(package.path)}-LICENSE');
     }
     copy(resources.path('licenses/Dart-LICENSE'), 'LICENSE');
-    final notices = Directory(p.join(out, 'licenses')).listSync().whereType<File>().toList()..sort((a,b) => a.path.compareTo(b.path));
-    File(p.join(out, 'THIRD_PARTY_NOTICES.txt')).writeAsStringSync(notices.map((file) => '${p.basename(file.path)}\n\n${file.readAsStringSync()}').join('\n\n'));
-    File(p.join(out, 'revision')).writeAsStringSync('${sdk['dart_revision']}\n');
+    final notices =
+        Directory(p.join(out, 'licenses')).listSync().whereType<File>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    File(p.join(out, 'THIRD_PARTY_NOTICES.txt')).writeAsStringSync(
+      notices
+          .map(
+            (file) => '${p.basename(file.path)}\n\n${file.readAsStringSync()}',
+          )
+          .join('\n\n'),
+    );
+    File(p.join(out, 'revision'))
+        .writeAsStringSync('${sdk['dart_revision']}\n');
     final build = p.join(evidence, 'compile');
     final runner = Runner(p.join(evidence, 'sdk-build'));
-    await runner.run([dm.path, 'run', 'build', '-C', project, '-target', 'macos-arm64',
-      '-o', build, '-buildmode', 'exe', '-link-tools', '-sdk', resources.root], 'build.log');
+    await runner.run([
+      dm.path,
+      'run',
+      'build',
+      '-C',
+      project,
+      '-target',
+      'macos-arm64',
+      '-o',
+      build,
+      '-buildmode',
+      'exe',
+      '-link-tools',
+      '-sdk',
+      resources.root,
+    ], 'build.log');
     final manifest = readJson(p.join(build, 'dm.manifest.json'));
-    if (manifest['embedded_sdk_resources'] != false || manifest['linked_sdk_tools'] != true) fail('SDK product must link tools without embedding resources');
+    if (manifest['embedded_sdk_resources'] != false ||
+        manifest['linked_sdk_tools'] != true)
+      fail('SDK product must link tools without embedding resources');
     copy(p.join(build, 'dm'), 'bin/dm');
-    File(p.join(build, 'dm.manifest.json')).copySync(p.join(evidence, 'sdk-build/dm.manifest.json'));
-    for (final file in Directory(p.join(build, 'logs')).listSync().whereType<File>()) {
-      final record = File(p.join(evidence, 'sdk-build/logs', p.basename(file.path)))..parent.createSync(recursive: true);
+    File(p.join(build, 'dm.manifest.json'))
+        .copySync(p.join(evidence, 'sdk-build/dm.manifest.json'));
+    for (final file in Directory(
+      p.join(build, 'logs'),
+    ).listSync().whereType<File>()) {
+      final record = File(
+        p.join(evidence, 'sdk-build/logs', p.basename(file.path)),
+      )..parent.createSync(recursive: true);
       file.copySync(record.path);
     }
     // Keep build analysis in maintenance evidence, not in the distributed SDK.
     final buildAnalysis = Directory(p.join(build, 'analysis'));
     if (buildAnalysis.existsSync()) {
-      for (final file in buildAnalysis.listSync(recursive: true).whereType<File>()) {
-        final record = File(p.join(evidence, 'sdk-build/analysis', p.relative(file.path, from: buildAnalysis.path)))
-          ..parent.createSync(recursive: true);
+      for (final file
+          in buildAnalysis.listSync(recursive: true).whereType<File>()) {
+        final record = File(
+          p.join(
+            evidence,
+            'sdk-build/analysis',
+            p.relative(file.path, from: buildAnalysis.path),
+          ),
+        )..parent.createSync(recursive: true);
         file.copySync(record.path);
       }
     }
     final nativeSymbols = Directory(p.join(build, 'symbols/native/dm.dSYM'));
-    for (final file in nativeSymbols.listSync(recursive: true).whereType<File>()) {
-      copy(file.path, p.join('symbols/dm.dSYM', p.relative(file.path, from: nativeSymbols.path)));
+    for (final file
+        in nativeSymbols.listSync(recursive: true).whereType<File>()) {
+      copy(
+        file.path,
+        p.join(
+          'symbols/dm.dSYM',
+          p.relative(file.path, from: nativeSymbols.path),
+        ),
+      );
     }
     // Retain this exact build's Dart symbol bundle before removing compile/.
-    final dartSymbols = Map<String, String>.from(manifest['symbol_files']['dart']);
+    final dartSymbols = Map<String, String>.from(
+      manifest['symbol_files']['dart'],
+    );
     for (final relative in dartSymbols.keys) {
       copy(p.join(build, relative), relative);
     }
@@ -112,7 +224,9 @@ Future<void> main(List<String> arguments) async {
     final indexPath = p.join(evidence, 'sdk-build/analysis/dm/index.json');
     if (File(indexPath).existsSync()) {
       final symbols = <String, String>{
-        for (final file in Directory(p.join(out, 'symbols/dm.dSYM')).listSync(recursive: true).whereType<File>())
+        for (final file in Directory(
+          p.join(out, 'symbols/dm.dSYM'),
+        ).listSync(recursive: true).whereType<File>())
           p.relative(file.path, from: out): hashFile(file.path),
       };
       final index = readJson(indexPath);
@@ -128,10 +242,15 @@ Future<void> main(List<String> arguments) async {
       manifest['native_debug_files'] = symbols;
       manifest['symbol_files'] = {'native': symbols, 'dart': dartSymbols};
       if (manifest['obfuscation_map'] != null) {
-        manifest['obfuscation_map'] = p.relative(manifest['obfuscation_map'] as String, from: build);
+        manifest['obfuscation_map'] = p.relative(
+          manifest['obfuscation_map'] as String,
+          from: build,
+        );
       }
       manifest['debug_file_paths_relative_to'] = 'sdk-directory';
-      manifest['analysis_files']['analysis/dm/index.json'] = hashFile(indexPath);
+      manifest['analysis_files']['analysis/dm/index.json'] = hashFile(
+        indexPath,
+      );
       saveJson(p.join(evidence, 'sdk-build/dm.manifest.json'), manifest);
     }
     Directory(build).deleteSync(recursive: true);
@@ -206,12 +325,21 @@ dmr test uses the host Apple toolchain; dmr gen_snapshot only generates snapshot
 OHOS ARM64 exe and c-archive are included by default; Platform.operatingSystem is linux.
 ''');
     final files = <String, String>{};
-    for (final file in Directory(out).listSync(recursive: true).whereType<File>()) {
+    for (final file in Directory(
+      out,
+    ).listSync(recursive: true).whereType<File>()) {
       files[p.relative(file.path, from: out)] = hashFile(file.path);
     }
-    saveJson(p.join(out, 'layout.json'), {'schema': 2, 'layout': 'sdk-directory',
+    saveJson(p.join(out, 'layout.json'), {
+      'schema': 2,
+      'layout': 'sdk-directory',
       'evidence_directory': p.relative(evidence, from: out),
-      'bootstrap_dm_sha256': hashFile(dm.path), 'dm_sha256': hashFile(p.join(out, 'bin/dm')), 'files': files});
+      'bootstrap_dm_sha256': hashFile(dm.path),
+      'dm_sha256': hashFile(p.join(out, 'bin/dm')),
+      'files': files,
+    });
     print('DM_SDK_LAYOUT_PASS $out');
-  } finally { resources.close(); }
+  } finally {
+    resources.close();
+  }
 }

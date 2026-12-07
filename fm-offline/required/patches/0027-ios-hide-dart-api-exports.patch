@@ -1,0 +1,25 @@
+diff --git a/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn b/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn
+--- a/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn
++++ b/engine/src/flutter/shell/platform/darwin/ios/BUILD.gn
+@@ -319,7 +319,14 @@
+ 
+   output_name = "Flutter"
+ 
+-  ldflags = [ "-Wl,-install_name,@rpath/Flutter.framework/Flutter" ]
++  # Hide VM entry points only at the final Flutter dylib boundary. The dm
++  # runtime archive and Engine-internal references remain unchanged. API DL
++  # obtains its pointers from NativeApi.initializeApiDLData, not dylib exports.
++  inputs = [ "dart_api_unexported_symbols.sym" ]
++  ldflags = [
++    "-Wl,-install_name,@rpath/Flutter.framework/Flutter",
++    "-Wl,-unexported_symbols_list," + rebase_path(inputs[0], root_build_dir),
++  ]
+ 
+   public = _flutter_framework_headers
+ 
+diff --git a/engine/src/flutter/shell/platform/darwin/ios/dart_api_unexported_symbols.sym b/engine/src/flutter/shell/platform/darwin/ios/dart_api_unexported_symbols.sym
+new file mode 100644
+--- /dev/null
++++ b/engine/src/flutter/shell/platform/darwin/ios/dart_api_unexported_symbols.sym
+@@ -0,0 +1 @@
++_Dart_*

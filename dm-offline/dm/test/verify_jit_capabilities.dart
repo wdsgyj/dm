@@ -46,6 +46,7 @@ Future<void> main(List<String> arguments) async {
     'DART_DATA_HOME': p.join(out, 'data'),
     'PUB_CACHE': p.join(out, 'pub-cache'),
   };
+
   void record(String name, Object? evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -62,6 +63,7 @@ Future<void> main(List<String> arguments) async {
         workingDirectory: out,
         environment: environment,
       );
+
   Future<String> run(
     List<String> argv, {
     int code = 0,
@@ -313,10 +315,12 @@ Future<void> main() async {
     );
     final vmInfo = await service.getVM();
     final isolateId = vmInfo.isolates!.singleWhere((i) => i.name == 'main').id!;
+
     Future<vm.Isolate> paused(String kind) => until(() async {
       final isolate = await service!.getIsolate(isolateId);
       return isolate.pauseEvent?.kind == kind ? isolate : null;
     }, kind);
+
     await paused('PauseStart');
     final line =
         live.readAsLinesSync().indexWhere((l) => l.contains('// BREAKPOINT')) +

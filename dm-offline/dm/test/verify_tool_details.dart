@@ -76,12 +76,14 @@ Future<void> main(List<String> arguments) async {
   );
   final dmHash = hashFile(dm);
   final checks = <Map<String, Object?>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': dmHash,
     'baseline': 'Locked dart2js/DDC/DocCommand sources and linked VM; not an independent official SDK binary',
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({'name': name, 'passed': passed, 'evidence': evidence});
     save(false);
@@ -99,6 +101,7 @@ Future<void> main(List<String> arguments) async {
     'DART_DATA_HOME': p.join(out, 'dart-data'),
     'ANALYZER_STATE_LOCATION_OVERRIDE': p.join(out, 'analyzer-state'),
   };
+
   Future<ProcessResult> run(
     List<String> command, {
     Map<String, String> environment = const {},
@@ -133,6 +136,7 @@ Future<void> main(List<String> arguments) async {
     'stdout': value.stdout,
     'stderr': value.stderr,
   };
+
   final referenceSnapshot = p.join(out, 'upstream-reference.aot');
   final compiledReference = await run([
     'dart',
@@ -148,6 +152,7 @@ Future<void> main(List<String> arguments) async {
     compiledReference.exitCode == 0 && File(referenceSnapshot).existsSync(),
     result(compiledReference),
   );
+
   Future<ProcessResult> original(
     String mode,
     List<String> options, {
@@ -157,6 +162,7 @@ Future<void> main(List<String> arguments) async {
     // its script does not end in .dart, so an unmarked invocation fails.
     'dartaotruntime', referenceSnapshot, '--reference', mode, root, ...options,
   ], environment: environment);
+
   Future<void> compare(
     String name,
     List<String> actualCommand,
@@ -169,12 +175,14 @@ Future<void> main(List<String> arguments) async {
   }) async {
     final expected = await original(mode, options, environment: environment);
     final actual = await run(actualCommand, environment: environment);
+
     String stable(String text) => text
         .replaceAll(
           RegExp(r'\d+(?:\.\d+)? (?:milliseconds|seconds|s)\b'),
           '<time>',
         )
         .replaceAll(RegExp(r'\d+(?:\.\d+)?s\b'), '<time>');
+
     check(
       name,
       actual.exitCode == expected.exitCode &&
@@ -357,11 +365,13 @@ Future<void> main(List<String> arguments) async {
     'js-dev',
     '--batch',
   ], input: '$batchInput\n\n');
+
   List<String> outcomes(ProcessResult r) =>
       RegExp(r'>>> TEST (\w+)')
           .allMatches(r.stdout as String)
           .map((m) => m[1]!)
           .toList();
+
   check(
     'DDC batch chooses SDK per request and recovers after error',
     originalBatch.exitCode == 0 &&

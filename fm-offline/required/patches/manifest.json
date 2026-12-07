@@ -697,6 +697,25 @@
           "after_sha256": "589cd4cb759322c9e5735b052d4d5376143db2b276b25a405589ddbd88e7b449"
         }
       }
+    },
+    {
+      "file": "0027-ios-hide-dart-api-exports.patch",
+      "sha256": "2e307abd33b1b180accea07eb8df36bc1adce78598c7e59a3722cc2742958f12",
+      "kind": "ios-engine-link-configuration",
+      "baseline_revision": "6b182d2c7585eba26d4edce0f97630effd256c33",
+      "native_rebuild_required": true,
+      "authorization": "User authorized hiding Dart_* exports from the iOS Flutter dynamic library, preserving dm runtime archive symbols and original API DL.",
+      "scope": "Hide only Dart_* dynamic exports at the final iOS device/simulator Flutter dylib link; keep Engine-internal calls, dm archive, and all other exports unchanged.",
+      "files": {
+        "engine/src/flutter/shell/platform/darwin/ios/BUILD.gn": {
+          "before_sha256": "58ad07161c76aa425028066736ebf532686b82d2388095b1741774fefe163b00",
+          "after_sha256": "71d0d5968a26b7b7de5d0f5894ab9ba707e96cb7337f91b35763a0f35109af66"
+        },
+        "engine/src/flutter/shell/platform/darwin/ios/dart_api_unexported_symbols.sym": {
+          "before_sha256": null,
+          "after_sha256": "c652277eca0060516481a38ef79014b985f9202f9b7f064eac800c1f4e2b8955"
+        }
+      }
     }
   ],
   "dart_patches_authority": "../../../dm-offline/required/patches/manifest.json"

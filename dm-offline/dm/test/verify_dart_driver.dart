@@ -52,12 +52,14 @@ Future<void> main(List<String> arguments) async {
   final packageConfig = (await Isolate.packageConfig)!.toFilePath();
   final dmHash = hashFile(dm);
   final checks = <Map<String, Object?>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': dmHash,
     'baseline': 'Locked unpatched native C++ parser; original DartdevRunner for command validation/help; linked JIT for raw VM behavior',
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({'name': name, 'passed': passed, 'evidence': evidence});
     save(false);
@@ -241,6 +243,7 @@ void main(List<String> args) {
     'DART_VM_OPTIONS': '',
   };
   Directory(environment['HOME']!).createSync();
+
   // Build an explicit environment so null removes an inherited caller value.
   Future<({int code, String out, String err, int pid})> execute(
     List<String> command, {
@@ -348,7 +351,14 @@ void main(List<String> args) {
   }
   for (final command in [
     ['run', '--define', 'R13=separate', 'probe.dart'],
-    ['run', '--define', 'R13=separate value', '--packages', 'missing', 'probe.dart'],
+    [
+      'run',
+      '--define',
+      'R13=separate value',
+      '--packages',
+      'missing',
+      'probe.dart',
+    ],
     ['run', '--packages', 'missing', 'probe.dart'],
     ['--enable-asserts', 'run', '--no-enable-asserts', 'probe.dart'],
     ['--suppress-analytics', 'probe.dart'],
@@ -371,8 +381,10 @@ void main(List<String> args) {
       root: '/r13/caller SDK',
     );
     final actual = await execute(command, root: '/r13/caller SDK');
+
     String normalized(String text) =>
         text.replaceAll(RegExp(r'"pid":\d+'), '"pid":0');
+
     check(
       'native VM spelling ${command.join(' ')}',
       actual.code == reference.code &&

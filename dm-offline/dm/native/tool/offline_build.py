@@ -324,7 +324,7 @@ class OfflineBuild:
             return ['dm/native', 'required/patches', 'required/metadata', 'required/offline.json'] + [
                 str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.py')]
         if suite == 'tools':
-            return common + [str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.dart')
+            return common + ['dm/test/verify_runtime_initialization.py'] + [str(path.relative_to(self.root)) for path in (self.root / 'dm/test').glob('*.dart')
                              if path.name not in ('verify.dart', 'run.dart')]
         scripts = {'smoke': 'smoke.dart', 'aot': 'verify.dart', 'layout': 'verify_sdk_layout.dart',
                    'minimal': 'verify_minimal.dart', 'ohos': 'verify_ohos.dart'}

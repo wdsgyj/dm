@@ -40,6 +40,7 @@ Future<void> main(List<String> arguments) async {
 (deny process-exec (regex #"/(dart|dartvm|dartaotruntime|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
   final checks = <Map<String, dynamic>>[];
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -128,6 +129,7 @@ Future<void> main(List<String> args) async {
 
   List<String> runner(String kind, String binary) =>
       kind == 'exe' ? [binary] : [dm, 'dartaotruntime', binary];
+
   Future<void> checkProgram(List<String> command, bool enabled) async {
     await run(
       command,

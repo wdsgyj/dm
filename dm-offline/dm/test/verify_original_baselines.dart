@@ -18,24 +18,33 @@ import 'support.dart';
 // the existing service shell via /bin/sh instead of a separate SDK executable.
 class _ReferenceSdk implements sdk.Sdk {
   final sdk.Sdk original;
+
   _ReferenceSdk(String root) : original = sdk.Sdk.forDirectory(root);
+
   @override
   String get sdkPath => original.sdkPath;
+
   @override
   String get version => original.version;
+
   @override
   String? get revision => original.revision;
+
   @override
   bool get runFromBuildRoot => false;
+
   @override
   String get dartAotRuntime => '/bin/sh';
+
   @override
   String get analysisServerAotSnapshot => original.analysisServerAotSnapshot;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 typedef Observation = ({int code, String stdout, String stderr, String source});
+
 bool sameObservation(Observation actual, Observation upstream) =>
     actual == upstream;
 
@@ -81,6 +90,7 @@ Future<void> main(List<String> arguments) async {
   final dmHash = hashFile(dm);
   final checks = <Map<String, Object?>>[];
   Map<String, dynamic>? provenance;
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': dmHash,
@@ -89,6 +99,7 @@ Future<void> main(List<String> arguments) async {
     'provenance': provenance,
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({'name': name, 'passed': passed, 'evidence': evidence});
     save(false);
@@ -171,6 +182,7 @@ Future<void> main(List<String> arguments) async {
   final source = File(p.join(work.path, 'main.dart'));
   File(p.join(work.path, 'pubspec.yaml'))
       .writeAsStringSync('name: r15_fixture\nenvironment:\n  sdk: ^3.14.0\n');
+
   Future<Observation> run(List<String> command, {String? input}) async {
     final process = await Process.start(
       '/usr/bin/sandbox-exec',
@@ -210,6 +222,7 @@ Future<void> main(List<String> arguments) async {
     'stdout': compiled.stdout,
     'stderr': compiled.stderr,
   });
+
   Future<void> compare(
     String name,
     List<String> argv,
@@ -227,12 +240,14 @@ Future<void> main(List<String> arguments) async {
     ], input: input);
     source.writeAsStringSync(contents);
     final actual = await run(['dart', ...argv], input: input);
+
     Map<String, Object> json(Observation value) => {
       'exit_code': value.code,
       'stdout': value.stdout,
       'stderr': value.stderr,
       'source_after': value.source,
     };
+
     check(
       name,
       sameObservation(actual, upstream) &&

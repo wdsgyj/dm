@@ -27,6 +27,7 @@ Future<void> main(List<String> arguments) async {
   final checks = <Map<String, dynamic>>[];
   final commands = <Map<String, dynamic>>[];
   final dmHash = hashFile(dm);
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': dmHash,
@@ -36,6 +37,7 @@ Future<void> main(List<String> arguments) async {
     'commands': commands,
     'checks': checks,
   });
+
   void check(String name, bool passed) {
     checks.add({'name': name, 'passed': passed});
     save(false);

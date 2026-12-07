@@ -1,10 +1,28 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 void main() {
+  final dlPort = ReceivePort();
+  dlPort.listen((message) {
+    if (message != 427) throw StateError('Unexpected DL message: $message');
+    dlPort.close();
+    print('FM_SIM_RELEASE_DL_OK');
+  });
+  final checkDL = DynamicLibrary.process()
+      .lookupFunction<
+        IntPtr Function(Pointer<Void>, Int64),
+        int Function(Pointer<Void>, int)
+      >('FMCheckDartDL');
+  final dlResult = checkDL(
+    NativeApi.initializeApiDLData,
+    dlPort.sendPort.nativePort,
+  );
+  if (dlResult != 0) throw StateError('DL check failed: $dlResult');
   var assertions = false;
   assert(assertions = true);
   if (assertions)

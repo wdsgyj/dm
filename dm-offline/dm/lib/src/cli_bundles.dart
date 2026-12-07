@@ -16,7 +16,9 @@ import 'original_targets.dart';
 
 class _CliAssetFailure implements Exception {
   final String message;
+
   const _CliAssetFailure(this.message);
+
   @override
   String toString() => message;
 }
@@ -30,7 +32,11 @@ Future<int> buildCliBundle(
   EmbeddedCliBuildRequest request,
   Resources resources,
 ) async {
-  final targetError = originalTargetError(resources, request.target, request.sanitizer);
+  final targetError = originalTargetError(
+    resources,
+    request.target,
+    request.sanitizer,
+  );
   if (targetError != null) {
     stderr.writeln(targetError);
     return 128;
@@ -41,7 +47,9 @@ Future<int> buildCliBundle(
   }
   if (request.executables.length > 1 &&
       (request.recordUseEnabled || request.depFile != null)) {
-    stderr.writeln('Multiple executables with record use or --depfile are not supported.');
+    stderr.writeln(
+      'Multiple executables with record use or --depfile are not supported.',
+    );
     return 255;
   }
   final output = Directory.fromUri(request.outputUri).absolute;
@@ -50,32 +58,52 @@ Future<int> buildCliBundle(
     stderr.writeln("'dart build' refuses to delete your project.");
     return 128;
   }
-  final packages = await DartNativeAssetsBuilder.loadPackageConfig(request.packageConfigUri);
+  final packages = await DartNativeAssetsBuilder.loadPackageConfig(
+    request.packageConfigUri,
+  );
   if (packages == null) return 254;
-  final firstPackage = packages.packageOf(request.executables.first.sourceEntryPoint);
+  final firstPackage = packages.packageOf(
+    request.executables.first.sourceEntryPoint,
+  );
   final runPackageName = request.runPackageName ?? firstPackage?.name;
   if (runPackageName == null || packages[runPackageName] == null) {
-    stderr.writeln('Error: Entry point does not reside in a resolved package; use --root-package.');
+    stderr.writeln(
+      'Error: Entry point does not reside in a resolved package; use --root-package.',
+    );
     return 255;
   }
   final names = <String>{};
   try {
     for (final executable in request.executables) {
-      if (executable.name.isEmpty || p.basename(executable.name) != executable.name ||
+      if (executable.name.isEmpty ||
+          p.basename(executable.name) != executable.name ||
           !names.add(executable.name)) {
-        throw FormatException('Invalid or duplicate executable name: ${executable.name}');
+        throw FormatException(
+          'Invalid or duplicate executable name: ${executable.name}',
+        );
       }
       if (request.runPackageName == null &&
-          packages.packageOf(executable.sourceEntryPoint)?.name != runPackageName) {
-        throw const FormatException('All entrypoints must reside in the same package.');
+          packages.packageOf(executable.sourceEntryPoint)?.name !=
+              runPackageName) {
+        throw const FormatException(
+          'All entrypoints must reside in the same package.',
+        );
       }
       final source = File.fromUri(executable.sourceEntryPoint).absolute;
-      if (p.equals(source.path, output.path) || p.isWithin(output.path, source.path) ||
-          p.equals(File.fromUri(request.packageConfigUri).absolute.path, output.path) ||
-          p.isWithin(output.path, File.fromUri(request.packageConfigUri).absolute.path)) {
+      if (p.equals(source.path, output.path) ||
+          p.isWithin(output.path, source.path) ||
+          p.equals(
+            File.fromUri(request.packageConfigUri).absolute.path,
+            output.path,
+          ) ||
+          p.isWithin(
+            output.path,
+            File.fromUri(request.packageConfigUri).absolute.path,
+          )) {
         throw const FormatException('Output directory contains a build input.');
       }
-      if (!source.existsSync()) throw FormatException('Input does not exist: ${source.path}');
+      if (!source.existsSync())
+        throw FormatException('Input does not exist: ${source.path}');
     }
   } catch (error) {
     stderr.writeln('Error: $error');
@@ -89,22 +117,33 @@ Future<int> buildCliBundle(
       if (!quiet) stdout.writeln('Deleting output directory: ${output.path}.');
       output.deleteSync(recursive: true);
     }
-    final bin = Directory(p.join(output.path, 'bundle/bin'))..createSync(recursive: true);
+    final bin = Directory(p.join(output.path, 'bundle/bin'))
+      ..createSync(recursive: true);
     Directory(p.join(output.path, 'bundle/lib')).createSync();
     final runPackage = packages[runPackageName]!;
     final includeDevDependencies = request.executables.any((executable) {
       final root = p.canonicalize(runPackage.root.toFilePath());
       final entry = p.canonicalize(executable.sourceEntryPoint.toFilePath());
-      return !p.isWithin(p.join(root, 'bin'), entry) && !p.isWithin(p.join(root, 'lib'), entry);
+      return !p.isWithin(p.join(root, 'bin'), entry) &&
+          !p.isWithin(p.join(root, 'lib'), entry);
     });
     final builder = DartNativeAssetsBuilder(
-      pubspecUri: request.pubspecUri ??
-          await DartNativeAssetsBuilder.findWorkspacePubspec(request.packageConfigUri) ??
-          await DartNativeAssetsBuilder.findPubspec(request.executables.first.sourceEntryPoint),
-      packageConfigUri: request.packageConfigUri, packageConfig: packages,
-      runPackageName: runPackageName, includeDevDependencies: includeDevDependencies,
-      verbose: request.verbose, dataAssetsExperimentEnabled: request.dataAssetsExperimentEnabled,
-      sanitizer: request.sanitizer, target: request.target,
+      pubspecUri:
+          request.pubspecUri ??
+          await DartNativeAssetsBuilder.findWorkspacePubspec(
+            request.packageConfigUri,
+          ) ??
+          await DartNativeAssetsBuilder.findPubspec(
+            request.executables.first.sourceEntryPoint,
+          ),
+      packageConfigUri: request.packageConfigUri,
+      packageConfig: packages,
+      runPackageName: runPackageName,
+      includeDevDependencies: includeDevDependencies,
+      verbose: request.verbose,
+      dataAssetsExperimentEnabled: request.dataAssetsExperimentEnabled,
+      sanitizer: request.sanitizer,
+      target: request.target,
     );
     final hasHooks = await builder.hasHooks();
     final buildResult = hasHooks ? await builder.buildNativeAssetsAOT() : null;
@@ -115,7 +154,9 @@ Future<int> buildCliBundle(
     LinkResult? linkResult;
     Uri? assetsYaml;
     var linked = false;
-    final recordedUses = request.recordUseEnabled ? p.join(work.path, 'recorded_uses.json') : null;
+    final recordedUses = request.recordUseEnabled
+        ? p.join(work.path, 'recorded_uses.json')
+        : null;
     for (final executable in request.executables) {
       final artifact = p.join(bin.path, executable.name);
       final compiler = Compiler.forDartCompile(
@@ -136,51 +177,73 @@ Future<int> buildCliBundle(
         resources,
         emitter: ExecutableEmitter(outputFile: artifact),
         enableAsserts: request.enableAsserts,
-        prepareSnapshot: !hasHooks ? null : (kernel) async {
-          if (!linked) {
-            linkResult = await builder.linkNativeAssetsAOT(
-              recordedUsagesPath: recordedUses,
-              entryPoints: request.executables.map((e) => e.sourceEntryPoint).toList(),
-              buildResult: buildResult!,
-            );
-            if (linkResult == null) throw const _CliAssetFailure('Running link hooks failed.');
-            final assets = [...buildResult.encodedAssets, ...linkResult!.encodedAssets];
-            if (assets.where((e) => e.isCodeAsset).map(CodeAsset.fromEncoded)
-                .any((e) => e.linkMode == StaticLinking())) {
-              throw const _CliAssetFailure("'dart build' does not yet support CodeAssets with static linking.\n"
-                  'Use linkMode as dynamic library instead.');
-            }
-            if (assets.isNotEmpty) {
-              final bundled = await bundleNativeAssets(assets, builder.target, bin.uri,
-                relocatable: true, verbose: request.verbose);
-              assetsYaml = await writeNativeAssetsYaml(bundled, work.uri);
-            }
-            linked = true;
-          }
-          if (assetsYaml != null) {
-            final assetKernel = p.join(work.path, 'native_assets.dill');
-            final code = await compileKernel([
-              '--platform=${resources.path('platform/vm_platform_product.dill')}',
-              '--aot', '--native-assets=${assetsYaml!.toFilePath()}',
-              '--target-os=${builder.target.os == OS.macOS ? 'macos' : builder.target.os.name}',
-              '--packages=${request.packageConfigUri.toFilePath()}',
-              for (final experiment in request.enabledExperiments) '--enable-experiment=$experiment',
-              if (request.enableAsserts) '--enable-asserts',
-              '-o', assetKernel,
-            ]);
-            if (code != 0) throw StateError('Compiling native assets failed ($code).');
-            final output = File(kernel).openWrite(mode: FileMode.append);
-            await output.addStream(File(assetKernel).openRead());
-            await output.close();
-          }
-        },
+        prepareSnapshot: !hasHooks
+            ? null
+            : (kernel) async {
+                if (!linked) {
+                  linkResult = await builder.linkNativeAssetsAOT(
+                    recordedUsagesPath: recordedUses,
+                    entryPoints: request.executables
+                        .map((e) => e.sourceEntryPoint)
+                        .toList(),
+                    buildResult: buildResult!,
+                  );
+                  if (linkResult == null)
+                    throw const _CliAssetFailure('Running link hooks failed.');
+                  final assets = [
+                    ...buildResult.encodedAssets,
+                    ...linkResult!.encodedAssets,
+                  ];
+                  if (assets
+                      .where((e) => e.isCodeAsset)
+                      .map(CodeAsset.fromEncoded)
+                      .any((e) => e.linkMode == StaticLinking())) {
+                    throw const _CliAssetFailure(
+                      "'dart build' does not yet support CodeAssets with static linking.\n"
+                      'Use linkMode as dynamic library instead.',
+                    );
+                  }
+                  if (assets.isNotEmpty) {
+                    final bundled = await bundleNativeAssets(
+                      assets,
+                      builder.target,
+                      bin.uri,
+                      relocatable: true,
+                      verbose: request.verbose,
+                    );
+                    assetsYaml = await writeNativeAssetsYaml(bundled, work.uri);
+                  }
+                  linked = true;
+                }
+                if (assetsYaml != null) {
+                  final assetKernel = p.join(work.path, 'native_assets.dill');
+                  final code = await compileKernel([
+                    '--platform=${resources.path('platform/vm_platform_product.dill')}',
+                    '--aot',
+                    '--native-assets=${assetsYaml!.toFilePath()}',
+                    '--target-os=${builder.target.os == OS.macOS ? 'macos' : builder.target.os.name}',
+                    '--packages=${request.packageConfigUri.toFilePath()}',
+                    for (final experiment in request.enabledExperiments)
+                      '--enable-experiment=$experiment',
+                    if (request.enableAsserts) '--enable-asserts',
+                    '-o',
+                    assetKernel,
+                  ]);
+                  if (code != 0)
+                    throw StateError('Compiling native assets failed ($code).');
+                  final output = File(kernel).openWrite(mode: FileMode.append);
+                  await output.addStream(File(assetKernel).openRead());
+                  await output.close();
+                }
+              },
       );
       await compiler.initialize();
       await compiler.compile();
       if (assetsYaml != null && builder.target.os == OS.macOS) {
         await rewriteInstallPath(File(artifact).uri);
       }
-      if (!quiet && request.logGenerated) stdout.writeln('Generated: $artifact');
+      if (!quiet && request.logGenerated)
+        stdout.writeln('Generated: $artifact');
     }
     succeeded = true;
     return 0;

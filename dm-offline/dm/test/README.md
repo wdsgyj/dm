@@ -161,3 +161,11 @@ R15 的基线分为三类：`locked-unpatched-source` 是直接上游命令对�
 ```
 
 该专项只从已有离线归档恢复原始 lib 源码，不构建或下载第二份 SDK。分析服务、VM、SDK 数据及其余依赖共用待测环境，因此不能推断独立官方 SDK 二进制的全量兼容。生成的 reference snapshot、源码副本和日志均可在验收后删除。
+
+`verify_runtime_initialization.dart --resources <已准备资源目录> --out <build/新目录>` 已接入默认 tools：Release/Profile 的独立/纯 C 宿主动态 ICU 属性正则、真实关闭管道、宿主信号保留、并行 isolate 身份、存活子 isolate 关闭，以及 Profile 时间线退出刷盘；测试专用临时对象注入 VM 前/后失败，校验清理顺序/次数。还检查回调排空、超时取消与工作线程 join、显式 shutdown 终态，并运行完整 C 会话生命周期测试。没有生产环境故障开关，不能代替移动设备验收。完整流程见仓库 docs/DM-RUNTIME-INITIALIZATION.md。
+
+
+`verify_runtime_mobile.dart --resources <候选资源目录> --out <build/新目录> --android-device <adb-serial> --ios-simulator <UDID>` 在已启动的 Android/iOS arm64 模拟器上复验 Release/Profile。它构建标准 main 与业务归档，测试独立/嵌入 C 宿主的动态 ICU、信号、身份和子 isolate，运行 CLI/应用沙箱完整 C 会话测试，并在 Profile 验证时间线退出刷盘、VM 前后故障回滚与线程回收。Python 驱动使用已有本机工具链，不联网；结束卸载测试应用、清理设备端文件，成功后删除大归档和裁剪 ELF 调试节，保存 runtime 哈希、设备信息、每步输出和应用日志。此入口要求显式选设备，不随默认 tools 运行；不支持用旧 dist runtime 代替待验证候选。2026-12-07 两平台四组复验通过，详见 docs/DM-RUNTIME-INITIALIZATION.md。
+
+
+Native 格式检查：`python3 -B dm/native/tool/format_native.py`（本离线根目录执行），加 `--write` 可统一改写；只处理自有 C/C++/Objective-C，不处理上游。生命周期专项同时覆盖 VM cleanup 失败保留 IO、公开会话首次初始化失败后配置冻结/失败缓存和 shutdown 终态；源码结构与线程边界见 `native/README.md`。

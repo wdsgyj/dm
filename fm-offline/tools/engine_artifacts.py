@@ -24,6 +24,28 @@ def stream_digest(stream):
     return checksum.hexdigest()
 
 
+def verify_exports(target, binary, tools):
+    """Inspect the dynamic boundary, independently of internal VM definitions."""
+    if target.startswith("ios"):
+        output = subprocess.check_output(["xcrun", "nm", "-gUj", str(binary)], text=True)
+        names = set(output.splitlines())
+        prefix = "_Dart_"
+        required = {"_OBJC_CLASS_$_FlutterEngine", "_OBJC_CLASS_$_FlutterViewController"}
+    else:
+        output = subprocess.check_output(
+            [str(tools / "llvm-nm"), "--dynamic", "--defined-only", "--just-symbol-name", str(binary)],
+            text=True)
+        names = set(output.splitlines())
+        prefix = "Dart_"
+        required = {"JNI_OnLoad"}
+    exposed = sorted(name for name in names if name.startswith(prefix))
+    if exposed:
+        raise RuntimeError("Engine exposes private Dart API symbols: " + str(exposed))
+    if not required <= names:
+        raise RuntimeError("Missing public Engine exports: " + str(sorted(required - names)))
+    return {"dart_api_exports": exposed, "required_public_exports": sorted(required)}
+
+
 def collect(target, out, provider):
     engine = ROOT / "build/workspace/flutter/engine/src"
     if out.is_symlink() or out.parent != engine / "out":
@@ -31,6 +53,7 @@ def collect(target, out, provider):
     tools = engine / "flutter/buildtools/mac-arm64/clang/bin"
     binary = out / ("libflutter.so" if target == "android" else "libFlutter.dylib")
     identity = digest(binary)
+    exports = verify_exports(target, binary, tools)
     symbols = subprocess.check_output(
         [str(tools / "llvm-nm"), "--defined-only", "--format=posix", str(binary)], text=True
     ).splitlines()
@@ -121,6 +144,7 @@ def collect(target, out, provider):
         "size": binary.stat().st_size, "link_exit_code": 0,
         "dm_sdk": provider["sdk"], "dm_package_sha256": provider["package_sha256"],
         "defined_vm_api_counts": counts, "source_vm_or_cxx_implementation_dependencies": forbidden,
+        "dynamic_exports": exports,
         "libs": [line.strip() for line in libs],
         "gen_snapshot_version": (version.stdout + version.stderr).strip(),
         "limits": "Engine link, symbol and artifact checks only; frontend, full Flutter SDK and device lifecycle remain pending.",

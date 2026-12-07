@@ -60,6 +60,7 @@ python3 required/patches/upstream_patches.py \
 3. 逐份审查并重新生成必要 patch；更新 manifest 的 revision、patch 哈希和修改前后完整文件哈希。不要只改哈希跳过差异审查。
 4. 执行 `upstream_patches.py --check`。重新导出离线工程，确认源码锁与补丁基线匹配。
 5. 默认从源码构建，重新执行工具/AOT/FFI/跨平台验收；更新 bootstrap 归档和种子后再分发。版本切换不要用 `--reuse-native` 验证新源码。
+6. 保留 Dart API 链接约定：dm runtime 静态库继续提供已编入的原版 `Dart_*` 定义，直接静态链接可按原名调用；不要在静态库层删除或重命名这些符号。FM 消费新 dm SDK 时，继续在 iOS 真机/模拟器 Flutter 动态库的最终链接阶段应用 `fm-offline/required/patches/0027-ios-hide-dart-api-exports.patch` 的隐藏规则，并验证全部 `Dart_*` 动态导出为零、公共 Flutter 入口保留、单 VM 和原版 DL 可用。该规则覆盖新版本新增的同前缀 API，不以旧版本函数数量为准。完整 API 暴露方案仅[保留设计文档](../../../docs/DM-EMBEDDER-API-EXPORT-DESIGN.md)，已按用户要求暂缓实施，升级本身不触发实现新桥接接口。
 
 
 ## Dart 工具宿主适配

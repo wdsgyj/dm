@@ -2,6 +2,8 @@
 
 统一 C API 位于 `dm/native/runtime/core/include/dm_runtime.h`，当前 ABI 8 / protocol 4。宿主自行适配事件循环；不维护 Kotlin、Swift、JNI、Looper 或 RunLoop wrapper。共同核心和固定版本的 Dart 私有适配位于 `dm/native/runtime/core/src/`。
 
+2026-12-07 [初始化审查](DM-RUNTIME-INITIALIZATION-AUDIT.md)中的 ICU 数据、平台信号、VM 文件回调、进程身份并发写入和失败回滚已补齐，显式 shutdown 同时负责停止 dm 工作线程。完整顺序、宿主调用约定与失败清理见 [初始化与退出流程](DM-RUNTIME-INITIALIZATION.md)。源码及候选资源更新不代表既有 dist 已替换；Android/iOS arm64 模拟器 Release/Profile 已完成实际运行与应用沙箱验收；iOS 真机及 OHOS 尚未运行。
+
 与官方 `dart compile exe` 的逐项对应见 [能力对照](EXE-CAPABILITY-AUDIT.md)。公开 Dart 构建 API 与 C 宿主 API 均可组合出标准 main 执行行为，也可自行选择嵌入策略，见 [API](BUILD-BEHAVIOR-API.md)。
 
 业务构建入口是 Dart 实现的 `dm-offline`，交付为内置编译前后端和自身 runtime、读取相邻 SDK 数据的 `bin/dm`：

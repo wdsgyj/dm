@@ -26,6 +26,7 @@ Future<void> main(List<String> arguments) async {
   final work = Directory(p.join(out, '工作 目录'))..createSync();
   final checks = <Map<String, dynamic>>[];
   final hash = hashFile(dm);
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hash,
@@ -33,6 +34,7 @@ Future<void> main(List<String> arguments) async {
     'sandbox': 'network denied and independent SDK helper basenames denied',
     'checks': checks,
   });
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     save(false);
@@ -55,6 +57,7 @@ Future<void> main(List<String> arguments) async {
   };
   Directory(environment['HOME']!).createSync();
   Directory(environment['TMPDIR']!).createSync();
+
   Future<({int code, String stdout, String stderr, int pid})> run(
     String name,
     List<String> argv, {

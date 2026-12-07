@@ -20,42 +20,60 @@ import 'support.dart';
 // argv generation, error handling and success output are original upstream code.
 class _ProbeSdk implements sdk.Sdk {
   final String root, compiler, vm, optimizer, marker;
+
   _ProbeSdk(this.root, this.compiler, this.vm, this.optimizer, this.marker);
+
   @override
   String get sdkPath => root;
+
   @override
   String get version => sdk.Runtime.runtime.version;
+
   @override
   String? get revision => '00891b1a251ec6b56a9819c6e2fedad7a9de5372';
+
   @override
   String get vmPlatformProductDill =>
       p.join(root, 'lib/_internal/vm_platform_product.dill');
+
   @override
   String get vmPlatformDill => p.join(root, 'lib/_internal/vm_platform.dill');
+
   @override
   String get librariesJson => p.join(root, 'lib/libraries.json');
+
   @override
   String get wasmPlatformDill =>
       p.join(root, 'lib/_internal/dart2wasm_platform.dill');
+
   @override
   String get wasmStandalonePlatformDill =>
       p.join(root, 'lib/_internal/dart2wasm_standalone_platform.dill');
+
   @override
   String get dartAotRuntime => compiler;
+
   @override
   String get dartvm => vm;
+
   @override
   String get wasmOpt => optimizer;
+
   @override
   String get genKernelSnapshot => '$marker-kernel';
+
   @override
   String get genSnapshot => marker;
+
   @override
   String get dart2wasmSnapshot => marker;
+
   @override
   String get dart2jsAotSnapshot => marker;
+
   @override
   bool get runFromBuildRoot => false;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -63,6 +81,7 @@ class _ProbeSdk implements sdk.Sdk {
 class _DisabledRecordUseRuntime implements sdk.Runtime {
   @override
   String get version => '3.14.2';
+
   @override
   String get channel => 'r09-test-disabled';
 }
@@ -139,6 +158,7 @@ Future<void> main(List<String> arguments) async {
   // main is also imported by verify_tools; Platform.script is then the suite.
   final script = p.join(projectRoot, 'test', 'verify_compile_contract.dart');
   final checks = <Map<String, dynamic>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hashFile(dm),
@@ -146,6 +166,7 @@ Future<void> main(List<String> arguments) async {
     'baseline': 'Locked upstream DartdevRunner/CompileCommand, only SDK paths/process launchers relocated to the same dm; no independent original SDK binary',
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({
       'name': name,
@@ -189,6 +210,7 @@ Future<void> main(List<String> arguments) async {
   }
   File(p.join(work.path, 'artifact')).writeAsStringSync('linked');
   File(p.join(work.path, 'artifact-kernel')).writeAsStringSync('linked');
+
   Future<({int code, String stdout, String stderr})> run(
     String name,
     List<String> command, {
@@ -219,6 +241,7 @@ Future<void> main(List<String> arguments) async {
   }
 
   List<String> candidate(List<String> argv) => [dm, 'dart', ...argv];
+
   final probeKernel = p.join(out, 'upstream-probe.dill');
   final probe = await run('compile-upstream-probe', [
     dm,
@@ -230,6 +253,7 @@ Future<void> main(List<String> arguments) async {
     script,
   ]);
   check('Locked upstream probe compiles', probe.code == 0, probe);
+
   List<String> upstream(List<String> argv) => [
     dm,
     'dartvm',
@@ -237,8 +261,10 @@ Future<void> main(List<String> arguments) async {
     '--upstream',
     ...argv,
   ];
+
   File file(String name, String contents) =>
       File(p.join(work.path, name))..writeAsStringSync(contents);
+
   file('web.dart', "void main() { print('R09_WEB'); }\n");
   file('static dep.dart', "String value() => 'STATIC';\n");
   final package = File(p.join(work.path, 'package/lib/value.dart'))
@@ -445,8 +471,10 @@ Future<void> main(List<String> args) async {
   if (args['section'] == 'all' || args['section'] == 'jit') {
     String escaped(String value) =>
         value.replaceAll('\\', '\\\\').replaceAll(' ', r'\ ');
+
     final dep = p.join(work.path, 'training.d');
     final snapshot = p.join(work.path, r'trained \ result.jit');
+
     Future<({int code, String stdout, String stderr})> train(
       String label,
       String behavior, {
@@ -471,6 +499,7 @@ Future<void> main(List<String> args) async {
       ]),
       input: 'STDIN\n',
     );
+
     final trained = await train('jit-success', '0');
     check(
       'Training sees no frontend depfile',

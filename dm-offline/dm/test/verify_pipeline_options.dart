@@ -25,6 +25,7 @@ Future<void> main(List<String> arguments) async {
     fail('Use a new output directory under build/');
   out.createSync(recursive: true);
   final checks = <Map<String, dynamic>>[];
+
   void check(bool passed, String name) {
     checks.add({'name': name, 'passed': passed});
     saveJson(p.join(out.path, 'verification.json'), {
@@ -37,6 +38,7 @@ Future<void> main(List<String> arguments) async {
   Map<String, bool> parse(List<String> args) => resolvePipelineExtensions(
     BuildRequest.fromArguments(parseBuildOptions(args)).pipelineExtensions,
   );
+
   check(!parse([])['constant-obfuscation']!, 'default disabled');
   check(
     parse(['-pipeline', 'constant-obfuscation'])['constant-obfuscation']!,
@@ -178,8 +180,10 @@ void main() => print(value());
     ..writeAsStringSync(sourceText);
   final dependency = File(p.join(project.path, 'bin/dependency.dart'))
     ..writeAsStringSync("String dependency() => 'DEPENDENCY_MARKER';\n");
+
   int lineOf(String text) =>
       sourceText.split('\n').indexWhere((line) => line.contains(text)) + 1;
+
   void checkReport(String root, String program, String label) {
     final base = p.join(root, 'pipeline/dm_constant_obfuscation', program);
     final reportFile = File(p.join(base, 'report.json'));
@@ -192,12 +196,14 @@ void main() => print(value());
     final sourceEntries = entries
         .where((entry) => entry['file'] == source.uri.toString())
         .toList();
+
     bool at(String text, String reason, {String? status}) => sourceEntries.any(
       (entry) =>
           entry['line'] == lineOf(text) &&
           entry['reason'] == reason &&
           (status == null || entry['status'] == status),
     );
+
     check(
       at('String value()', 'runtime_recovery', status: 'converted'),
       '$label exact original source line',

@@ -25,6 +25,7 @@ class KernelTransformContext {
 
   /// Build-owned pipeline root. Null for callers not producing build outputs.
   final String? pipelineOutputDirectory;
+
   const KernelTransformContext({
     required this.programName,
     required this.target,
@@ -44,8 +45,11 @@ class KernelTransformContext {
         'Expected a Dart package name',
       );
     }
-    if (programName.isEmpty || programName == '.' || programName == '..' ||
-        p.isAbsolute(programName) || p.basename(programName) != programName ||
+    if (programName.isEmpty ||
+        programName == '.' ||
+        programName == '..' ||
+        p.isAbsolute(programName) ||
+        p.basename(programName) != programName ||
         programName.contains('\u0000')) {
       throw ArgumentError.value(
         programName,
@@ -76,6 +80,7 @@ class KernelTransformContext {
 class KernelTransform {
   final String name;
   final KernelTransformCallback transform;
+
   const KernelTransform({required this.name, required this.transform});
 }
 
@@ -83,6 +88,7 @@ class KernelTransform {
 /// if reused by independent/concurrent builds. Execution within one is serial.
 class KernelPipeline {
   final List<KernelTransform> stages;
+
   KernelPipeline({Iterable<KernelTransform> stages = const []})
     : stages = List.unmodifiable(stages) {
     final names = <String>{};
@@ -132,7 +138,9 @@ class KernelPipeline {
 class KernelTransformException implements Exception {
   final String stage;
   final Object cause;
+
   const KernelTransformException(this.stage, this.cause);
+
   @override
   String toString() => 'Kernel transform "$stage" failed: $cause';
 }

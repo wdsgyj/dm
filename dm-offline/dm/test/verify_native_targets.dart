@@ -52,6 +52,7 @@ Future<void> main(List<String> arguments) async {
   }
   Directory(out).createSync(recursive: true);
   final checks = <Map<String, Object?>>[];
+
   void save(bool complete) => saveJson(p.join(out, 'verification.json'), {
     'complete': complete,
     'dm_sha256': hashFile(dm),
@@ -61,6 +62,7 @@ Future<void> main(List<String> arguments) async {
     'sandbox': 'network and independent SDK helpers denied',
     'checks': checks,
   });
+
   void check(String name, bool passed, [Object? evidence]) {
     checks.add({'name': name, 'passed': passed, 'evidence': evidence});
     save(false);
@@ -89,6 +91,7 @@ Future<void> main(List<String> arguments) async {
 (deny network*)
 (deny process-exec (regex #"/(dart|dartvm|dartaotruntime|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
+
   Future<ProcessResult> run(
     List<String> argv, {
     int expected = 0,
@@ -342,6 +345,7 @@ Future<void> main(List<String> arguments) async {
   Directory(inventoryRoot).createSync();
   final inventory = readJson(resources.path('sdk.json'));
   final fake = Resources.directory;
+
   void inventoryCheck(
     String name,
     void Function(Map<String, dynamic>) alter,

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'util.dart';
 
 typedef _Command = Int32 Function(Int32, Pointer<Pointer<Char>>);
+
 typedef _Call = int Function(int, Pointer<Pointer<Char>>);
 
 // All command implementations are linked into this process. This interface
@@ -30,6 +31,7 @@ class NativeCommands {
         .resolveSymbolicLinksSync();
     final values = [executable, ...arguments];
     final allocations = <Pointer<Void>>[];
+
     Pointer<Void> allocate(int size) {
       final pointer = _allocate(size);
       if (pointer == nullptr)
@@ -136,6 +138,7 @@ class NativeCommands {
       fail('Native command $symbol is not statically linked into this dm');
     final function = _process.lookupFunction<_Command, _Call>(symbol);
     final pointers = <Pointer<Void>>[];
+
     Pointer<Void> allocate(int size) {
       final pointer = _allocate(size);
       if (pointer == nullptr)

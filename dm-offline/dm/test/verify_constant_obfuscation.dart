@@ -13,10 +13,15 @@ import 'package:path/path.dart' as p;
 import 'support.dart';
 
 const secret = 'DM_SECRET_MARKER_f1a9b802_7d3e_46ac';
+
 const dependencySecret = 'DM_DEPENDENCY_MARKER_c8e29473';
+
 const globalSecret = 'DM_GLOBAL_MARKER_6190e5b7';
+
 const localSecret = 'DM_LOCAL_MARKER_8a35d621';
+
 const unicode = '中\u0000文😀\ud800x\udfff';
+
 const byteValues = [0, 255, 31, 128, 64, 3, 129, 250];
 
 bool containsBytes(List<int> data, List<int> pattern) {
@@ -50,6 +55,7 @@ Future<void> main(List<String> arguments) async {
     fail('Use a new directory under build/');
   Directory(out).createSync(recursive: true);
   final checks = <Map<String, dynamic>>[];
+
   void check(bool passed, String name) {
     checks.add({'name': name, 'passed': passed});
     saveJson(p.join(out, 'verification.json'), {
@@ -59,11 +65,19 @@ Future<void> main(List<String> arguments) async {
     if (!passed) fail('Constant obfuscation check failed: $name');
   }
 
-  final empty = ConstantObfuscationReport(strings: 0, immutableBytes: 0,
-    mutableBytes: 0, cachedValues: 0, preservedContexts: 0);
-  check(empty.convertedPercent == 0 && empty.targetConvertedPercent == 0 &&
-    (empty.toJson()['summary'] as Map)['total'] == 0,
-    'empty report uses zero coverage, never NaN');
+  final empty = ConstantObfuscationReport(
+    strings: 0,
+    immutableBytes: 0,
+    mutableBytes: 0,
+    cachedValues: 0,
+    preservedContexts: 0,
+  );
+  check(
+    empty.convertedPercent == 0 &&
+        empty.targetConvertedPercent == 0 &&
+        (empty.toJson()['summary'] as Map)['total'] == 0,
+    'empty report uses zero coverage, never NaN',
+  );
   final project = Directory(p.join(out, 'project'))..createSync();
   final dependency = File(p.join(project.path, 'dependency.dart'))
     ..writeAsStringSync("String dependency() => '$dependencySecret';\n");
@@ -130,7 +144,6 @@ Future<void> main() async {
               [source.uri, dependency.uri].contains(lib.importUri),
           onReport: (value) {
             report = value;
-
           },
         );
         final pipeline = KernelPipeline(
@@ -143,28 +156,62 @@ Future<void> main() async {
                 ConstantObfuscator(
                   strings: false,
                   bytes: false,
-                  onReport: (r) { count = r.cachedValues; disabled = r; },
+                  onReport: (r) {
+                    count = r.cachedValues;
+                    disabled = r;
+                  },
                 ).transform(ir);
-                ConstantObfuscator(includeLibrary: (_) => false,
-                  onReport: (r) => excluded = r).transform(ir);
-                check(disabled!.entries.any((entry) => entry.kind == 'string' && entry.reason == 'disabled') &&
-                  disabled!.converted == 0 && disabled!.convertedPercent == 0 &&
-                  excluded!.entries.every((entry) => entry.reason == 'library_excluded'),
-                  'disabled and excluded constants retain audit reasons: $name');
+                ConstantObfuscator(
+                  includeLibrary: (_) => false,
+                  onReport: (r) => excluded = r,
+                ).transform(ir);
+                check(
+                  disabled!.entries.any(
+                        (entry) =>
+                            entry.kind == 'string' &&
+                            entry.reason == 'disabled',
+                      ) &&
+                      disabled!.converted == 0 &&
+                      disabled!.convertedPercent == 0 &&
+                      excluded!.entries.every(
+                        (entry) => entry.reason == 'library_excluded',
+                      ),
+                  'disabled and excluded constants retain audit reasons: $name',
+                );
                 ConstantObfuscationReport? minimum;
-                ConstantObfuscator(minimumStringLength: 1 << 30, minimumByteLength: 1 << 30,
-                  onReport: (r) => minimum = r).transform(ir);
-                check(minimum!.converted == 0 && minimum!.entries.any((entry) => entry.reason == 'below_minimum'),
-                  'minimum length preserves payloads with an audit reason: $name');
+                ConstantObfuscator(
+                  minimumStringLength: 1 << 30,
+                  minimumByteLength: 1 << 30,
+                  onReport: (r) => minimum = r,
+                ).transform(ir);
+                check(
+                  minimum!.converted == 0 &&
+                      minimum!.entries.any(
+                        (entry) => entry.reason == 'below_minimum',
+                      ),
+                  'minimum length preserves payloads with an audit reason: $name',
+                );
                 final mapping = ir.uriToSource.remove(source.uri);
                 try {
                   ConstantObfuscationReport? missingSource;
-                  ConstantObfuscator(strings: false, bytes: false,
-                    onReport: (r) => missingSource = r).transform(ir);
-                  check(missingSource!.entries.any((entry) => entry.file == source.uri.toString() &&
-                    entry.line == null && entry.column == null && entry.locationPrecision == 'unknown'),
-                    'missing source mapping is explicit, never a fabricated line: $name');
-                } finally { if (mapping != null) ir.uriToSource[source.uri] = mapping; }
+                  ConstantObfuscator(
+                    strings: false,
+                    bytes: false,
+                    onReport: (r) => missingSource = r,
+                  ).transform(ir);
+                  check(
+                    missingSource!.entries.any(
+                      (entry) =>
+                          entry.file == source.uri.toString() &&
+                          entry.line == null &&
+                          entry.column == null &&
+                          entry.locationPrecision == 'unknown',
+                    ),
+                    'missing source mapping is explicit, never a fabricated line: $name',
+                  );
+                } finally {
+                  if (mapping != null) ir.uriToSource[source.uri] = mapping;
+                }
                 check(
                   count == 0 &&
                       ir.libraries.every(
@@ -180,9 +227,15 @@ Future<void> main() async {
               name: 'obfuscate-constants',
               transform: (ir, context) {
                 final result = pass.transform(ir);
-                final directory = context.outputDirectoryForPackage('dm_constant_obfuscation');
-                saveJson(p.join(directory.path, 'report.json'), report!.toJson());
-                File(p.join(directory.path, 'report.txt')).writeAsStringSync(report!.toText());
+                final directory = context.outputDirectoryForPackage(
+                  'dm_constant_obfuscation',
+                );
+                saveJson(
+                  p.join(directory.path, 'report.json'),
+                  report!.toJson(),
+                );
+                File(p.join(directory.path, 'report.txt'))
+                    .writeAsStringSync(report!.toText());
                 return result;
               },
             ),
@@ -482,6 +535,7 @@ Future<void> main(List<String> args) async {
 
 class _Strings extends RecursiveVisitor {
   final values = <String>[];
+
   @override
   void visitStringLiteral(StringLiteral node) {
     values.add(node.value);
@@ -495,6 +549,7 @@ class _Strings extends RecursiveVisitor {
 
 class _BytePayloads extends RecursiveVisitor {
   final values = <List<int>>[];
+
   @override
   void visitListConstant(ListConstant node) {
     if (node.entries.every((e) => e is IntConstant)) {

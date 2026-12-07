@@ -41,6 +41,7 @@ Future<void> main(List<String> arguments) async {
 (deny network*)
 (deny process-exec (regex #"/(dartvm|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
+
   void record(String name, Object? evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -100,6 +101,7 @@ Future<void> main(List<String> arguments) async {
     expected: expected,
     contains: contains,
   );
+
   void write(String dir, String name, String source) {
     final file = File(p.join(dir, name))..parent.createSync(recursive: true);
     file.writeAsStringSync(source);
@@ -111,6 +113,7 @@ Future<void> main(List<String> arguments) async {
       in (maintained['dependency_overrides'] as Map).keys.cast<String>()) {
     overrides[name] = {'path': p.join(buildRoot, 'vendor', name)};
   }
+
   void package(
     String dir,
     String name, {
@@ -343,6 +346,7 @@ Future<void> main(List<String> args) => link(args, (input, output) async {
   // not inherit dependency_overrides from the installed package. Give it an
   // entirely local path graph without changing any maintained vendor source.
   final copied = <String>{};
+
   String installDependency(String name) {
     final target = p.join(out, 'install dependencies', name);
     if (!copied.add(name)) return target;

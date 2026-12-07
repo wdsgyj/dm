@@ -40,6 +40,7 @@ Future<void> main(List<String> arguments) async {
 (deny network*)
 (deny process-exec (regex #"/(dart|dartvm|dartaotruntime|gen_snapshot[^/]*|wasm-opt)$"))
 ''');
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -89,6 +90,7 @@ void main() { print('R02=$productProbe/$valueProbe'); }
   final platform = p.join(out, 'caller platform.dill');
   Link(platform)
       .createSync(p.join(sdk, 'lib/_internal/vm_platform_product.dill'));
+
   Map<String, Object> constants(String path) {
     final component = loadComponentFromBytes(File(path).readAsBytesSync());
     final library = component.libraries.singleWhere(

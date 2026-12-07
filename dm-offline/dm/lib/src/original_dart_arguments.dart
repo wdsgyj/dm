@@ -143,10 +143,13 @@ class OriginalDartArguments {
   }
 
   static bool _shortFlag(String arg) => arg.startsWith('-') && arg.length > 1;
+
   static bool _longFlag(String arg) => arg.startsWith('--') && arg.length > 2;
+
   static bool _isOption(String arg, String name) =>
       arg.startsWith('--') &&
       arg.substring(2).replaceAll('_', '-').startsWith(name);
+
   static String? _optionSuffix(String arg, String name) {
     if (arg.length < name.length) return null;
     for (var i = 0; i < name.length; i++) {
@@ -203,11 +206,13 @@ class OriginalDartArguments {
     final path = arg.startsWith('file:///') ? arg.substring(7) : arg;
     final encoded = utf8.encode(path);
     final decoded = <int>[];
+
     int hex(int byte) => byte >= 48 && byte <= 57
         ? byte - 48
         : (byte | 32) >= 97 && (byte | 32) <= 102
         ? (byte | 32) - 87
         : -1;
+
     for (var i = 0; i < encoded.length; i++) {
       final byte = encoded[i];
       if (byte != 37) {

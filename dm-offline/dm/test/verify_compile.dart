@@ -22,6 +22,7 @@ Future<void> main(List<String> arguments) async {
 ''');
   final dmHash = hashFile(dm);
   final checks = <Map<String, dynamic>>[];
+
   Future<String> run(
     List<String> args, {
     int expected = 0,

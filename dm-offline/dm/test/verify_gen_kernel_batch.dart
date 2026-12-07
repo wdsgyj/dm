@@ -27,6 +27,7 @@ Future<void> main(List<String> arguments) async {
   final upstream = p.join(buildRoot, 'vendor/vm/bin/gen_kernel.dart');
   final sdk = p.dirname(p.dirname(dm));
   final checks = <Map<String, dynamic>>[];
+
   void record(String name, Object? evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -83,6 +84,7 @@ void main() { print('R05=\$value PRODUCT=\$product'); }
     final lines = <String>[];
     Completer<void>? changed;
     var finished = false;
+
     void wake() {
       changed?.complete();
       changed = null;
@@ -106,6 +108,7 @@ void main() { print('R05=\$value PRODUCT=\$product'); }
       wake();
       return code;
     });
+
     Future<void> until(bool Function() ready) async {
       while (!ready()) {
         if (finished)
@@ -172,11 +175,13 @@ void main() { print('R05=\$value PRODUCT=\$product'); }
     '--batch',
   ], jobs: jobs);
   final actual = await run('direct', [dm, 'gen_kernel', '--batch'], jobs: jobs);
+
   List<String> protocol(String text) => const LineSplitter()
       .convert(text)
       .where((line) => line.startsWith('>>> '))
       .map((line) => line.replaceAll(RegExp(r'\d+ms'), '<time>'))
       .toList();
+
   if (jsonEncode(protocol(original.stdout)) !=
       jsonEncode(protocol(actual.stdout))) {
     fail('Batch protocol differs from locked upstream');

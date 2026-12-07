@@ -41,6 +41,7 @@ Future<void> main(List<String> arguments) async {
       '(version 1)\n(allow default)\n'
       '(deny network-outbound)\n',
     );
+
   void record(String name, Object evidence) {
     checks.add({'name': name, 'passed': true, 'evidence': evidence});
     saveJson(p.join(out, 'verification.json'), {
@@ -56,6 +57,7 @@ Future<void> main(List<String> arguments) async {
     workingDirectory: out,
     environment: environment,
   );
+
   Future<ProcessResult> run(List<String> argv, {bool success = true}) async {
     final process = await start(argv);
     final output = process.stdout.transform(utf8.decoder).join();
@@ -96,6 +98,7 @@ void main() { print(productProbe); print(defineProbe); }
     sdk,
     'bin/snapshots/frontend_server_aot.dart.snapshot',
   );
+
   Map<String, Object> constants(String kernel) {
     final component = loadComponentFromBytes(File(kernel).readAsBytesSync());
     final library = component.libraries.singleWhere(
@@ -249,6 +252,7 @@ void main() { print(productProbe); print(defineProbe); }
       for (final match in RegExp(r'(\w+):([^ ]+)').allMatches(identity))
         match[1]!: match[2]!,
     };
+
     Future<void> compileResident(
       String name,
       List<String> defines,

@@ -34,11 +34,18 @@ Future<int> compileExeCli(
     );
     return 254;
   }
-  final resolvedTarget = originalCompileTarget(args['target-os'], args['target-arch']);
+  final resolvedTarget = originalCompileTarget(
+    args['target-os'],
+    args['target-arch'],
+  );
   final target = originalTargetName(resolvedTarget);
   final sanitizer = Sanitizer.fromString(args['target-sanitizer'])!;
-  final targetError = originalTargetError(resources, resolvedTarget, sanitizer,
-      snapshot: snapshot);
+  final targetError = originalTargetError(
+    resources,
+    resolvedTarget,
+    sanitizer,
+    snapshot: snapshot,
+  );
   if (targetError != null) {
     stderr.writeln(targetError);
     return 128;

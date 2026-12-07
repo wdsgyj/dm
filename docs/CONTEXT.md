@@ -1,3 +1,41 @@
+## DM Dart 格式与声明留白（2026-12-07）
+
+用户要求继续整理 dm Dart 代码。检查全部 115 个自有 Dart 文件（bin/lib/tool/packages/test，含 fixtures），101 个更新官方格式或声明留白：顶层声明、构造器/方法/访问器、局部辅助函数分隔，数据字段保持分组，注释/注解紧贴声明，import 按 URI scheme 分组；不调整导入顺序，不改第三方依赖，也不改字符串中的生成代码。规则和维护命令加入 dm/README.md。与本轮开始时的快照逐文件比对，除官方 formatter 自动增删的可选尾逗号外，所有代码 token（含字符串）不变，注释内容不变；官方 format 检查 115 文件 0 变化，额外声明留白重复处理稳定。证据 build/tests/dart-formatting/{before,verification.json}。本次仅格式整理，不重建 SDK/VM/Engine，不替换 dist；先前 native 产物与移动端测试仍对应其原始源码指纹，不宣称已基于后续格式变化重建。
+
+## DM native 格式与生命周期重构（2026-12-07）
+
+用户要求整理 native 格式并重构初始化/退出。新增 native/.clang-format、native/tool/format_native.py 和 native/README.md；30 个自有 C/C++/Objective-C 文件统一 Google 基础风格/2 空格/80 列/花括号。使用已有 Xcode clang-format21，检查默认不改写，--write 改写；不引入 SDK 用户构建依赖。与格式化的修改前快照比对，只有 dart_adapter.cc、dm_runtime.cc 两个生产实现有结构变更，其余原有生产文件纯格式化。快照和比对记录在 build/tests/native-refactor/before、formatting-review.json。
+
+dart_adapter::Initialize 分进程信号/ICU/身份、IO、flags/VM、后置回调；RollbackInitialization 统一回滚并保留错误；InitializationStage(empty/io_ready/vm_ready) 表达资源，cleanup 逆序且失败保留 IO。dm_runtime 用 VMPhase(not_started/initialization_failed/running/shutdown) 替换三组布尔状态。Session 拆出 StartRootEntry/ShutdownRootIsolate，保持 Dart scope/isolate、锁、线程、children 等待与 CLOSED 顺序。公共 ABI8/protocol4 不变。未扩展 API 导出/Flutter 宿主，也没有实现新运行能力。
+
+core SHA256 5769fdbb0ace91207fc2fc8ac2a22a922c672cdbbd94c931ebf0332e8d285a5f，五平台 Release/Profile 10 份编译/哈希全过。macOS 专项 48 步通过；Android16 arm64 与 iOS27.0 arm64 模拟器四组再次通过（含应用沙箱），201 个成功步骤。新增 cleanup-failure 注入验证 VM 清理失败保留 IO、后续测试清理与幂等；initialization_failed_session.c 通过公开 API 验证首次失败后配置冻结、后续会话缓存失败和最终 shutdown 终态。证据 build/tests/native-refactor/{build-verification,macos/verification,mobile/verification}.json，日志 build/logs/native-refactor-{prepare,macos,mobile}.log。格式检查30文件、源码完整性282输入、续跑23项（1项可选真实构建跳过）均通过。测试应用已卸载、临时Android AVD已停止删除，原iOS模拟器保留；合并静态归档/ELF调试节已清理，本轮测试证据约286MiB。旧 dist 未替换、VM/Engine 未重建，源码锁与第三方版本保持。
+
+## DM 初始化与退出修复完成（2026-12-07）
+
+用户授权按审查修复启动，并补充核对退出。[流程文档](DM-RUNTIME-INITIALIZATION.md) 新增，覆盖配置→进程信号/ICU/身份→IO→VM→root/children→会话关闭→显式 shutdown 与失败回滚。INIT-01/02/03、W01/W02 已修复：固定 ICU 数据校验/嵌入进入正常 prepare 和 reuse-core 两条离线路径；保留宿主 SIGPIPE handler、阻塞启动线程 SIGTTOU；VM 文件回调补齐；身份/argv 只初始化一次，使用不依赖 Dart scope 的路径解析；VM 后置注册失败先清 VM 再清 IO，空状态重复清理不读已销毁 Process 锁。
+
+退出新增：shutdown 取消超时任务、排空回调并 join dm 工作线程，终态阻止新会话/配置，重复调用返回首次结果，禁止在回调线程自 join。普通会话 close/reopen 语义保留。确认上游 CleanupDartIo 已负责 IO/子进程退出监视/SSL/Process/IOService，不重复实现。Flutter 自有宿主和暂缓的 Dart API 导出方案没有扩展。
+
+五平台 Release/Profile 共 10 份候选静态库交叉编译/哈希校验通过（复用原 VM，仅重编 core）；macOS 44 项动态 ICU/真实断管/自定义信号/身份并发/活子 isolate/时间线刷盘/失败回滚/线程停止/完整 C 会话检查全过。Dart analyze 通过；续跑 23 项回归通过（1 项可选真实构建跳过）；源码完整性随移动测试补齐后为 278 项通过。证据 build/metadata/runtime-initialization-fixes.json、build/tests/runtime-initialization-fixes/verification.json、build/logs/runtime-initialization-{prepare,tests,probes}.log。测试的中间符号和业务静态归档已清理，保留小型产物和日志。旧 dist 未修改，尚未打包新 SDK；完整 --reuse-native 重打包未做，本轮只实跑其 headers/ICU 恢复。随后完成 Android 16/API36 arm64 与 iPhone 18 Pro/iOS27.0 arm64 模拟器 Release/Profile 四组实际运行（182 个成功步骤），覆盖独立/嵌入宿主动态 ICU、身份/信号/断管/活子 isolate，CLI 与应用沙箱完整 C 会话、Profile 时间线刷盘/VM 前后失败回滚/线程退出。证据 build/tests/runtime-initialization-mobile/verification.json、各 target/mode 的 app-result.txt/app-checks.log 与 build/logs/runtime-initialization-mobile-probes.log。新增 verify_runtime_mobile.dart/.py 为显式设备入口；无下载、无 VM/Engine 重建、无 dist 替换。应用已卸载，临时 Android AVD 已停止删除，原有 iOS 模拟器保留，清理大归档及 ELF 调试节后测试证据约 190MiB。iOS 真机和 OHOS 未运行。下面初始化审查节为修复前记录。
+
+## dm 初始化对照审查（2026-12-07）
+
+用户担心 dm 启动遗漏，要求按 Flutter Engine 排查。已对照固定 Flutter 3.44.9、dm Dart 3.14.2 的宿主初始化和 VM 实现，形成 [初始化审查](DM-RUNTIME-INITIALIZATION-AUDIT.md)。本轮只审查/复现，不修改正式 runtime、SDK 或 Engine，修复留待 review。
+
+确认三个遗漏：INIT-01 ICU 数据未注册，当前 SDK 新编 Profile/Release 动态 `RegExp(r'\p{Emoji}', unicode: true)` 报 Invalid property name/255；探针 shim 注册同版本 dm ICU 数据后两档均恢复 true/error=0。INIT-02 未调用 Platform::Initialize，默认信号下关闭 stdout 管道使两档及纯 C 宿主被 SIGPIPE 杀死(-13)，官方宿主正常；宿主预先忽略 SIGPIPE 后同一探针捕获 FileSystemException/0。INIT-03 Dart_InitializeParams 四个 VM 文件回调未填，Profile timeline recorder 警告且不产文件，官方 AOT driver 能写 JSON。原版 compile exe 默认仍使用 dm standalone，因此也会受自定义初始化问题影响；JIT/原生工具和 Flutter 使用不同宿主路径，不能笼统判断同受影响。
+
+另记录 W01：每个子 isolate 重写非原子的进程 executable 名称，有数据竞争风险（32 并行 spawn 功能通过，没有 TSan 验证）；W02：非 Product VM 创建成功后 service callback 注册失败缺少回滚，正常首次启动未触发。普通标准库、IO、print、Uri.base、async/isolate hooks 已经通过上游 SetupCoreLibraries 设置；子 isolate runnable 由 VM 补齐，正常 timer/file/process/socket/watch/signal/deferred/spawn 探针通过。证据及小程序在 dm-offline/build/tests/runtime-initialization-audit，验证后清理大体积 dSYM/分析中间文件。未重建 dm SDK/Engine、未联网下载；此处为修复前记录；Android/iOS 模拟器修复后复验已完成，见上节。
+
+## Dart API 暴露方案暂缓，导出策略持续保留（2026-12-07）
+
+用户决定完整 `Dart_*` API 暴露方案暂不实施，保留 [设计文档](DM-EMBEDDER-API-EXPORT-DESIGN.md) 和 [Review](DM-EMBEDDER-API-EXPORT-REVIEW.md)。不添加新引导入口、完整函数表、后缀跳转函数、缓存或原名客户端适配层；V01 的 fail-fast 策略留待未来恢复实施时讨论。后续 dm SDK 内置 Dart SDK 升级、FM 切换 dm 成品或同步 Dart/Flutter 源码，都要保留以下行为，版本同步不视为恢复实施授权。
+
+- dm runtime 静态库保留已编入的原版 `Dart_*` 定义，宿主可以按原名直接静态链接，仍遵守原 API 的上下文和构建能力限制。
+- Android/iOS Flutter 动态库不对外导出 `Dart_*`，iOS 真机/模拟器继续使用 0027 最终链接隐藏规则；不删除内部函数实现或其他 Flutter 公共导出。规则按前缀覆盖新 API，不固定旧版本数量。
+- 原版 DL 独立保留；每次相关版本升级后重新核对链接规则并验证导出为零、公共 Flutter 入口、单 VM、静态库符号和真实 DL 调用。不可通过移除隐藏规则或静态库定义绕过失败。升级维护入口已记录在 dm-offline/required/patches/README.md 和 fm-offline/README.md。
+
+本轮 0027 已完成 Android/iOS 真机/iOS 模拟器 arm64 Release 禁网重建：两种 iOS 库各移除 310 个 Dart 动态导出，其他 2,068 个导出逐项一致；全部 310 个内部定义仍保留。dm 成品未重建，两份 iOS runtime archive 哈希不变。模拟器 Release 探针通过原名 dlsym 不可见、全部 41 个 DL 指针初始化、isolate 查询、端口消息、首帧和原生通道。27 项 Python、138 项 Tools、8 项字体集成回归通过。新 SDK：fm-offline/dist/2026-12-07_14-07-05-850332/fm-sdk，独立禁网/禁读维护物料的 CLI/Pub/analyze/标准 iOS 模拟器 Release 构建验收通过；真机尚未运行。对象缓存和临时旧主机产物已清理。
+
 ## FM SDK 完整构建/交付入口已完成（2026-12-05）
 
 用户要求改造 build.sh 生成可用的集成 dm SDK 的 FM SDK。fm-offline/./build.sh 默认由 configure 改为完整 build：本地物料校验/恢复→generate all→三个移动端 Engine→Tools编译/回归→SDK/host组装→独立交付验证→dist/<时间>/fm-sdk。保留原各阶段命令；sdk仍只组装build/sdk/flutter候选，clean只删build保留dist。新增--reuse-native（仅build）：检查保留Engine成功记录/原始GN配置/原生输入与文件哈希/单VM记录，匹配的host工具也按输入fingerprint核验；仍编译测试Tools并验证交付。只允许新增的Tools/Pub适配越过旧原生锁记录，原生物料变化拒绝复用。引入原始GN配置随Engine成功记录保存，避免后续configure覆盖后无法检查旧产物。generate all已修复常规dm-inputs.json缺少模拟器提供者的问题，实跑四组GN配置并删除新生成缓存，之后保留产物复验通过。

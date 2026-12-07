@@ -3,6 +3,7 @@ import 'package:kernel/verifier.dart' show verifyComponent, VerificationStage;
 import 'package:kernel/text/ast_to_text.dart'
     show globalDebuggingNames, NameSystem;
 import 'package:kernel/src/tool/batch_util.dart' as batch;
+
 import 'kernel_pipeline.dart';
 
 // Match vm/bin/gen_kernel.dart's CLI lifecycle. Batch mode belongs to the raw
@@ -30,7 +31,8 @@ Future<int> runGenKernel(List<String> arguments) async {
 
 // Compile the upstream Dart frontend into dm's own AOT program. The callback
 // belongs to this invocation only, and runs before the VM global transforms.
-Future<int> compileKernel(List<String> arguments, {
+Future<int> compileKernel(
+  List<String> arguments, {
   KernelPipeline? pipeline,
   KernelTransformContext? context,
   void Function(String name, Duration elapsed)? onStage,
@@ -41,10 +43,17 @@ Future<int> compileKernel(List<String> arguments, {
   return frontend.runCompiler(
     frontend.createCompilerArgParser().parse(arguments),
     'dm gen_kernel --platform <platform.dill> [options] <entry.dart>',
-    beforeGlobalTransformations: pipeline == null || pipeline.stages.isEmpty ? null
-      : (component, target) => pipeline.run(component, context!,
-          verify: (ir) => verifyComponent(target,
-            VerificationStage.afterModularTransformations, ir),
-          onStage: onStage),
+    beforeGlobalTransformations: pipeline == null || pipeline.stages.isEmpty
+        ? null
+        : (component, target) => pipeline.run(
+            component,
+            context!,
+            verify: (ir) => verifyComponent(
+              target,
+              VerificationStage.afterModularTransformations,
+              ir,
+            ),
+            onStage: onStage,
+          ),
   );
 }

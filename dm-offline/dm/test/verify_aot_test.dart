@@ -22,6 +22,7 @@ Future<void> main(List<String> arguments) async {
   Directory(out).createSync(recursive: true);
   final checks = <Map<String, dynamic>>[];
   var lastStdout = '';
+
   Future<String> run(
     List<String> args, {
     String? cwd,
@@ -156,6 +157,7 @@ void main() {
 
   Map<String, dynamic> latest(Directory root) =>
       readJson(p.join(root.path, 'current/run.json'));
+
   void expectCache(Directory root, int hits, int builds) {
     final record = latest(root);
     if (record['cache_hits'] != hits || record['cache_builds'] != builds) {
@@ -203,34 +205,75 @@ void main() {
   }
   // Pipeline state participates in the cache key; equivalent selectors reuse
   // the same executable, while disabling replaces it in the same location.
-  await run(['run', 'test', '-C', project, 'test/pass_test.dart',
-    '-pipeline=+constant-obfuscation']);
+  await run([
+    'run',
+    'test',
+    '-C',
+    project,
+    'test/pass_test.dart',
+    '-pipeline=+constant-obfuscation',
+  ]);
   expectCache(defaultOut, 0, 1);
   if ((readJson('${binary.path}.manifest.json')['kernel_transforms'] as List)
-      .single != 'constant-obfuscation') fail('Test pipeline was not applied');
-  final pipelineReport = File(p.join(passSuite.path, 'aot/pipeline/dm_constant_obfuscation/test/report.json'));
-  if (!pipelineReport.existsSync() || (readJson(pipelineReport.path)['summary']['total'] as int) == 0) {
+          .single !=
+      'constant-obfuscation')
+    fail('Test pipeline was not applied');
+  final pipelineReport = File(
+    p.join(
+      passSuite.path,
+      'aot/pipeline/dm_constant_obfuscation/test/report.json',
+    ),
+  );
+  if (!pipelineReport.existsSync() ||
+      (readJson(pipelineReport.path)['summary']['total'] as int) == 0) {
     fail('AOT suite pipeline report missing or empty');
   }
-  final reportHash = hashFile(pipelineReport.path), reportTime = pipelineReport.lastModifiedSync();
-  final indexedOutputs = readJson(p.join(passSuite.path, 'cache.json'))['outputs'] as Map;
-  if (indexedOutputs[pipelineReport.path] != reportHash) fail('Pipeline report not included in cache validation');
-  await run(['run', 'test', '-C', project, 'test/pass_test.dart',
-    '-pipeline=-constant-obfuscation', '-pipeline=constant-obfuscation']);
+  final reportHash = hashFile(pipelineReport.path),
+      reportTime = pipelineReport.lastModifiedSync();
+  final indexedOutputs =
+      readJson(p.join(passSuite.path, 'cache.json'))['outputs'] as Map;
+  if (indexedOutputs[pipelineReport.path] != reportHash)
+    fail('Pipeline report not included in cache validation');
+  await run([
+    'run',
+    'test',
+    '-C',
+    project,
+    'test/pass_test.dart',
+    '-pipeline=-constant-obfuscation',
+    '-pipeline=constant-obfuscation',
+  ]);
   expectCache(defaultOut, 1, 0);
-  if (hashFile(pipelineReport.path) != reportHash || pipelineReport.lastModifiedSync() != reportTime) {
+  if (hashFile(pipelineReport.path) != reportHash ||
+      pipelineReport.lastModifiedSync() != reportTime) {
     fail('Cache hit replaced pipeline reports');
   }
   pipelineReport.deleteSync();
-  await run(['run', 'test', '-C', project, 'test/pass_test.dart', '-pipeline=+constant-obfuscation']);
+  await run([
+    'run',
+    'test',
+    '-C',
+    project,
+    'test/pass_test.dart',
+    '-pipeline=+constant-obfuscation',
+  ]);
   expectCache(defaultOut, 0, 1);
-  if (!pipelineReport.existsSync()) fail('Missing audit report was not regenerated');
-  await run(['run', 'test', '-C', project, 'test/pass_test.dart',
-    '-pipeline=-constant-obfuscation']);
+  if (!pipelineReport.existsSync())
+    fail('Missing audit report was not regenerated');
+  await run([
+    'run',
+    'test',
+    '-C',
+    project,
+    'test/pass_test.dart',
+    '-pipeline=-constant-obfuscation',
+  ]);
   expectCache(defaultOut, 0, 1);
   if ((readJson('${binary.path}.manifest.json')['kernel_transforms'] as List)
-      .isNotEmpty) fail('Disabled test pipeline was applied');
-  if (pipelineReport.existsSync()) fail('Disabled test pipeline left stale reports');
+      .isNotEmpty)
+    fail('Disabled test pipeline was applied');
+  if (pipelineReport.existsSync())
+    fail('Disabled test pipeline left stale reports');
   // Hash content, so timestamp-preserving edits invalidate the right suite.
   final dependencyTime = dependencySource.lastModifiedSync();
   dependencySource.writeAsStringSync('int value() => 43;\n');
@@ -269,7 +312,9 @@ void main() {
       .writeAsStringSync('{}');
   await run(['run', 'test', '-C', project, 'test/pass_test.dart']);
   expectCache(defaultOut, 0, 1);
-  final symbols = Directory(p.join(passSuite.path, 'aot/symbols/native/test.dSYM'));
+  final symbols = Directory(
+    p.join(passSuite.path, 'aot/symbols/native/test.dSYM'),
+  );
   symbols.deleteSync(recursive: true);
   await run(['run', 'test', '-C', project, 'test/pass_test.dart']);
   expectCache(defaultOut, 0, 1);

@@ -14,8 +14,11 @@ import 'util.dart';
 class AotTestOutput {
   final Directory root;
   final RandomAccessFile lock;
+
   Directory get current => Directory(p.join(root.path, 'current'));
+
   Directory get suites => Directory(p.join(root.path, 'suites'));
+
   AotTestOutput._(this.root, this.lock);
 
   static Future<AotTestOutput> open(Directory root, String project) async {
@@ -188,6 +191,7 @@ Set<String> _dependencies(String text) {
   if (separator < 0) throw const FormatException('Missing dependency rule');
   final result = <String>{};
   final token = StringBuffer();
+
   void flush() {
     if (token.isNotEmpty) {
       result.add(token.toString());

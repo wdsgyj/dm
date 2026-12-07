@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:dm/src/compiler.dart';
 import 'package:dm/src/resources.dart';
 import 'package:dm/src/frontend.dart';
@@ -14,10 +15,12 @@ Future<void> main(List<String> args) async {
   Resources? resources;
   try {
     if (args.isEmpty || args.first == '--help' || args.first == '-h') {
-      stdout.writeln('dm <tool> <tool arguments>\n'
-          '  dart, dartvm, dartaotruntime, gen_kernel, gen_snapshot, dart2js, dart2wasm, wasm-opt\n'
-          'dm run <command> <command arguments>\n'
-          '  dmr is shorthand for dm run; use dmr --help for project commands.');
+      stdout.writeln(
+        'dm <tool> <tool arguments>\n'
+        '  dart, dartvm, dartaotruntime, gen_kernel, gen_snapshot, dart2js, dart2wasm, wasm-opt\n'
+        'dm run <command> <command arguments>\n'
+        '  dmr is shorthand for dm run; use dmr --help for project commands.',
+      );
       return;
     }
     if (args.first == '--version') {
@@ -50,22 +53,27 @@ Future<void> main(List<String> args) async {
         resources = Resources.open();
         exitCode = await compileWasm(arguments, resources);
       case 'run':
-        if (arguments.isEmpty || ['--help', '-h'].contains(arguments.first) ||
+        if (arguments.isEmpty ||
+            ['--help', '-h'].contains(arguments.first) ||
             (arguments.length == 1 && arguments.first == 'help')) {
-          stdout.writeln('dmr <command> <options>  (equivalent to dm run <command> <options>)\n'
-              '  build (b)         Build a combined AOT/runtime static library or executable.\n'
-              '  test (t)          Compile package:test suites to AOT executables and run them.\n'
-              '  gen_snapshot (g)  Select an embedded AOT backend; use --help for selectors.\n'
-              '  analyze (a)       Equivalent to dart analyze; forwards all options.\n'
-              '  format (f)        Equivalent to dart format; forwards all options.\n'
-              '  symbolize         Restore Dart AOT stacks using matching DWARF symbols.\n'
-              'dmr help <command>  Show command help; short names are accepted.\n'
-              'dmr build -C . -target <target> -o <directory> [-buildmode exe|c-archive]');
+          stdout.writeln(
+            'dmr <command> <options>  (equivalent to dm run <command> <options>)\n'
+            '  build (b)         Build a combined AOT/runtime static library or executable.\n'
+            '  test (t)          Compile package:test suites to AOT executables and run them.\n'
+            '  gen_snapshot (g)  Select an embedded AOT backend; use --help for selectors.\n'
+            '  analyze (a)       Equivalent to dart analyze; forwards all options.\n'
+            '  format (f)        Equivalent to dart format; forwards all options.\n'
+            '  symbolize         Restore Dart AOT stacks using matching DWARF symbols.\n'
+            'dmr help <command>  Show command help; short names are accepted.\n'
+            'dmr build -C . -target <target> -o <directory> [-buildmode exe|c-archive]',
+          );
           return;
         }
         if (arguments.first == 'help') {
           if (arguments.length != 2) {
-            throw const FormatException('Usage: dmr help [build|test|gen_snapshot|analyze|format|symbolize]');
+            throw const FormatException(
+              'Usage: dmr help [build|test|gen_snapshot|analyze|format|symbolize]',
+            );
           }
           switch (projectCommand(arguments[1])) {
             case 'build':
@@ -76,9 +84,14 @@ Future<void> main(List<String> args) async {
               stdout.writeln(symbolizeUsage);
             case 'analyze':
             case 'format':
-              exitCode = await runDartCli(['help', projectCommand(arguments[1])]);
+              exitCode = await runDartCli([
+                'help',
+                projectCommand(arguments[1]),
+              ]);
             default:
-              throw FormatException('Unknown dmr command: ${arguments[1]}. Use dmr help.');
+              throw FormatException(
+                'Unknown dmr command: ${arguments[1]}. Use dmr help.',
+              );
           }
           return;
         }
@@ -96,20 +109,29 @@ Future<void> main(List<String> args) async {
           return;
         }
         if (command != 'build') {
-          throw FormatException('Unknown dmr command: ${arguments.first}. Use dmr --help.');
+          throw FormatException(
+            'Unknown dmr command: ${arguments.first}. Use dmr --help.',
+          );
         }
         final options = parseBuildOptions(arguments.skip(1));
-        if (options['help']) { stdout.writeln(buildUsage); return; }
+        if (options['help']) {
+          stdout.writeln(buildUsage);
+          return;
+        }
         resources = Resources.open(development: options['sdk']);
         final compiler = Compiler(options, resources);
         await compiler.initialize();
         await compiler.compile();
       default:
-        throw FormatException('Unknown tool: ${args.first}. Use dm --help; project commands use dmr.');
+        throw FormatException(
+          'Unknown tool: ${args.first}. Use dm --help; project commands use dmr.',
+        );
     }
   } catch (error, stack) {
     stderr.writeln('dm: $error');
     if (Platform.environment['DM_STACKTRACE'] == '1') stderr.writeln(stack);
     exitCode = 1;
-  } finally { resources?.close(); }
+  } finally {
+    resources?.close();
+  }
 }

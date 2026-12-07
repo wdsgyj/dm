@@ -21,6 +21,7 @@ Future<void> main(List<String> arguments) async {
   Directory(out).createSync(recursive: true);
   final dmHash = hashFile(dm);
   final checks = <Map<String, dynamic>>[];
+
   Future<String> run(
     List<String> arguments, {
     String? cwd,
